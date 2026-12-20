@@ -117,6 +117,16 @@ func TestDeteksi(t *testing.T) {
 	}
 }
 
+func TestBasisTanpaGanda(t *testing.T) {
+	b := BasisBaru()
+	b.Baca(strings.NewReader(tanda.Bawaan), "bawaan")
+	n := b.Jumlah()
+	b.Baca(strings.NewReader(tanda.Bawaan), "unduhan")
+	if b.Jumlah() != n {
+		t.Fatalf("tanda ganda terhitung: %d lalu %d", n, b.Jumlah())
+	}
+}
+
 func TestPengecualianDanHashAman(t *testing.T) {
 	p := pemindaiUji(t)
 	d := t.TempDir()

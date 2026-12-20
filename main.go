@@ -15,7 +15,7 @@ import (
 )
 
 // Versi aplikasi (tag rilis harus v<Versi>).
-const Versi = "0.1.0"
+const Versi = "0.1.1"
 
 const bantuan = `HanyaJasa Antivirus ` + Versi + `
 

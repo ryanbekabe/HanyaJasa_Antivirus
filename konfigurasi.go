@@ -46,6 +46,21 @@ type Konfigurasi struct {
 	PembaruanTerakhir     string     `json:"pembaruan_terakhir"`
 }
 
+// URLTanda adalah lokasi basis tanda HanyaJasa (salinan tanda/tanda.txt di server www.hanyajasa.com).
+const URLTanda = "https://www.hanyajasa.com/unduh/antivirus/tanda.txt"
+
+// urlTandaLama dipakai v0.1.0; tidak bisa diakses karena repo GitHub privat.
+const urlTandaLama = "https://raw.githubusercontent.com/ryanbekabe/HanyaJasa_Antivirus/main/tanda/tanda.txt"
+
+// migrasi memperbarui konfigurasi lama yang tersimpan di komputer pengguna.
+func migrasi(k *Konfigurasi) {
+	for i := range k.Sumber {
+		if k.Sumber[i].URL == urlTandaLama {
+			k.Sumber[i].URL = URLTanda
+		}
+	}
+}
+
 func konfigurasiBawaan() Konfigurasi {
 	return Konfigurasi{
 		Port:                47110,
@@ -56,7 +71,7 @@ func konfigurasiBawaan() Konfigurasi {
 		PerbaruiOtomatisJam: 24,
 		Sumber: []Sumber{
 			{Nama: "tanda-hanyajasa", Jenis: "tanda", Aktif: true,
-				URL: "https://raw.githubusercontent.com/ryanbekabe/HanyaJasa_Antivirus/main/tanda/tanda.txt"},
+				URL: URLTanda},
 			{Nama: "malwarebazaar", Jenis: "tanda", Aktif: false, HeaderNama: "Auth-Key",
 				URL: ""}, // isi URL ekspor SHA-256 & Auth-Key gratis dari https://auth.abuse.ch/
 			{Nama: "urlhaus-malware", Jenis: "domain", Aktif: true,
@@ -94,6 +109,7 @@ func bukaKonfigurasi(dir string) (*Penyimpan, error) {
 	if p.k.MaksUkuranMB <= 0 {
 		p.k.MaksUkuranMB = 200
 	}
+	migrasi(&p.k)
 	return p, p.simpanKunci()
 }
 

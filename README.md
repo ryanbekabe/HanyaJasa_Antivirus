@@ -56,10 +56,11 @@ menghapus aturan firewall `HanyaJasaAV_*`.
 
 ## Menambah tanda virus
 
-Sunting `tanda/tanda.txt` (format dijelaskan di kepala berkas) lalu push ke `main`.
-Komputer pengguna mengambilnya lewat **Perbarui** dari
-`https://raw.githubusercontent.com/ryanbekabe/HanyaJasa_Antivirus/main/tanda/tanda.txt`
-(repo harus publik; bila privat, ganti URL di Pengaturan → Sumber).
+Sunting `tanda/tanda.txt` (format dijelaskan di kepala berkas), push ke `main`, lalu salin ke server:
+`cp tanda/tanda.txt /var/www/html/web/www.hanyajasa.com/unduh/antivirus/tanda.txt`.
+Komputer pengguna mengambilnya lewat **Perbarui** (dan otomatis tiap 24 jam) dari
+`https://www.hanyajasa.com/unduh/antivirus/tanda.txt`. Konfigurasi v0.1.0 yang masih memakai
+alamat GitHub lama dipindahkan otomatis ke alamat ini.
 
 Basis hash besar seperti MalwareBazaar kini memerlukan **Auth-Key gratis** dari https://auth.abuse.ch/ —
 isi `url` dan `header_nilai` pada sumber `malwarebazaar` di Pengaturan, lalu ubah `aktif` menjadi `true`.
@@ -71,7 +72,9 @@ GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Lin
 
 ```
 # naikkan const Versi di main.go, lalu
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.1.1 && git push origin v0.1.1
+# setelah Actions selesai, salin ke halaman unduhan www.hanyajasa.com
+bash terbitkan_hanyajasa_com.sh v0.1.1
 ```
 
 Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.sh`.

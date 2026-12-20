@@ -28,12 +28,13 @@ type Pola struct {
 
 // Basis adalah kumpulan tanda yang dipakai pemindai.
 type Basis struct {
-	Hash map[string]string // sha256 (huruf kecil) -> nama ancaman
-	Pola []Pola
+	Hash  map[string]string // sha256 (huruf kecil) -> nama ancaman
+	Pola  []Pola
+	kunci map[string]bool // mencegah pola yang sama termuat dua kali (bawaan + unduhan)
 }
 
 // BasisBaru membuat basis kosong.
-func BasisBaru() *Basis { return &Basis{Hash: map[string]string{}} }
+func BasisBaru() *Basis { return &Basis{Hash: map[string]string{}, kunci: map[string]bool{}} }
 
 // Jumlah mengembalikan banyaknya tanda.
 func (b *Basis) Jumlah() int { return len(b.Hash) + len(b.Pola) }
@@ -72,7 +73,14 @@ func (b *Basis) Baca(r io.Reader, sumber string) (masuk, rusak int, err error) {
 			}
 		case "pola":
 			if p, e := bacaPola(bag); e == nil {
-				b.Pola = append(b.Pola, p)
+				k := strings.ToLower(strings.Join(bag[1:], "|"))
+				if b.kunci == nil {
+					b.kunci = map[string]bool{}
+				}
+				if !b.kunci[k] {
+					b.kunci[k] = true
+					b.Pola = append(b.Pola, p)
+				}
 				masuk++
 				continue
 			}
