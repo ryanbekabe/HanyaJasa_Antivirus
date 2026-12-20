@@ -1,0 +1,48 @@
+{
+  "nama": "HanyaJasa AntiVirus",
+  "url": "hanyajasa.com/unduh/antivirus",
+  "lencana": "Gratis · untuk Windows 10/11",
+  "judul": [
+    "Antivirus &",
+    "Internet Security",
+    "ringan, gratis"
+  ],
+  "sub": "Pindai virus, karantina otomatis, blokir situs phishing dan IP botnet. Satu berkas, tanpa instalasi.",
+  "poin": [
+    "Perlindungan waktu-nyata folder Unduhan",
+    "Blokir 18.000+ situs malware & phishing",
+    "Firewall per program & cek startup"
+  ],
+  "cta": "Unduh Gratis",
+  "kontak": "WA 0822-5420-5110 / 0821-8398-1313",
+  "warna": {
+    "gradasi": ["#0f9f6e", "#0b8a5f", "#086b4a", "#053d2b"],
+    "aksen": "#0b8a5f",
+    "aksen_tua": "#086b4a",
+    "sorot": "#ffd23f",
+    "muda": "#d3f5e6"
+  },
+  "hp": {
+    "merek": ["HanyaJasa", "AntiVirus"],
+    "judul": "Komputer terlindungi",
+    "info": "Pembaruan terakhir: hari ini 07.10",
+    "unggah": ["Pindai Cepat", "Downloads, Desktop, Temp, Startup"],
+    "baris": [
+      ["Faktur-Juni.pdf.exe", "Karantina"],
+      ["laporan.xlsx", "Bersih"],
+      ["setup-aplikasi.exe", "Bersih"]
+    ],
+    "tombol": "Pindai Sekarang",
+    "hasil": "1.248 berkas · 1 ancaman",
+    "hasil_tombol": "Lihat karantina"
+  },
+  "label": [
+    ["Situs phishing", "diblokir di semua browser", "⚑", "#dc2626"],
+    ["Virus dikarantina", "otomatis, bisa dipulihkan", "✓", "#0b8a5f"]
+  ],
+  "qr_teks": ["Pindai untuk", "unduh gratis"],
+  "og_baris": "Antivirus · Perlindungan web · Firewall · Startup",
+  "qr": "qr.png",
+  "keluaran": "hasil",
+  "awalan": "promo-antivirus"
+}
