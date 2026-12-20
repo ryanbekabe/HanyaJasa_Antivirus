@@ -1,0 +1,98 @@
+# HanyaJasa Antivirus (versi sederhana)
+
+Antivirus + **Internet Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
+Satu berkas `.exe` (±6 MB), tanpa instalasi; antarmukanya berupa dasbor di peramban
+(`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
+
+> ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
+> HanyaJasa Antivirus bisa berjalan berdampingan sebagai lapisan tambahan.
+
+## Fitur
+
+| Bagian | Fitur | Cara kerja |
+|---|---|---|
+| Antivirus | Pemindaian tanda (signature) | SHA-256 berkas dicocokkan dengan basis tanda |
+| | Pola gaya YARA | potongan teks/byte khas malware (skrip pengunduh PowerShell/VBS, perusak cadangan ransomware, autorun.inf, …), juga dalam teks UTF-16 (berkas `.lnk`) |
+| | Heuristik | ekstensi ganda `Faktur.pdf.exe`, karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
+| | Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
+| | Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
+| | Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
+| | Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
+| Internet Security | Perlindungan web | domain malware & phishing (±18.000) diarahkan ke `0.0.0.0` lewat berkas `hosts` — berlaku untuk semua peramban & program |
+| | Blokir IP berbahaya | server kendali botnet (Feodo Tracker) & jaringan jahat (Spamhaus DROP) diblokir lewat Windows Firewall (masuk & keluar) |
+| | Firewall per program | blokir akses internet sebuah `.exe` |
+| | Pemantau koneksi | daftar koneksi aktif per program; tujuan yang masuk daftar IP berbahaya ditandai merah |
+| Sistem | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
+| | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
+| | Autostart | jalan otomatis (tanpa jendela) saat login |
+
+Tingkat hasil: skor ≥ 100 **Berbahaya** (dikarantina otomatis), skor ≥ 60 **Mencurigakan** (dilaporkan;
+bisa diatur ikut dikarantina).
+
+## Cara memakai
+
+1. Unduh `HanyaJasaAV-<versi>-windows-amd64.zip` dari **Releases** (atau tab **Actions → Artifacts**), ekstrak.
+2. Klik kanan **HanyaJasaAV.exe → Run as administrator** (hak admin diperlukan untuk Perlindungan Web,
+   Blokir IP, dan Firewall; pemindaian & waktu-nyata tetap jalan tanpa admin).
+3. Dasbor terbuka di peramban. Klik **Perbarui**, lalu nyalakan saklar yang diinginkan.
+4. Uji dengan berkas EICAR (berkas uji standar, bukan virus): https://www.eicar.org/download-anti-malware-testfile/
+
+Windows SmartScreen mungkin memperingatkan karena `.exe` belum bertanda tangan digital:
+pilih **More info → Run anyway**.
+
+Baris perintah (`hjav.exe`):
+
+```
+hjav.exe pindai D:\ C:\Users\Nama\Downloads   (kode keluar 1 bila ada ancaman)
+hjav.exe pindai D:\ --karantina
+hjav.exe perbarui
+hjav.exe karantina daftar | pulihkan <id> | hapus <id>
+hjav.exe autostart nyala | mati
+```
+
+Data (konfigurasi, karantina, log, daftar unduhan) disimpan di `%APPDATA%\HanyaJasaAV`.
+Mematikan Perlindungan Web mengembalikan berkas `hosts` seperti semula; mematikan Blokir IP
+menghapus aturan firewall `HanyaJasaAV_*`.
+
+## Menambah tanda virus
+
+Sunting `tanda/tanda.txt` (format dijelaskan di kepala berkas) lalu push ke `main`.
+Komputer pengguna mengambilnya lewat **Perbarui** dari
+`https://raw.githubusercontent.com/ryanbekabe/HanyaJasa_Antivirus/main/tanda/tanda.txt`
+(repo harus publik; bila privat, ganti URL di Pengaturan → Sumber).
+
+Basis hash besar seperti MalwareBazaar kini memerlukan **Auth-Key gratis** dari https://auth.abuse.ch/ —
+isi `url` dan `header_nilai` pada sumber `malwarebazaar` di Pengaturan, lalu ubah `aktif` menjadi `true`.
+
+## Kompilasi
+
+GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Linux dan mengompilasi
+`.exe` untuk amd64, 386, dan arm64 setiap push. Untuk rilis:
+
+```
+# naikkan const Versi di main.go, lalu
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.sh`.
+
+## Struktur
+
+```
+main.go          perintah CLI & server dasbor
+layanan.go       penghubung semua fitur, pembaruan, Internet Security
+api.go           API JSON dasbor (token + cek Host, hanya 127.0.0.1)
+mesin/           pemindai, heuristik, ZIP, karantina, pemantau waktu-nyata
+internet/        hosts, firewall (netsh), koneksi (netstat/tasklist), daftar domain & IP
+sistem/          proses tanpa jendela, admin, startup, autostart, kotak peringatan
+dasbor/          antarmuka HTML
+tanda/tanda.txt  basis tanda bawaan (ikut tertanam di .exe)
+```
+
+## Batasan versi sederhana (rencana berikutnya)
+
+- Waktu-nyata memakai polling, belum mencegat berkas **sebelum** dijalankan (antivirus komersial memakai
+  driver kernel minifilter yang wajib bertanda tangan Microsoft).
+- Belum ada pemindaian memori/proses, emulasi, atau kecerdasan mesin; deteksi bergantung pada tanda & pola.
+- Belum ada ikon baki (tray) dan penanda tangan kode (code signing).
+- Pemantau koneksi belum bisa memutus koneksi secara langsung (gunakan Firewall per program).

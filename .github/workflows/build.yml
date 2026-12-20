@@ -1,0 +1,56 @@
+# Uji & kompilasi otomatis HanyaJasa Antivirus.
+# - Setiap push / pull request: uji di Linux dan Windows, lalu kompilasi .exe (unduh dari tab Actions → Artifacts).
+# - Tag v* (mis. git tag v0.1.0 && git push origin v0.1.0): sekaligus terbitkan di Releases.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  uji-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Kecualikan folder uji dari Microsoft Defender (uji memakai berkas EICAR)
+        shell: pwsh
+        run: |
+          Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP -ErrorAction SilentlyContinue
+          Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
+      - run: go vet ./...
+      - run: go test ./...
+
+  kompilasi:
+    runs-on: ubuntu-latest
+    needs: uji-windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Uji (Linux, race detector)
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; echo "Jalankan gofmt -w ."; exit 1; }
+          go vet ./...
+          GOOS=windows go vet ./...
+          go test -race ./...
+      - name: Kompilasi Windows amd64 / 386 / arm64
+        run: bash buat_rilis.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HanyaJasaAV-windows
+          path: dist/*
+      - name: Terbitkan rilis
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(sed -n 's/^const Versi = "\(.*\)"/\1/p' main.go)
+          [ "v$V" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME tidak sama dengan Versi $V di main.go"; exit 1; }
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS --title "HanyaJasa Antivirus $GITHUB_REF_NAME" --generate-notes

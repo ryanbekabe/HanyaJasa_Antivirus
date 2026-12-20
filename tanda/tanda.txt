@@ -1,0 +1,36 @@
+# Basis tanda HanyaJasa Antivirus
+# Format baris:
+#   sha256|<64 heksadesimal>|<nama ancaman>
+#   pola|<nama>|<bobot 1-100>|<ekstensi dipisah koma, atau *>|<syarat>|<syarat>...
+#   syarat: teks:<teks>  (tidak peka huruf besar/kecil, dicari juga versi UTF-16)
+#           hex:<byte heksadesimal>
+# Semua syarat dalam satu pola harus ditemukan. Skor dijumlahkan:
+#   skor >= 100 -> Berbahaya (dikarantina otomatis), skor >= 60 -> Mencurigakan.
+# Baris berisi 64 heksadesimal saja juga diterima sebagai tanda SHA-256.
+
+# Berkas uji standar EICAR (bukan virus sungguhan, dipakai untuk menguji antivirus)
+sha256|275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f|EICAR-Test-File
+pola|EICAR-Test-File|100|*|hex:45494341522d5354414e444152442d414e544956495255532d544553542d46494c45
+
+# Skrip pengunduh & peluncur (pola umum malware tahap pertama)
+pola|Script.PowerShell.UnduhJalankan|70|ps1,psm1,bat,cmd,vbs,vbe,js,jse,wsf,hta,lnk|teks:downloadstring|teks:iex
+pola|Script.PowerShell.UnduhJalankan|70|ps1,psm1,bat,cmd,vbs,vbe,js,jse,wsf,hta,lnk|teks:invoke-webrequest|teks:invoke-expression
+pola|Script.PowerShell.Terenkode|45|bat,cmd,vbs,vbe,js,jse,wsf,hta,lnk|teks:powershell|teks:-encodedcommand
+pola|Script.PowerShell.Terenkode|45|ps1,psm1,bat,cmd,vbs,vbe,js,jse,wsf,hta,lnk|teks:frombase64string|teks:iex
+pola|Script.PowerShell.Tersembunyi|30|bat,cmd,vbs,vbe,js,jse,wsf,hta,lnk|teks:powershell|teks:-windowstyle hidden
+pola|Script.PowerShell.MatikanDefender|90|ps1,psm1,bat,cmd,vbs,vbe,js,jse,wsf,hta,lnk|teks:set-mppreference|teks:-disablerealtimemonitoring
+pola|Script.VBS.Pengunduh|70|vbs,vbe,js,jse,wsf,hta|teks:msxml2.xmlhttp|teks:adodb.stream
+pola|Script.HTA.Peluncur|60|hta|teks:wscript.shell|teks:.run
+pola|Script.Certutil.Unduh|60|bat,cmd,ps1,vbs,vbe,js,jse,wsf,hta,lnk|teks:certutil|teks:-urlcache
+pola|Script.Bitsadmin.Unduh|55|bat,cmd,ps1,vbs,vbe,js,jse,wsf,hta,lnk|teks:bitsadmin|teks:/transfer
+pola|Script.Mshta.Jarak-Jauh|60|bat,cmd,ps1,vbs,vbe,js,jse,wsf,lnk|teks:mshta|teks:http
+pola|Script.Regsvr32.Squiblydoo|80|bat,cmd,ps1,vbs,vbe,js,jse,wsf,hta,lnk|teks:regsvr32|teks:scrobj.dll
+
+# Perilaku ransomware: menghapus salinan cadangan Windows
+pola|Script.Ransomware.HapusShadow|90|bat,cmd,ps1,vbs,vbe,js,jse,wsf,hta|teks:vssadmin|teks:delete shadows
+pola|Script.Ransomware.MatikanPemulihan|70|bat,cmd,ps1,vbs,vbe,js,jse,wsf,hta|teks:bcdedit|teks:recoveryenabled no
+pola|Program.Ransomware.HapusShadow|60|exe,dll,scr|teks:vssadmin|teks:delete shadows /all
+
+# Penyebar lewat flashdisk
+pola|Autorun.Inf.Program|60|inf|teks:[autorun]|teks:open=
+pola|Autorun.Inf.Program|60|inf|teks:[autorun]|teks:shellexecute=

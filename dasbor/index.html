@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HanyaJasa Antivirus</title>
+<style>
+:root{--hijau:#15803d;--kuning:#b45309;--merah:#b91c1c;--biru:#1d4ed8;--latar:#f4f6f8;--kartu:#fff;--teks:#1f2937;--redup:#6b7280;--garis:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--latar);color:var(--teks)}
+header{background:#0f172a;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}
+header h1{font-size:18px;margin:0;font-weight:600}header small{color:#94a3b8}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 24px;background:#fff;border-bottom:1px solid var(--garis)}
+nav button{background:none;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;color:var(--redup)}
+nav button.aktif{background:#e0e7ff;color:var(--biru);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:20px 24px}
+section{display:none}section.aktif{display:block}
+.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:18px;margin-bottom:16px}
+.kartu h2{font-size:16px;margin:0 0 10px}
+.status{display:flex;align-items:center;gap:16px;padding:22px}
+.lencana{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:28px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.item{border:1px solid var(--garis);border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item b{display:block}.item span{color:var(--redup);font-size:13px}
+button.tbl{background:var(--biru);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit}
+button.tbl.abu{background:#e5e7eb;color:var(--teks)}button.tbl.merah{background:var(--merah)}
+button.tbl:disabled{opacity:.5;cursor:default}
+.saklar{position:relative;width:44px;height:24px;flex:none}.saklar input{opacity:0;width:0;height:0}
+.saklar i{position:absolute;inset:0;background:#cbd5e1;border-radius:24px;cursor:pointer;transition:.2s}
+.saklar i:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.saklar input:checked+i{background:var(--hijau)}.saklar input:checked+i:before{transform:translateX(20px)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--garis);vertical-align:top;word-break:break-all}
+th{color:var(--redup);font-weight:600}
+.t-Berbahaya,.t-ancaman{color:var(--merah);font-weight:600}.t-Mencurigakan{color:var(--kuning);font-weight:600}.t-Bersih{color:var(--hijau)}.t-galat{color:var(--kuning)}
+input[type=text],textarea{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
+textarea{min-height:90px;font-family:Consolas,monospace;font-size:13px}
+.baris{display:flex;gap:8px;margin:8px 0}.baris input{flex:1}
+.redup{color:var(--redup);font-size:13px}.peringatan{background:#fef3c7;border:1px solid #fcd34d;padding:10px 14px;border-radius:8px;margin-bottom:16px}
+progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;display:none;max-width:420px}
+</style>
+</head>
+<body>
+<header><h1>🛡️ HanyaJasa Antivirus</h1><small id="versi"></small></header>
+<nav id="nav">
+ <button data-h="ringkasan" class="aktif">Ringkasan</button><button data-h="pindai">Pindai</button>
+ <button data-h="karantina">Karantina</button><button data-h="internet">Internet Security</button>
+ <button data-h="startup">Program Startup</button><button data-h="peristiwa">Riwayat</button><button data-h="atur">Pengaturan</button>
+</nav>
+<main>
+<div id="bukanAdmin" class="peringatan" style="display:none">⚠️ Berjalan <b>tanpa hak Administrator</b>. Pemindaian & perlindungan waktu-nyata tetap jalan, tetapi Perlindungan Web, Blokir IP, dan Firewall butuh: tutup aplikasi → klik kanan <b>HanyaJasaAV.exe</b> → <b>Run as administrator</b>.</div>
+
+<section id="ringkasan" class="aktif">
+ <div class="kartu status"><div class="lencana" id="lencana">✓</div><div><b id="statusJudul" style="font-size:18px">Memuat…</b><div class="redup" id="statusRinci"></div></div></div>
+ <div class="grid">
+  <div class="item"><div><b>Perlindungan waktu-nyata</b><span id="rPantau"></span></div><label class="saklar"><input type="checkbox" data-fitur="pantau"><i></i></label></div>
+  <div class="item"><div><b>Perlindungan web</b><span id="rWeb"></span></div><label class="saklar"><input type="checkbox" data-fitur="web"><i></i></label></div>
+  <div class="item"><div><b>Blokir IP berbahaya</b><span id="rIP"></span></div><label class="saklar"><input type="checkbox" data-fitur="ip"><i></i></label></div>
+  <div class="item"><div><b>Jalan saat Windows menyala</b><span>autostart saat login</span></div><label class="saklar"><input type="checkbox" data-fitur="autostart"><i></i></label></div>
+  <div class="item"><div><b>Basis tanda</b><span id="rTanda"></span></div><button class="tbl abu" id="btnPerbarui">Perbarui</button></div>
+  <div class="item"><div><b>Karantina</b><span id="rKarantina"></span></div><button class="tbl abu" onclick="buka('karantina')">Lihat</button></div>
+ </div>
+</section>
+
+<section id="pindai">
+ <div class="kartu"><h2>Pindai</h2>
+  <div class="baris"><button class="tbl" onclick="pindai('cepat')">Pindai Cepat</button><button class="tbl abu" onclick="pindai('penuh')">Pindai Penuh (semua drive)</button><button class="tbl merah" id="btnBatal" onclick="post('/api/pindai/batal',{})">Batalkan</button></div>
+  <p class="redup">Pindai cepat: Downloads, Desktop, Documents, Temp, AppData, folder Startup, dan program startup.</p>
+  <div class="baris"><input type="text" id="jalur" placeholder="Pindai folder/berkas tertentu, mis. D:\ atau C:\Users\Nama\Downloads\setup.exe"><button class="tbl" onclick="pindai('jalur')">Pindai</button></div>
+ </div>
+ <div class="kartu"><h2>Hasil pemindaian</h2><div id="tugas" class="redup">Belum ada pemindaian.</div><div id="tugasAncaman"></div></div>
+</section>
+
+<section id="karantina"><div class="kartu"><h2>Karantina</h2>
+ <p class="redup">Berkas di karantina sudah diacak dan tidak bisa berjalan. "Pulihkan" mengembalikan berkas dan menandainya aman.</p>
+ <div class="baris"><input type="text" id="jalurK" placeholder="Karantina berkas secara manual: jalur lengkap berkas"><button class="tbl abu" onclick="karantinaManual()">Karantina</button></div>
+ <div id="tblKarantina"></div></div></section>
+
+<section id="internet">
+ <div class="kartu"><h2>Perlindungan Web</h2><p class="redup">Domain malware & phishing diarahkan ke 0.0.0.0 lewat berkas <code>hosts</code> Windows, sehingga semua peramban & program tidak bisa membukanya.</p>
+  <div class="item"><div><b>Status</b><span id="iWeb"></span></div><label class="saklar"><input type="checkbox" data-fitur="web"><i></i></label></div></div>
+ <div class="kartu"><h2>Firewall</h2>
+  <div class="item"><div><b>Blokir IP berbahaya</b><span id="iIP">Server kendali botnet (Feodo) & jaringan jahat (Spamhaus DROP), keluar & masuk.</span></div><label class="saklar"><input type="checkbox" data-fitur="ip"><i></i></label></div>
+  <p><b>Blokir akses internet sebuah program</b></p>
+  <div class="baris"><input type="text" id="prog" placeholder="C:\Program Files\Aplikasi\aplikasi.exe"><button class="tbl" onclick="blokirProgram()">Blokir</button></div>
+  <div id="tblFW"></div></div>
+ <div class="kartu"><h2>Koneksi jaringan aktif <button class="tbl abu" style="float:right" onclick="muatKoneksi()">Segarkan</button></h2>
+  <p class="redup">Koneksi ke alamat publik. Baris merah = tujuan ada di daftar IP berbahaya.</p><div id="tblKoneksi"></div></div>
+</section>
+
+<section id="startup"><div class="kartu"><h2>Program yang berjalan otomatis <button class="tbl abu" style="float:right" onclick="muatStartup()">Periksa</button></h2>
+ <p class="redup">Malware sering memasang dirinya di sini agar ikut jalan setiap Windows menyala. Setiap program ikut dipindai.</p><div id="tblStartup"></div></div></section>
+
+<section id="peristiwa"><div class="kartu"><h2>Riwayat</h2><div id="tblPeristiwa"></div></div></section>
+
+<section id="atur"><div class="kartu"><h2>Pengaturan</h2>
+ <label><input type="checkbox" id="aKO"> Karantina otomatis berkas <b>Berbahaya</b></label><br>
+ <label><input type="checkbox" id="aKM"> Karantina otomatis juga berkas <b>Mencurigakan</b> (lebih ketat, bisa salah deteksi)</label>
+ <p><b>Folder yang dipantau waktu-nyata</b> (satu per baris)</p><textarea id="aFolder"></textarea>
+ <p><b>Pengecualian</b> — folder/berkas yang tidak dipindai (satu per baris)</p><textarea id="aKecuali"></textarea>
+ <p><b>Domain yang diizinkan</b> walau ada di daftar blokir (satu per baris)</p><textarea id="aDomain"></textarea>
+ <p><b>Ukuran berkas maksimum (MB)</b> <input type="text" id="aMaks" style="width:90px"> &nbsp; <b>Perbarui otomatis tiap (jam, 0 = mati)</b> <input type="text" id="aJam" style="width:70px"></p>
+ <p><b>Sumber pembaruan</b> (JSON, lanjutan)</p><textarea id="aSumber" style="min-height:180px"></textarea>
+ <p><button class="tbl" onclick="simpanAtur()">Simpan</button> <span class="redup" id="aData"></span></p>
+</div></section>
+</main>
+<div id="pesan"></div>
+<script>
+const tok=(location.hash.match(/t=([0-9a-f]{32})/)||[])[1]||sessionStorage.getItem('t')||'';
+if(tok){sessionStorage.setItem('t',tok);history.replaceState(null,'','/');}
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(u,o={}){const r=await fetch(u,{...o,headers:{'X-Token':tok,'Content-Type':'application/json'}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.galat||('HTTP '+r.status));return j;}
+const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b)});
+function pesan(t){const p=$('#pesan');p.textContent=t;p.style.display='block';clearTimeout(p.t);p.t=setTimeout(()=>p.style.display='none',5000);}
+function buka(h){$$('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.h==h));$$('section').forEach(s=>s.classList.toggle('aktif',s.id==h));
+ ({karantina:muatKarantina,internet:()=>{muatFW();muatKoneksi()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
+$$('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.h));
+function tabel(kolom,baris){if(!baris.length)return '<p class="redup">Kosong.</p>';return '<table><tr>'+kolom.map(k=>'<th>'+k+'</th>').join('')+'</tr>'+baris.join('')+'</table>';}
+
+let st={};
+async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#statusJudul').textContent='Tidak terhubung: '+e.message;return;}
+ $('#versi').textContent='v'+st.versi+' · '+st.os;$('#bukanAdmin').style.display=st.admin?'none':'block';
+ $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
+ const aman=st.pantau&&st.web&&st.ip;$('#lencana').style.background=aman?'var(--hijau)':(st.pantau?'var(--kuning)':'var(--merah)');$('#lencana').textContent=aman?'✓':'!';
+ $('#statusJudul').textContent=aman?'Komputer terlindungi':(st.pantau?'Sebagian perlindungan mati':'Perlindungan waktu-nyata MATI');
+ $('#statusRinci').textContent='Pembaruan terakhir: '+(st.pembaruan||'belum pernah');
+ $('#rPantau').textContent=st.pantau?st.folder_pantau.length+' folder dipantau':'mati';
+ $('#rWeb').textContent=$('#iWeb').textContent=st.domain_diblokir?st.domain_diblokir.toLocaleString('id')+' domain diblokir':'mati';
+ $('#rIP').textContent=st.ip_daftar.toLocaleString('id')+' alamat di daftar'+(st.ip?'':' (belum diterapkan)');
+ $('#rTanda').textContent=st.tanda.toLocaleString('id')+' tanda';$('#rKarantina').textContent=st.karantina+' berkas';
+ const t=st.tugas;$('#btnBatal').disabled=!(t&&t.berjalan);
+ if(t){$('#tugas').innerHTML=(t.berjalan?'<progress></progress>⏳ Memindai… ':'✔ Selesai '+esc(t.selesai)+' · ')+'<b>'+t.diperiksa+'</b> berkas diperiksa, '+t.dilewati+' dilewati, <b class="'+(t.ancaman.length?'t-Berbahaya':'')+'">'+t.ancaman.length+' ancaman</b><br><span class="redup">'+esc(t.sekarang)+'</span>';
+  $('#tugasAncaman').innerHTML=tabel(['Tingkat','Berkas','Ancaman','Tindakan'],t.ancaman.map(h=>{const k=(h.alasan||[]).find(a=>a.startsWith('karantina:'));
+   return '<tr><td class="t-'+h.tingkat+'">'+h.tingkat+'</td><td>'+esc(h.jalur)+'</td><td>'+esc(h.ancaman)+'<br><span class="redup">'+esc((h.alasan||[]).filter(a=>!a.startsWith('karantina:')).join('; '))+'</span></td><td>'+(k?'Dikarantina':'<button class="tbl abu" data-k="'+esc(h.jalur)+'">Karantina</button>')+'</td></tr>'}));}
+}
+$('#tugasAncaman').onclick=async e=>{const j=e.target.dataset.k;if(!j)return;try{await post('/api/karantina/masukkan',{jalur:j});e.target.replaceWith('Dikarantina');pesan('Dikarantina');}catch(x){pesan(x.message)}};
+$$('input[data-fitur]').forEach(i=>i.onchange=async()=>{i.dataset.sibuk=1;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=true);
+ if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart')pesan('Memproses… (bisa beberapa detik)');
+ try{const r=await post('/api/atur',{fitur:i.dataset.fitur,aktif:i.checked});pesan(r.pesan);}catch(e){pesan(e.message)}
+ delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();});
+$('#btnPerbarui').onclick=async e=>{e.target.disabled=true;pesan('Mengunduh pembaruan…');try{const r=await api('/api/perbarui',{method:'POST',body:'{}'});pesan(r.join('\n'));}catch(x){pesan(x.message)}e.target.disabled=false;muatStatus();};
+async function pindai(j){try{await post('/api/pindai',{jenis:j,jalur:j=='jalur'?[$('#jalur').value]:[]});buka('pindai');muatStatus();}catch(e){pesan(e.message)}}
+
+async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td>'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>'));}
+$('#tblKarantina').onclick=async e=>{const p=e.target.dataset.p,h=e.target.dataset.h;if(!p&&!h)return;
+ if(p&&!confirm('Pulihkan berkas ini dan tandai sebagai aman? Lakukan hanya bila Anda yakin berkas ini tidak berbahaya.'))return;
+ if(h&&!confirm('Hapus permanen berkas ini?'))return;
+ try{const r=await post('/api/karantina/'+(p?'pulihkan':'hapus'),{id:p||h});pesan(p?'Dipulihkan ke '+r.ok:'Dihapus');}catch(x){pesan(x.message)}muatKarantina();muatStatus();};
+async function karantinaManual(){try{await post('/api/karantina/masukkan',{jalur:$('#jalurK').value.trim().replace(/^"|"$/g,'')});pesan('Dikarantina');$('#jalurK').value='';muatKarantina();}catch(e){pesan(e.message)}}
+
+async function muatFW(){const d=await api('/api/firewall');$('#tblFW').innerHTML=tabel(['Aturan','Target','Dibuat',''],d.filter(a=>a.jenis=='program').map(a=>'<tr><td>'+esc(a.nama)+'</td><td>'+esc(a.target)+'</td><td>'+esc(a.waktu)+'</td><td><button class="tbl abu" data-n="'+esc(a.nama)+'">Hapus</button></td></tr>'));}
+$('#tblFW').onclick=async e=>{const n=e.target.dataset.n;if(!n)return;try{await post('/api/firewall/hapus',{nama:n});}catch(x){pesan(x.message)}muatFW();};
+async function blokirProgram(){try{await post('/api/firewall/blokir',{program:$('#prog').value});pesan('Program diblokir');$('#prog').value='';muatFW();}catch(e){pesan(e.message)}}
+async function muatKoneksi(){try{const d=await api('/api/koneksi');d.sort((a,b)=>(b.bahaya?1:0)-(a.bahaya?1:0));
+ $('#tblKoneksi').innerHTML=tabel(['Program (PID)','Tujuan','Status','Catatan'],d.map(c=>'<tr class="'+(c.bahaya?'t-Berbahaya':'')+'"><td>'+esc(c.program||'?')+' ('+c.pid+')</td><td>'+esc(c.jauh)+'</td><td>'+esc(c.status)+'</td><td>'+esc(c.bahaya||'')+'</td></tr>'));}catch(e){$('#tblKoneksi').textContent=e.message}}
+async function muatStartup(){$('#tblStartup').innerHTML='<progress></progress>';const d=await api('/api/startup');
+ $('#tblStartup').innerHTML=tabel(['Nama','Program','Hasil',''],d.map(x=>'<tr><td>'+esc(x.nama)+'<br><span class="redup">'+esc(x.sumber)+'</span></td><td>'+esc(x.perintah)+'</td><td class="t-'+esc(x.hasil.tingkat)+'">'+esc(x.hasil.tingkat)+' '+esc(x.hasil.ancaman||x.hasil.galat||'')+'</td><td><button class="tbl abu" data-s="'+esc(x.sumber)+'" data-n="'+esc(x.nama)+'">Matikan</button></td></tr>'));}
+$('#tblStartup').onclick=async e=>{const n=e.target.dataset.n;if(!n)return;if(!confirm('Matikan "'+n+'" dari startup?'))return;try{await post('/api/startup/hapus',{Sumber:e.target.dataset.s,Nama:n});pesan('Dimatikan');}catch(x){pesan(x.message)}muatStartup();};
+async function muatPeristiwa(){const d=await api('/api/peristiwa');$('#tblPeristiwa').innerHTML=tabel(['Waktu','Jenis','Keterangan'],d.map(p=>'<tr><td style="white-space:nowrap">'+esc(p.waktu)+'</td><td class="t-'+esc(p.jenis)+'">'+esc(p.jenis)+'</td><td>'+esc(p.pesan)+'</td></tr>'));}
+let kfg={};
+async function muatAtur(){kfg=await api('/api/konfigurasi');$('#aKO').checked=kfg.karantina_otomatis;$('#aKM').checked=kfg.karantina_mencurigakan;
+ $('#aFolder').value=(kfg.folder_pantau||[]).join('\n');$('#aKecuali').value=(kfg.pengecualian||[]).join('\n');$('#aDomain').value=(kfg.domain_diizinkan||[]).join('\n');
+ $('#aMaks').value=kfg.maks_ukuran_mb;$('#aJam').value=kfg.perbarui_otomatis_jam;$('#aSumber').value=JSON.stringify(kfg.sumber,null,2);$('#aData').textContent='Folder data: '+st.data;}
+async function simpanAtur(){let s;try{s=JSON.parse($('#aSumber').value)}catch(e){pesan('JSON sumber salah: '+e.message);return}
+ const b=l=>$(l).value.split('\n');
+ try{await post('/api/konfigurasi',{karantina_otomatis:$('#aKO').checked,karantina_mencurigakan:$('#aKM').checked,folder_pantau:b('#aFolder'),pengecualian:b('#aKecuali'),domain_diizinkan:b('#aDomain'),maks_ukuran_mb:+$('#aMaks').value||200,perbarui_otomatis_jam:+$('#aJam').value||0,sumber:s});pesan('Tersimpan');muatStatus();}catch(e){pesan(e.message)}}
+muatStatus();setInterval(()=>{muatStatus();if($('#peristiwa').classList.contains('aktif'))muatPeristiwa();},2000);
+</script>
+</body>
+</html>

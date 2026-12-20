@@ -1,0 +1,535 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+
+	"hanyajasa/antivirus/internet"
+	"hanyajasa/antivirus/mesin"
+	"hanyajasa/antivirus/sistem"
+	"hanyajasa/antivirus/tanda"
+)
+
+// Peristiwa adalah catatan kejadian untuk dasbor dan log.
+type Peristiwa struct {
+	Waktu string `json:"waktu"`
+	Jenis string `json:"jenis"` // ancaman | info | galat
+	Pesan string `json:"pesan"`
+}
+
+// Tugas adalah pemindaian yang sedang/terakhir berjalan.
+type Tugas struct {
+	Jenis     string        `json:"jenis"`
+	Target    []string      `json:"target"`
+	Mulai     string        `json:"mulai"`
+	Selesai   string        `json:"selesai,omitempty"`
+	Berjalan  bool          `json:"berjalan"`
+	Diperiksa int           `json:"diperiksa"`
+	Dilewati  int           `json:"dilewati"`
+	Sekarang  string        `json:"sekarang"`
+	Ancaman   []mesin.Hasil `json:"ancaman"`
+	batal     context.CancelFunc
+}
+
+// Layanan menyatukan semua bagian antivirus.
+type Layanan struct {
+	dir       string
+	kfg       *Penyimpan
+	pemindai  *mesin.Pemindai
+	karantina *mesin.Karantina
+	exe       string
+
+	mu         sync.Mutex
+	peristiwa  []Peristiwa
+	tugas      *Tugas
+	pantauStop context.CancelFunc
+	ipBahaya   *internet.DaftarIP
+	sibuk      sync.Mutex // satu pembaruan/penerapan dalam satu waktu
+}
+
+func layananBaru(dir string) (*Layanan, error) {
+	k, err := bukaKonfigurasi(dir)
+	if err != nil {
+		return nil, fmt.Errorf("konfigurasi rusak: %w", err)
+	}
+	exe, _ := os.Executable()
+	l := &Layanan{dir: dir, kfg: k, exe: exe, karantina: &mesin.Karantina{Dir: filepath.Join(dir, "karantina")}}
+	l.pemindai = mesin.PemindaiBaru(mesin.BasisBaru())
+	l.pemindai.Dikecualikan = l.dikecualikan
+	l.pemindai.HashAman = l.hashAman
+	l.muatBasis()
+	l.muatIP()
+	return l, nil
+}
+
+func samaJalur(a, b string) bool {
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}
+
+func diBawah(jalur, akar string) bool {
+	jalur, akar = filepath.Clean(jalur), filepath.Clean(akar)
+	if samaJalur(jalur, akar) {
+		return true
+	}
+	return len(jalur) > len(akar) && samaJalur(jalur[:len(akar)], akar) &&
+		(jalur[len(akar)] == filepath.Separator || strings.HasSuffix(akar, string(filepath.Separator)))
+}
+
+func (l *Layanan) dikecualikan(j string) bool {
+	if diBawah(j, l.dir) || (l.exe != "" && samaJalur(j, l.exe)) {
+		return true
+	}
+	for _, p := range l.kfg.Ambil().Pengecualian {
+		if p != "" && diBawah(j, p) {
+			return true
+		}
+	}
+	return false
+}
+
+func (l *Layanan) hashAman(s string) bool {
+	for _, h := range l.kfg.Ambil().HashDiizinkan {
+		if strings.EqualFold(h, s) {
+			return true
+		}
+	}
+	return false
+}
+
+func (l *Layanan) catat(jenis, format string, a ...any) {
+	p := Peristiwa{Waktu: time.Now().Format("2006-01-02 15:04:05"), Jenis: jenis, Pesan: fmt.Sprintf(format, a...)}
+	l.mu.Lock()
+	l.peristiwa = append(l.peristiwa, p)
+	if len(l.peristiwa) > 500 {
+		l.peristiwa = l.peristiwa[len(l.peristiwa)-500:]
+	}
+	l.mu.Unlock()
+	f, err := os.OpenFile(filepath.Join(l.dir, "log.txt"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err == nil {
+		fmt.Fprintf(f, "%s [%s] %s\r\n", p.Waktu, p.Jenis, p.Pesan)
+		f.Close()
+	}
+}
+
+func (l *Layanan) daftarPeristiwa() []Peristiwa {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]Peristiwa, len(l.peristiwa))
+	for i, p := range l.peristiwa {
+		out[len(out)-1-i] = p
+	}
+	return out
+}
+
+func (l *Layanan) berkasUmpan(s Sumber) string {
+	return filepath.Join(l.dir, "umpan", s.Jenis+"-"+internet.NamaAturan(s.Nama)[len(internet.AwalanAturan):]+".txt")
+}
+
+// muatBasis menggabungkan tanda bawaan dengan tanda hasil unduhan.
+func (l *Layanan) muatBasis() int {
+	b := mesin.BasisBaru()
+	b.Baca(strings.NewReader(tanda.Bawaan), "bawaan")
+	for _, s := range l.kfg.Ambil().Sumber {
+		if s.Jenis != "tanda" || !s.Aktif {
+			continue
+		}
+		if f, err := os.Open(l.berkasUmpan(s)); err == nil {
+			b.Baca(f, s.Nama)
+			f.Close()
+		}
+	}
+	l.pemindai.GantiBasis(b)
+	l.pemindai.MaksUkuran = int64(l.kfg.Ambil().MaksUkuranMB) << 20
+	return b.Jumlah()
+}
+
+func (l *Layanan) umpan(jenis string) ([]string, []netip.Prefix) {
+	var dom []string
+	var ip []netip.Prefix
+	for _, s := range l.kfg.Ambil().Sumber {
+		if s.Jenis != jenis || !s.Aktif {
+			continue
+		}
+		f, err := os.Open(l.berkasUmpan(s))
+		if err != nil {
+			continue
+		}
+		if jenis == "domain" {
+			dom = append(dom, internet.BacaDomain(f)...)
+		} else {
+			ip = append(ip, internet.BacaIP(f)...)
+		}
+		f.Close()
+	}
+	return dom, ip
+}
+
+func (l *Layanan) muatIP() {
+	_, ip := l.umpan("ip")
+	l.mu.Lock()
+	l.ipBahaya = internet.DaftarIPBaru(ip)
+	l.mu.Unlock()
+}
+
+// tangani memutuskan tindakan atas hasil pemindaian.
+func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
+	if !h.Ancam() {
+		return
+	}
+	k := l.kfg.Ambil()
+	tindakan := "dibiarkan (periksa di dasbor)"
+	if (h.Tingkat == mesin.Berbahaya && k.KarantinaOtomatis) || (h.Tingkat == mesin.Mencurigakan && k.KarantinaMencurigakan) {
+		if it, err := l.karantina.Masukkan(h.Jalur, h.Ancaman, h.SHA256); err != nil {
+			tindakan = "GAGAL dikarantina: " + err.Error()
+		} else {
+			tindakan = "dikarantina (ID " + it.ID + ")"
+			h.Alasan = append(h.Alasan, "karantina:"+it.ID)
+		}
+	}
+	l.catat("ancaman", "[%s] %s %s: %s — %s", sumber, h.Tingkat, h.Ancaman, h.Jalur, tindakan)
+	if munculkan {
+		sistem.Peringatan("HanyaJasa Antivirus - Ancaman "+h.Tingkat,
+			fmt.Sprintf("%s\n\nBerkas: %s\nTindakan: %s", h.Ancaman, h.Jalur, tindakan))
+	}
+}
+
+// ---------- Perlindungan waktu-nyata ----------
+
+func (l *Layanan) aturPantau(aktif bool) {
+	l.mu.Lock()
+	if l.pantauStop != nil {
+		l.pantauStop()
+		l.pantauStop = nil
+	}
+	if !aktif {
+		l.mu.Unlock()
+		l.catat("info", "Perlindungan waktu-nyata DIMATIKAN")
+		return
+	}
+	ctx, batal := context.WithCancel(context.Background())
+	l.pantauStop = batal
+	l.mu.Unlock()
+	folder := mesin.FolderAda(l.kfg.Ambil().FolderPantau)
+	p := &mesin.Pemantau{Folder: folder, Kedalaman: 2, Interval: 3 * time.Second, Berkas: func(j string) {
+		h := l.pemindai.PindaiBerkas(j)
+		l.tangani(&h, "waktu-nyata", true)
+	}}
+	go p.Jalankan(ctx)
+	l.catat("info", "Perlindungan waktu-nyata AKTIF memantau %d folder: %s", len(folder), strings.Join(folder, "; "))
+}
+
+func (l *Layanan) pantauJalan() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.pantauStop != nil
+}
+
+// ---------- Pemindaian sesuai permintaan ----------
+
+func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
+	var target []string
+	switch jenis {
+	case "cepat":
+		target = sistem.FolderCepat()
+		for _, e := range sistem.DaftarStartup() {
+			if e.Program != "" {
+				target = append(target, e.Program)
+			}
+		}
+	case "penuh":
+		target = sistem.SemuaDrive()
+	case "jalur":
+		for _, j := range jalur {
+			if j = strings.Trim(strings.TrimSpace(j), `"`); j != "" {
+				target = append(target, j)
+			}
+		}
+		if len(target) == 0 {
+			return fmt.Errorf("jalur kosong")
+		}
+	default:
+		return fmt.Errorf("jenis pemindaian tidak dikenal")
+	}
+	ctx, batal := context.WithCancel(context.Background())
+	t := &Tugas{Jenis: jenis, Target: target, Mulai: time.Now().Format("2006-01-02 15:04:05"), Berjalan: true, batal: batal, Ancaman: []mesin.Hasil{}}
+	l.mu.Lock()
+	if l.tugas != nil && l.tugas.Berjalan {
+		l.mu.Unlock()
+		batal()
+		return fmt.Errorf("masih ada pemindaian berjalan")
+	}
+	l.tugas = t
+	l.mu.Unlock()
+	l.catat("info", "Pemindaian %s dimulai: %s", jenis, strings.Join(target, "; "))
+	go func() {
+		sudah := map[string]bool{}
+		for _, akar := range target {
+			if _, err := os.Stat(akar); err != nil || sudah[akar] {
+				continue
+			}
+			sudah[akar] = true
+			l.pemindai.PindaiJalur(ctx, akar, func(h mesin.Hasil) {
+				l.tangani(&h, "pindai "+jenis, false)
+				l.mu.Lock()
+				t.Sekarang = h.Jalur
+				if h.Tingkat == mesin.Dilewati {
+					t.Dilewati++
+				} else {
+					t.Diperiksa++
+				}
+				if h.Ancam() {
+					t.Ancaman = append(t.Ancaman, h)
+				}
+				l.mu.Unlock()
+			})
+		}
+		l.mu.Lock()
+		t.Berjalan, t.Sekarang, t.Selesai = false, "", time.Now().Format("2006-01-02 15:04:05")
+		dibatal := ctx.Err() != nil
+		n, a := t.Diperiksa, len(t.Ancaman)
+		l.mu.Unlock()
+		batal()
+		status := "selesai"
+		if dibatal {
+			status = "dibatalkan"
+		}
+		l.catat("info", "Pemindaian %s %s: %d berkas diperiksa, %d ancaman", jenis, status, n, a)
+		if a > 0 {
+			sistem.Peringatan("HanyaJasa Antivirus", fmt.Sprintf("Pemindaian %s menemukan %d ancaman. Buka dasbor untuk rinciannya.", jenis, a))
+		}
+	}()
+	return nil
+}
+
+func (l *Layanan) batalPindai() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.tugas != nil && l.tugas.batal != nil {
+		l.tugas.batal()
+	}
+}
+
+func (l *Layanan) salinTugas() *Tugas {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.tugas == nil {
+		return nil
+	}
+	t := *l.tugas
+	t.Ancaman = append([]mesin.Hasil{}, l.tugas.Ancaman...)
+	return &t
+}
+
+// ---------- Pembaruan ----------
+
+func unduh(s Sumber, tujuan string) (int64, error) {
+	if !strings.HasPrefix(s.URL, "https://") {
+		return 0, fmt.Errorf("URL harus https://")
+	}
+	req, _ := http.NewRequest("GET", s.URL, nil)
+	req.Header.Set("User-Agent", "HanyaJasa-Antivirus/"+Versi)
+	if s.HeaderNama != "" && s.HeaderNilai != "" {
+		req.Header.Set(s.HeaderNama, s.HeaderNilai)
+	}
+	cl := &http.Client{Timeout: 90 * time.Second}
+	res, err := cl.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return 0, fmt.Errorf("HTTP %d", res.StatusCode)
+	}
+	os.MkdirAll(filepath.Dir(tujuan), 0o700)
+	f, err := os.Create(tujuan + ".tmp")
+	if err != nil {
+		return 0, err
+	}
+	n, err := io.Copy(f, io.LimitReader(res.Body, 64<<20))
+	f.Close()
+	if err != nil || n == 0 {
+		os.Remove(tujuan + ".tmp")
+		if err == nil {
+			err = fmt.Errorf("berkas kosong")
+		}
+		return 0, err
+	}
+	return n, os.Rename(tujuan+".tmp", tujuan)
+}
+
+// perbarui mengunduh semua sumber aktif lalu memuat ulang tanda dan daftar.
+func (l *Layanan) perbarui() []string {
+	l.sibuk.Lock()
+	defer l.sibuk.Unlock()
+	var lap []string
+	for _, s := range l.kfg.Ambil().Sumber {
+		if !s.Aktif || s.URL == "" {
+			continue
+		}
+		n, err := unduh(s, l.berkasUmpan(s))
+		if err != nil {
+			lap = append(lap, fmt.Sprintf("✗ %s: %v", s.Nama, err))
+		} else {
+			lap = append(lap, fmt.Sprintf("✓ %s: %d KB", s.Nama, n/1024))
+		}
+	}
+	jt := l.muatBasis()
+	l.muatIP()
+	l.kfg.Ubah(func(k *Konfigurasi) { k.PembaruanTerakhir = time.Now().Format("2006-01-02 15:04:05") })
+	lap = append(lap, fmt.Sprintf("Basis tanda: %d tanda", jt))
+	k := l.kfg.Ambil()
+	if k.WebAktif {
+		lap = append(lap, l.terapkanWebKunci(true))
+	}
+	if k.IPAktif {
+		lap = append(lap, l.terapkanIPKunci(true))
+	}
+	l.catat("info", "Pembaruan: %s", strings.Join(lap, " | "))
+	return lap
+}
+
+func (l *Layanan) perbaruiBerkala(ctx context.Context) {
+	for {
+		jam := l.kfg.Ambil().PerbaruiOtomatisJam
+		if jam > 0 {
+			t, _ := time.Parse("2006-01-02 15:04:05", l.kfg.Ambil().PembaruanTerakhir)
+			if time.Since(t) >= time.Duration(jam)*time.Hour {
+				l.perbarui()
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(30 * time.Minute):
+		}
+	}
+}
+
+// ---------- Internet Security ----------
+
+func (l *Layanan) terapkanWeb(aktif bool) string {
+	l.sibuk.Lock()
+	defer l.sibuk.Unlock()
+	return l.terapkanWebKunci(aktif)
+}
+
+func (l *Layanan) terapkanWebKunci(aktif bool) string {
+	h := internet.JalurHosts()
+	var pesan string
+	if aktif {
+		dom, _ := l.umpan("domain")
+		if len(dom) == 0 {
+			return "Perlindungan web: daftar domain belum ada, jalankan Perbarui dulu"
+		}
+		izin := map[string]bool{}
+		for _, d := range l.kfg.Ambil().DomainDiizinkan {
+			izin[strings.ToLower(strings.TrimSpace(d))] = true
+		}
+		n, err := internet.TerapkanHosts(h, dom, izin)
+		if err != nil {
+			return "Perlindungan web: " + err.Error()
+		}
+		pesan = fmt.Sprintf("Perlindungan web AKTIF: %d domain berbahaya diblokir", n)
+	} else {
+		if err := internet.LepasHosts(h); err != nil {
+			return "Perlindungan web: " + err.Error()
+		}
+		pesan = "Perlindungan web DIMATIKAN"
+	}
+	sistem.Perintah("ipconfig", "/flushdns").Run()
+	l.kfg.Ubah(func(k *Konfigurasi) { k.WebAktif = aktif })
+	return pesan
+}
+
+func (l *Layanan) terapkanIP(aktif bool) string {
+	l.sibuk.Lock()
+	defer l.sibuk.Unlock()
+	return l.terapkanIPKunci(aktif)
+}
+
+func (l *Layanan) hapusAturanIP() {
+	var sisa []AturanFW
+	for _, a := range l.kfg.Ambil().AturanFirewall {
+		if a.Jenis == "ip" {
+			internet.HapusAturan(a.Nama)
+		} else {
+			sisa = append(sisa, a)
+		}
+	}
+	l.kfg.Ubah(func(k *Konfigurasi) { k.AturanFirewall = sisa })
+}
+
+func (l *Layanan) terapkanIPKunci(aktif bool) string {
+	l.hapusAturanIP()
+	if !aktif {
+		l.kfg.Ubah(func(k *Konfigurasi) { k.IPAktif = false })
+		return "Blokir IP berbahaya DIMATIKAN"
+	}
+	_, ip := l.umpan("ip")
+	if len(ip) == 0 {
+		return "Blokir IP: daftar IP belum ada, jalankan Perbarui dulu"
+	}
+	nama, err := internet.BlokirIP(internet.AwalanAturan+"IPJahat", ip)
+	w := time.Now().Format("2006-01-02 15:04:05")
+	l.kfg.Ubah(func(k *Konfigurasi) {
+		for _, n := range nama {
+			k.AturanFirewall = append(k.AturanFirewall, AturanFW{Nama: n, Jenis: "ip", Target: "daftar IP berbahaya", Waktu: w})
+		}
+		k.IPAktif = err == nil
+	})
+	if err != nil {
+		return "Blokir IP: " + err.Error()
+	}
+	return fmt.Sprintf("Blokir IP AKTIF: %d alamat/jaringan dalam %d aturan firewall", len(ip), len(nama))
+}
+
+func (l *Layanan) blokirProgram(program string) error {
+	program = strings.Trim(strings.TrimSpace(program), `"`)
+	if st, err := os.Stat(program); err != nil || st.IsDir() {
+		return fmt.Errorf("program tidak ditemukan: %s", program)
+	}
+	nama, err := internet.BlokirProgram(internet.NamaAturan("Prog_"+filepath.Base(program)), program)
+	w := time.Now().Format("2006-01-02 15:04:05")
+	l.kfg.Ubah(func(k *Konfigurasi) {
+		for _, n := range nama {
+			k.AturanFirewall = append(k.AturanFirewall, AturanFW{Nama: n, Jenis: "program", Target: program, Waktu: w})
+		}
+	})
+	if err == nil {
+		l.catat("info", "Firewall: akses internet %s diblokir", program)
+	}
+	return err
+}
+
+func (l *Layanan) hapusAturan(nama string) error {
+	if err := internet.HapusAturan(nama); err != nil && !strings.Contains(err.Error(), "No rules") {
+		l.catat("galat", "Hapus aturan %s: %v", nama, err)
+	}
+	return l.kfg.Ubah(func(k *Konfigurasi) {
+		var sisa []AturanFW
+		for _, a := range k.AturanFirewall {
+			if a.Nama != nama {
+				sisa = append(sisa, a)
+			}
+		}
+		k.AturanFirewall = sisa
+	})
+}
+
+func (l *Layanan) daftarIP() *internet.DaftarIP {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.ipBahaya
+}

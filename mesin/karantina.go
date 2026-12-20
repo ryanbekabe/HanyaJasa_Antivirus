@@ -1,0 +1,168 @@
+package mesin
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Berkas di karantina diacak dengan XOR agar tidak bisa dijalankan
+// atau terdeteksi ulang, lalu berkas aslinya dihapus.
+const kunciXOR = 0xA5
+
+// ItemKarantina adalah catatan satu berkas yang dikarantina.
+type ItemKarantina struct {
+	ID      string    `json:"id"`
+	Asal    string    `json:"asal"`
+	Ancaman string    `json:"ancaman"`
+	SHA256  string    `json:"sha256"`
+	Ukuran  int64     `json:"ukuran"`
+	Waktu   time.Time `json:"waktu"`
+}
+
+// Karantina mengelola folder karantina.
+type Karantina struct{ Dir string }
+
+func idAcak() string {
+	b := make([]byte, 8)
+	rand.Read(b)
+	return time.Now().Format("20060102-150405-") + hex.EncodeToString(b)[:8]
+}
+
+func salinXOR(dst io.Writer, src io.Reader) (int64, error) {
+	buf := make([]byte, 64*1024)
+	var n int64
+	for {
+		k, err := src.Read(buf)
+		for i := 0; i < k; i++ {
+			buf[i] ^= kunciXOR
+		}
+		if k > 0 {
+			if _, e := dst.Write(buf[:k]); e != nil {
+				return n, e
+			}
+			n += int64(k)
+		}
+		if err == io.EOF {
+			return n, nil
+		}
+		if err != nil {
+			return n, err
+		}
+	}
+}
+
+// Masukkan memindahkan berkas ke karantina.
+func (k *Karantina) Masukkan(jalur, ancaman, sha string) (ItemKarantina, error) {
+	if err := os.MkdirAll(k.Dir, 0o700); err != nil {
+		return ItemKarantina{}, err
+	}
+	abs, _ := filepath.Abs(jalur)
+	src, err := os.Open(abs)
+	if err != nil {
+		return ItemKarantina{}, err
+	}
+	it := ItemKarantina{ID: idAcak(), Asal: abs, Ancaman: ancaman, SHA256: sha, Waktu: time.Now()}
+	dst, err := os.OpenFile(filepath.Join(k.Dir, it.ID+".bin"), os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
+	if err != nil {
+		src.Close()
+		return it, err
+	}
+	it.Ukuran, err = salinXOR(dst, src)
+	src.Close()
+	if e := dst.Close(); err == nil {
+		err = e
+	}
+	if err == nil {
+		err = os.Remove(abs)
+	}
+	if err != nil {
+		os.Remove(filepath.Join(k.Dir, it.ID+".bin"))
+		return it, fmt.Errorf("gagal mengkarantina: %w", err)
+	}
+	j, _ := json.MarshalIndent(it, "", "  ")
+	return it, os.WriteFile(filepath.Join(k.Dir, it.ID+".json"), j, 0o600)
+}
+
+// Daftar mengembalikan isi karantina, terbaru dahulu.
+func (k *Karantina) Daftar() []ItemKarantina {
+	var out []ItemKarantina
+	m, _ := filepath.Glob(filepath.Join(k.Dir, "*.json"))
+	for _, f := range m {
+		b, err := os.ReadFile(f)
+		var it ItemKarantina
+		if err == nil && json.Unmarshal(b, &it) == nil && it.ID != "" {
+			out = append(out, it)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Waktu.After(out[j].Waktu) })
+	return out
+}
+
+func (k *Karantina) cari(id string) (ItemKarantina, error) {
+	if id == "" || strings.ContainsAny(id, `/\.`) {
+		return ItemKarantina{}, fmt.Errorf("ID tidak sah")
+	}
+	b, err := os.ReadFile(filepath.Join(k.Dir, id+".json"))
+	if err != nil {
+		return ItemKarantina{}, fmt.Errorf("ID %s tidak ada di karantina", id)
+	}
+	var it ItemKarantina
+	return it, json.Unmarshal(b, &it)
+}
+
+// Pulihkan mengembalikan berkas ke lokasi asal (atau nama baru bila sudah ada).
+func (k *Karantina) Pulihkan(id string) (string, error) {
+	it, err := k.cari(id)
+	if err != nil {
+		return "", err
+	}
+	tujuan := it.Asal
+	if _, err := os.Stat(tujuan); err == nil {
+		ext := filepath.Ext(tujuan)
+		tujuan = strings.TrimSuffix(tujuan, ext) + " (dipulihkan)" + ext
+	}
+	if err := os.MkdirAll(filepath.Dir(tujuan), 0o755); err != nil {
+		return "", err
+	}
+	src, err := os.Open(filepath.Join(k.Dir, id+".bin"))
+	if err != nil {
+		return "", err
+	}
+	defer src.Close()
+	dst, err := os.OpenFile(tujuan, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o644)
+	if err != nil {
+		return "", err
+	}
+	_, err = salinXOR(dst, src)
+	if e := dst.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		os.Remove(tujuan)
+		return "", err
+	}
+	src.Close()
+	return tujuan, k.Hapus(id)
+}
+
+// Hapus menghapus berkas dari karantina secara permanen.
+func (k *Karantina) Hapus(id string) error {
+	if _, err := k.cari(id); err != nil {
+		return err
+	}
+	if err := os.Remove(filepath.Join(k.Dir, id+".bin")); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return os.Remove(filepath.Join(k.Dir, id+".json"))
+}
+
+// Cari mengembalikan catatan karantina berdasarkan ID.
+func (k *Karantina) Cari(id string) (ItemKarantina, error) { return k.cari(id) }

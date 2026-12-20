@@ -1,0 +1,308 @@
+package mesin
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"io/fs"
+	"math"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+)
+
+// Tingkat hasil pemindaian.
+const (
+	Bersih       = "Bersih"
+	Mencurigakan = "Mencurigakan"
+	Berbahaya    = "Berbahaya"
+	Dilewati     = "Dilewati"
+)
+
+// Ambang skor.
+const (
+	SkorBerbahaya    = 100
+	SkorMencurigakan = 60
+)
+
+// Hasil pemindaian satu berkas.
+type Hasil struct {
+	Jalur   string   `json:"jalur"`
+	Tingkat string   `json:"tingkat"`
+	Ancaman string   `json:"ancaman,omitempty"`
+	Skor    int      `json:"skor"`
+	Alasan  []string `json:"alasan,omitempty"`
+	SHA256  string   `json:"sha256,omitempty"`
+	Ukuran  int64    `json:"ukuran"`
+	Galat   string   `json:"galat,omitempty"`
+}
+
+// Ancam bernilai benar bila berkas mencurigakan atau berbahaya.
+func (h Hasil) Ancam() bool { return h.Tingkat == Berbahaya || h.Tingkat == Mencurigakan }
+
+// Pemindai memeriksa berkas terhadap basis tanda dan heuristik.
+type Pemindai struct {
+	mu           sync.RWMutex
+	basis        *Basis
+	MaksUkuran   int64 // berkas lebih besar dilewati
+	MaksPola     int64 // byte awal yang diperiksa pola & heuristik
+	MaksZip      int64 // ukuran maksimum isi satu entri ZIP
+	Dikecualikan func(jalur string) bool
+	HashAman     func(sha string) bool
+}
+
+// PemindaiBaru membuat pemindai dengan batas bawaan.
+func PemindaiBaru(b *Basis) *Pemindai {
+	return &Pemindai{basis: b, MaksUkuran: 200 << 20, MaksPola: 8 << 20, MaksZip: 20 << 20}
+}
+
+// GantiBasis menukar basis tanda (setelah pembaruan) tanpa menghentikan pemindaian.
+func (p *Pemindai) GantiBasis(b *Basis) { p.mu.Lock(); p.basis = b; p.mu.Unlock() }
+
+// Basis mengembalikan basis yang sedang dipakai.
+func (p *Pemindai) Basis() *Basis { p.mu.RLock(); defer p.mu.RUnlock(); return p.basis }
+
+// PindaiBerkas memeriksa satu berkas.
+func (p *Pemindai) PindaiBerkas(jalur string) Hasil {
+	h := Hasil{Jalur: jalur, Tingkat: Dilewati}
+	if p.Dikecualikan != nil && p.Dikecualikan(jalur) {
+		h.Galat = "dikecualikan"
+		return h
+	}
+	f, err := os.Open(jalur)
+	if err != nil {
+		h.Galat = err.Error()
+		return h
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		h.Galat = "bukan berkas biasa"
+		return h
+	}
+	h.Ukuran = st.Size()
+	if h.Ukuran > p.MaksUkuran {
+		h.Galat = fmt.Sprintf("lebih besar dari %d MB", p.MaksUkuran>>20)
+		return h
+	}
+	hs := sha256.New()
+	kepala, err := io.ReadAll(io.LimitReader(io.TeeReader(f, hs), p.MaksPola))
+	if err == nil {
+		_, err = io.Copy(hs, f)
+	}
+	if err != nil {
+		h.Galat = err.Error()
+		return h
+	}
+	h.SHA256 = hex.EncodeToString(hs.Sum(nil))
+	if p.HashAman != nil && p.HashAman(h.SHA256) {
+		h.Tingkat = Bersih
+		h.Alasan = []string{"diizinkan pengguna"}
+		return h
+	}
+	p.analisis(&h, filepath.Base(jalur), jalur, kepala)
+
+	// Periksa isi arsip ZIP (satu tingkat, dengan batas ukuran agar aman dari bom zip).
+	if !h.Ancam() && int64(len(kepala)) == h.Ukuran && bytes.HasPrefix(kepala, []byte("PK\x03\x04")) {
+		p.pindaiZip(&h, kepala)
+	}
+	return h
+}
+
+func (p *Pemindai) pindaiZip(h *Hasil, data []byte) {
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return
+	}
+	for i, ze := range zr.File {
+		if i >= 1000 {
+			break
+		}
+		if ze.FileInfo().IsDir() || ze.UncompressedSize64 > uint64(p.MaksZip) {
+			continue
+		}
+		rc, err := ze.Open()
+		if err != nil {
+			continue // termasuk ZIP berkata sandi
+		}
+		isi, err := io.ReadAll(io.LimitReader(rc, p.MaksZip))
+		rc.Close()
+		if err != nil {
+			continue
+		}
+		sum := sha256.Sum256(isi)
+		d := Hasil{SHA256: hex.EncodeToString(sum[:])}
+		p.analisis(&d, filepath.Base(ze.Name), ze.Name, isi)
+		if d.Skor > h.Skor {
+			h.Tingkat, h.Skor = d.Tingkat, d.Skor
+			h.Ancaman = d.Ancaman + " (di dalam ZIP: " + ze.Name + ")"
+			h.Alasan = d.Alasan
+		}
+		if h.Tingkat == Berbahaya {
+			return
+		}
+	}
+}
+
+func huruKecilASCII(b []byte) []byte {
+	o := make([]byte, len(b))
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			c += 32
+		}
+		o[i] = c
+	}
+	return o
+}
+
+var (
+	extProgram = map[string]bool{"exe": true, "scr": true, "com": true, "pif": true, "bat": true, "cmd": true,
+		"vbs": true, "vbe": true, "js": true, "jse": true, "wsf": true, "hta": true, "ps1": true, "lnk": true, "msi": true, "dll": true, "cpl": true}
+	extDokumen = map[string]bool{"pdf": true, "doc": true, "docx": true, "xls": true, "xlsx": true, "ppt": true, "pptx": true,
+		"jpg": true, "jpeg": true, "png": true, "gif": true, "bmp": true, "txt": true, "mp3": true, "mp4": true, "rtf": true}
+	reGanda = regexp.MustCompile(`(?i)\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|bmp|txt|mp3|mp4|avi|zip|rar|rtf)[\s_]*\.(exe|scr|com|pif|bat|cmd|vbs|vbe|js|jse|wsf|hta|lnk|cpl)$`)
+)
+
+func ekstensi(nama string) string {
+	return strings.TrimPrefix(strings.ToLower(filepath.Ext(nama)), ".")
+}
+
+// analisis menilai isi berkas: tanda hash, pola, lalu heuristik.
+func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
+	b := p.Basis()
+	tambah := func(skor int, ancaman, alasan string) {
+		h.Skor += skor
+		h.Alasan = append(h.Alasan, alasan)
+		if ancaman != "" && (h.Ancaman == "" || skor >= SkorBerbahaya) {
+			h.Ancaman = ancaman
+		}
+	}
+	if n, ok := b.Hash[h.SHA256]; ok {
+		tambah(SkorBerbahaya, n, "cocok dengan tanda SHA-256 "+n)
+	}
+	ext := ekstensi(nama)
+	kecil := huruKecilASCII(data)
+	sudah := map[string]bool{}
+	for _, pl := range b.Pola {
+		if sudah[pl.Nama] || (pl.Ekstensi != nil && !pl.Ekstensi[ext]) {
+			continue
+		}
+		cocok := true
+		for _, s := range pl.Syarat {
+			if s.Teks {
+				if !bytes.Contains(kecil, s.Byte) && !bytes.Contains(kecil, s.u16) {
+					cocok = false
+					break
+				}
+			} else if !bytes.Contains(data, s.Byte) {
+				cocok = false
+				break
+			}
+		}
+		if cocok {
+			sudah[pl.Nama] = true
+			tambah(pl.Bobot, pl.Nama, "pola "+pl.Nama)
+		}
+	}
+
+	// Heuristik nama & isi
+	pe := len(data) >= 2 && data[0] == 'M' && data[1] == 'Z'
+	if strings.ContainsRune(nama, '\u202e') {
+		tambah(60, "Heur.NamaTerbalik", "nama memakai karakter pembalik arah (RLO) untuk menyamarkan ekstensi")
+	}
+	if reGanda.MatchString(nama) {
+		tambah(45, "Heur.EkstensiGanda", "ekstensi ganda menyamar sebagai dokumen ("+nama+")")
+	}
+	if pe && extDokumen[ext] {
+		tambah(50, "Heur.ProgramMenyamar", "isi berupa program Windows tetapi berekstensi ."+ext)
+	}
+	if pe && entropi(data) > 7.4 {
+		tambah(20, "Heur.ProgramTerkemas", "program terkompresi/terenkripsi (entropi tinggi)")
+	}
+	if (pe || extProgram[ext]) && lokasiRawan(jalur) {
+		tambah(10, "", "program berada di folder Temp/Startup")
+	}
+
+	switch {
+	case h.Skor >= SkorBerbahaya:
+		h.Tingkat = Berbahaya
+	case h.Skor >= SkorMencurigakan:
+		h.Tingkat = Mencurigakan
+	default:
+		h.Tingkat = Bersih
+		h.Ancaman = ""
+	}
+}
+
+func lokasiRawan(jalur string) bool {
+	j := strings.ToLower(filepath.ToSlash(jalur))
+	return strings.Contains(j, "/appdata/local/temp/") || strings.Contains(j, "/start menu/programs/startup/") ||
+		strings.Contains(j, "/windows/temp/")
+}
+
+func entropi(data []byte) float64 {
+	if len(data) < 4096 {
+		return 0
+	}
+	var n [256]float64
+	for _, c := range data {
+		n[c]++
+	}
+	t := float64(len(data))
+	e := 0.0
+	for _, x := range n {
+		if x > 0 {
+			q := x / t
+			e -= q * math.Log2(q)
+		}
+	}
+	return e
+}
+
+// Kemajuan dilaporkan selama pemindaian folder.
+type Kemajuan func(h Hasil)
+
+// PindaiJalur memindai berkas atau folder (rekursif). Berhenti bila ctx dibatalkan.
+func (p *Pemindai) PindaiJalur(ctx context.Context, akar string, lapor Kemajuan) error {
+	st, err := os.Stat(akar)
+	if err != nil {
+		return err
+	}
+	if !st.IsDir() {
+		lapor(p.PindaiBerkas(akar))
+		return nil
+	}
+	return filepath.WalkDir(akar, func(j string, d fs.DirEntry, err error) error {
+		if e := ctx.Err(); e != nil {
+			return e
+		}
+		if err != nil {
+			if d != nil && d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() {
+			if j != akar && p.Dikecualikan != nil && p.Dikecualikan(j) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if d.Type().IsRegular() {
+			lapor(p.PindaiBerkas(j))
+		}
+		return nil
+	})
+}
+
+// UrutkanAncaman mengurutkan hasil dari yang paling berbahaya.
+func UrutkanAncaman(h []Hasil) {
+	sort.SliceStable(h, func(i, j int) bool { return h[i].Skor > h[j].Skor })
+}

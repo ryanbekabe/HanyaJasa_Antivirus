@@ -1,0 +1,142 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sync"
+
+	"hanyajasa/antivirus/sistem"
+)
+
+// Sumber adalah umpan pembaruan: tanda virus, domain berbahaya, atau IP berbahaya.
+type Sumber struct {
+	Nama        string `json:"nama"`
+	Jenis       string `json:"jenis"` // tanda | domain | ip
+	URL         string `json:"url"`
+	HeaderNama  string `json:"header_nama,omitempty"` // mis. Auth-Key untuk abuse.ch
+	HeaderNilai string `json:"header_nilai,omitempty"`
+	Aktif       bool   `json:"aktif"`
+}
+
+// AturanFW mencatat aturan firewall yang dibuat aplikasi ini.
+type AturanFW struct {
+	Nama   string `json:"nama"`
+	Jenis  string `json:"jenis"` // program | ip
+	Target string `json:"target"`
+	Waktu  string `json:"waktu"`
+}
+
+// Konfigurasi disimpan di <folder data>/konfigurasi.json.
+type Konfigurasi struct {
+	Port                  int        `json:"port"`
+	PantauAktif           bool       `json:"pantau_aktif"`
+	FolderPantau          []string   `json:"folder_pantau"`
+	KarantinaOtomatis     bool       `json:"karantina_otomatis"`
+	KarantinaMencurigakan bool       `json:"karantina_mencurigakan"`
+	MaksUkuranMB          int        `json:"maks_ukuran_mb"`
+	Pengecualian          []string   `json:"pengecualian"`
+	HashDiizinkan         []string   `json:"hash_diizinkan"`
+	DomainDiizinkan       []string   `json:"domain_diizinkan"`
+	WebAktif              bool       `json:"web_aktif"`
+	IPAktif               bool       `json:"ip_aktif"`
+	PerbaruiOtomatisJam   int        `json:"perbarui_otomatis_jam"`
+	Sumber                []Sumber   `json:"sumber"`
+	AturanFirewall        []AturanFW `json:"aturan_firewall"`
+	PembaruanTerakhir     string     `json:"pembaruan_terakhir"`
+}
+
+func konfigurasiBawaan() Konfigurasi {
+	return Konfigurasi{
+		Port:                47110,
+		PantauAktif:         true,
+		FolderPantau:        sistem.FolderPenting(),
+		KarantinaOtomatis:   true,
+		MaksUkuranMB:        200,
+		PerbaruiOtomatisJam: 24,
+		Sumber: []Sumber{
+			{Nama: "tanda-hanyajasa", Jenis: "tanda", Aktif: true,
+				URL: "https://raw.githubusercontent.com/ryanbekabe/HanyaJasa_Antivirus/main/tanda/tanda.txt"},
+			{Nama: "malwarebazaar", Jenis: "tanda", Aktif: false, HeaderNama: "Auth-Key",
+				URL: ""}, // isi URL ekspor SHA-256 & Auth-Key gratis dari https://auth.abuse.ch/
+			{Nama: "urlhaus-malware", Jenis: "domain", Aktif: true,
+				URL: "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts.txt"},
+			{Nama: "phishing", Jenis: "domain", Aktif: true,
+				URL: "https://malware-filter.gitlab.io/malware-filter/phishing-filter-hosts.txt"},
+			{Nama: "feodo-botnet-c2", Jenis: "ip", Aktif: true,
+				URL: "https://feodotracker.abuse.ch/downloads/ipblocklist.txt"},
+			{Nama: "spamhaus-drop", Jenis: "ip", Aktif: true,
+				URL: "https://www.spamhaus.org/drop/drop.txt"},
+		},
+	}
+}
+
+// Penyimpan menjaga konfigurasi agar aman dipakai bersamaan.
+type Penyimpan struct {
+	mu    sync.Mutex
+	jalur string
+	k     Konfigurasi
+}
+
+func bukaKonfigurasi(dir string) (*Penyimpan, error) {
+	p := &Penyimpan{jalur: filepath.Join(dir, "konfigurasi.json"), k: konfigurasiBawaan()}
+	b, err := os.ReadFile(p.jalur)
+	if err == nil {
+		if err := json.Unmarshal(b, &p.k); err != nil {
+			return nil, err
+		}
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	if p.k.Port == 0 {
+		p.k.Port = 47110
+	}
+	if p.k.MaksUkuranMB <= 0 {
+		p.k.MaksUkuranMB = 200
+	}
+	return p, p.simpanKunci()
+}
+
+func (p *Penyimpan) simpanKunci() error {
+	b, _ := json.MarshalIndent(p.k, "", "  ")
+	tmp := p.jalur + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, p.jalur)
+}
+
+// Ambil mengembalikan salinan konfigurasi.
+func (p *Penyimpan) Ambil() Konfigurasi {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	k := p.k
+	k.FolderPantau = append([]string(nil), p.k.FolderPantau...)
+	k.Pengecualian = append([]string(nil), p.k.Pengecualian...)
+	k.HashDiizinkan = append([]string(nil), p.k.HashDiizinkan...)
+	k.DomainDiizinkan = append([]string(nil), p.k.DomainDiizinkan...)
+	k.Sumber = append([]Sumber(nil), p.k.Sumber...)
+	k.AturanFirewall = append([]AturanFW(nil), p.k.AturanFirewall...)
+	return k
+}
+
+// Ubah menjalankan fungsi pengubah lalu menyimpan ke disk.
+func (p *Penyimpan) Ubah(f func(k *Konfigurasi)) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	f(&p.k)
+	return p.simpanKunci()
+}
+
+// folderData: %APPDATA%\HanyaJasaAV di Windows (bisa diganti dengan HJAV_DATA).
+func folderData() (string, error) {
+	d := os.Getenv("HJAV_DATA")
+	if d == "" {
+		c, err := os.UserConfigDir()
+		if err != nil {
+			return "", err
+		}
+		d = filepath.Join(c, "HanyaJasaAV")
+	}
+	return d, os.MkdirAll(d, 0o700)
+}

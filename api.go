@@ -1,0 +1,322 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+
+	"hanyajasa/antivirus/dasbor"
+	"hanyajasa/antivirus/internet"
+	"hanyajasa/antivirus/mesin"
+	"hanyajasa/antivirus/sistem"
+)
+
+// tokenDasbor dibuat sekali dan disimpan agar jendela kedua bisa membuka dasbor yang sama.
+func tokenDasbor(dir string) string {
+	j := filepath.Join(dir, "token.txt")
+	if b, err := os.ReadFile(j); err == nil && len(strings.TrimSpace(string(b))) == 32 {
+		return strings.TrimSpace(string(b))
+	}
+	b := make([]byte, 16)
+	rand.Read(b)
+	t := hex.EncodeToString(b)
+	os.WriteFile(j, []byte(t), 0o600)
+	return t
+}
+
+func kirimJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	json.NewEncoder(w).Encode(v)
+}
+
+func kirimGalat(w http.ResponseWriter, kode int, pesan string) {
+	w.WriteHeader(kode)
+	kirimJSON(w, map[string]string{"galat": pesan})
+}
+
+// penjaga: hanya Host lokal (mencegah DNS rebinding) dan token benar (mencegah CSRF).
+func penjaga(port int, token string, h http.Handler) http.Handler {
+	p := strconv.Itoa(port)
+	host := map[string]bool{"127.0.0.1:" + p: true, "localhost:" + p: true}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !host[r.Host] {
+			http.Error(w, "host ditolak", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'")
+		w.Header().Set("Cache-Control", "no-store")
+		if strings.HasPrefix(r.URL.Path, "/api/") &&
+			subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(token)) != 1 {
+			kirimGalat(w, http.StatusUnauthorized, "token salah — buka dasbor dari ikon/aplikasi HanyaJasa Antivirus")
+			return
+		}
+		if r.Method == http.MethodPost && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			kirimGalat(w, http.StatusUnsupportedMediaType, "harus JSON")
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+func bacaJSON(r *http.Request, v any) error {
+	return json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20)).Decode(v)
+}
+
+func (l *Layanan) rute() *http.ServeMux {
+	m := http.NewServeMux()
+	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write([]byte(dasbor.HTML))
+	})
+
+	m.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
+		k := l.kfg.Ambil()
+		kirimJSON(w, map[string]any{
+			"versi": Versi, "os": runtime.GOOS + "/" + runtime.GOARCH, "admin": sistem.Admin(),
+			"pantau": l.pantauJalan(), "folder_pantau": mesin.FolderAda(k.FolderPantau),
+			"tanda": l.pemindai.Basis().Jumlah(), "karantina": len(l.karantina.Daftar()),
+			"web": k.WebAktif, "domain_diblokir": internet.HitungHosts(internet.JalurHosts()),
+			"ip": k.IPAktif, "ip_daftar": l.daftarIP().Jumlah(),
+			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
+			"tugas": l.salinTugas(), "data": l.dir,
+		})
+	})
+	m.HandleFunc("GET /api/peristiwa", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.daftarPeristiwa()) })
+
+	m.HandleFunc("POST /api/pindai", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Jenis string   `json:"jenis"`
+			Jalur []string `json:"jalur"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		if err := l.mulaiPindai(q.Jenis, q.Jalur); err != nil {
+			kirimGalat(w, 409, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
+	m.HandleFunc("POST /api/pindai/batal", func(w http.ResponseWriter, r *http.Request) {
+		l.batalPindai()
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
+
+	m.HandleFunc("GET /api/karantina", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.karantina.Daftar()) })
+	m.HandleFunc("POST /api/karantina/{aksi}", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			ID    string `json:"id"`
+			Jalur string `json:"jalur"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		var err error
+		pesan := ""
+		switch r.PathValue("aksi") {
+		case "pulihkan":
+			var it mesin.ItemKarantina
+			if it, err = l.karantina.Cari(q.ID); err == nil {
+				if pesan, err = l.karantina.Pulihkan(q.ID); err == nil {
+					// berkas yang dipulihkan dianggap aman oleh pengguna
+					l.kfg.Ubah(func(k *Konfigurasi) { k.HashDiizinkan = append(k.HashDiizinkan, it.SHA256) })
+					l.catat("info", "Dipulihkan & diizinkan: %s", pesan)
+				}
+			}
+		case "hapus":
+			if err = l.karantina.Hapus(q.ID); err == nil {
+				l.catat("info", "Dihapus permanen dari karantina: %s", q.ID)
+			}
+		case "masukkan":
+			h := l.pemindai.PindaiBerkas(q.Jalur)
+			nama := h.Ancaman
+			if nama == "" {
+				nama = "Manual"
+			}
+			var it mesin.ItemKarantina
+			if it, err = l.karantina.Masukkan(q.Jalur, nama, h.SHA256); err == nil {
+				pesan = it.ID
+				l.catat("info", "Dikarantina manual: %s", q.Jalur)
+			}
+		default:
+			kirimGalat(w, 404, "aksi tidak dikenal")
+			return
+		}
+		if err != nil {
+			kirimGalat(w, 400, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]string{"ok": pesan})
+	})
+
+	m.HandleFunc("POST /api/atur", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Fitur string `json:"fitur"`
+			Aktif bool   `json:"aktif"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		var pesan string
+		switch q.Fitur {
+		case "pantau":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.PantauAktif = q.Aktif })
+			l.aturPantau(q.Aktif)
+			pesan = "ok"
+		case "web":
+			pesan = l.terapkanWeb(q.Aktif)
+		case "ip":
+			pesan = l.terapkanIP(q.Aktif)
+		case "autostart":
+			pesan = "ok"
+			if err := sistem.Autostart(q.Aktif); err != nil {
+				pesan = err.Error()
+			}
+		default:
+			kirimGalat(w, 404, "fitur tidak dikenal")
+			return
+		}
+		l.catat("info", "%s", pesan)
+		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
+
+	m.HandleFunc("POST /api/perbarui", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.perbarui()) })
+
+	m.HandleFunc("GET /api/firewall", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.kfg.Ambil().AturanFirewall) })
+	m.HandleFunc("POST /api/firewall/{aksi}", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Program string `json:"program"`
+			Nama    string `json:"nama"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		var err error
+		switch r.PathValue("aksi") {
+		case "blokir":
+			err = l.blokirProgram(q.Program)
+		case "hapus":
+			err = l.hapusAturan(q.Nama)
+		}
+		if err != nil {
+			kirimGalat(w, 400, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
+
+	m.HandleFunc("GET /api/koneksi", func(w http.ResponseWriter, r *http.Request) {
+		k, err := internet.DaftarKoneksi(l.daftarIP())
+		if err != nil {
+			kirimGalat(w, 500, err.Error())
+			return
+		}
+		if k == nil {
+			k = []internet.Koneksi{}
+		}
+		kirimJSON(w, k)
+	})
+
+	m.HandleFunc("GET /api/startup", func(w http.ResponseWriter, r *http.Request) {
+		type baris struct {
+			sistem.EntriStartup
+			Hasil mesin.Hasil `json:"hasil"`
+		}
+		out := []baris{}
+		for _, e := range sistem.DaftarStartup() {
+			out = append(out, baris{e, l.pemindai.PindaiBerkas(e.Program)})
+		}
+		kirimJSON(w, out)
+	})
+	m.HandleFunc("POST /api/startup/hapus", func(w http.ResponseWriter, r *http.Request) {
+		var q struct{ Sumber, Nama string }
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		if err := sistem.HapusStartup(q.Sumber, q.Nama); err != nil {
+			kirimGalat(w, 400, err.Error())
+			return
+		}
+		l.catat("info", "Startup dimatikan: %s (%s)", q.Nama, q.Sumber)
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
+
+	m.HandleFunc("GET /api/konfigurasi", func(w http.ResponseWriter, r *http.Request) {
+		k := l.kfg.Ambil()
+		for i := range k.Sumber {
+			if k.Sumber[i].HeaderNilai != "" {
+				k.Sumber[i].HeaderNilai = "********"
+			}
+		}
+		kirimJSON(w, k)
+	})
+	m.HandleFunc("POST /api/konfigurasi", func(w http.ResponseWriter, r *http.Request) {
+		var q Konfigurasi
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		lama := l.kfg.Ambil()
+		l.kfg.Ubah(func(k *Konfigurasi) {
+			k.FolderPantau = bersihkan(q.FolderPantau)
+			k.Pengecualian = bersihkan(q.Pengecualian)
+			k.DomainDiizinkan = bersihkan(q.DomainDiizinkan)
+			k.KarantinaOtomatis = q.KarantinaOtomatis
+			k.KarantinaMencurigakan = q.KarantinaMencurigakan
+			if q.MaksUkuranMB > 0 {
+				k.MaksUkuranMB = q.MaksUkuranMB
+			}
+			if q.PerbaruiOtomatisJam >= 0 {
+				k.PerbaruiOtomatisJam = q.PerbaruiOtomatisJam
+			}
+			if len(q.Sumber) > 0 {
+				for i := range q.Sumber {
+					if q.Sumber[i].HeaderNilai == "********" {
+						for _, s := range lama.Sumber {
+							if s.Nama == q.Sumber[i].Nama {
+								q.Sumber[i].HeaderNilai = s.HeaderNilai
+							}
+						}
+					}
+				}
+				k.Sumber = q.Sumber
+			}
+		})
+		l.muatBasis()
+		if l.kfg.Ambil().PantauAktif {
+			l.aturPantau(true)
+		}
+		l.catat("info", "Pengaturan disimpan")
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
+	return m
+}
+
+func bersihkan(s []string) []string {
+	out := []string{}
+	for _, x := range s {
+		if x = strings.TrimSpace(x); x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// dengarkan membuka port lokal; gagal berarti aplikasi sudah berjalan.
+func dengarkan(port int) (net.Listener, error) {
+	return net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
+}
