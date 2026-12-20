@@ -33,9 +33,39 @@ func tulis(t *testing.T, dir, nama string, isi []byte) string {
 	return j
 }
 
+// folderUji berada di luar folder Temp agar heuristik lokasi (Temp/Startup, +10)
+// tidak memengaruhi skor uji di Windows, tempat t.TempDir() ada di AppData\Local\Temp.
+func folderUji(t *testing.T) string {
+	d, err := os.MkdirTemp(".", "uji-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(d) })
+	return d
+}
+
+func TestLokasiRawan(t *testing.T) {
+	p := pemindaiUji(t)
+	pe := append([]byte("MZ"), make([]byte, 64)...)
+	for _, k := range []struct {
+		jalur string
+		skor  int
+	}{
+		{`C:\Users\a\AppData\Local\Temp\x\gambar.jpg`, 60},
+		{`C:\Users\a\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\gambar.jpg`, 60},
+		{`D:\Foto\gambar.jpg`, 50},
+	} {
+		h := Hasil{}
+		p.analisis(&h, "gambar.jpg", k.jalur, pe)
+		if h.Skor != k.skor {
+			t.Errorf("%s: skor %d, mau %d %v", k.jalur, h.Skor, k.skor, h.Alasan)
+		}
+	}
+}
+
 func TestDeteksi(t *testing.T) {
 	p := pemindaiUji(t)
-	d := t.TempDir()
+	d := folderUji(t)
 	utf16 := func(s string) []byte {
 		var o []byte
 		for _, c := range []byte(s) {

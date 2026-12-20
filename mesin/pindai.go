@@ -242,7 +242,7 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 }
 
 func lokasiRawan(jalur string) bool {
-	j := strings.ToLower(filepath.ToSlash(jalur))
+	j := strings.ToLower(strings.ReplaceAll(jalur, `\`, "/"))
 	return strings.Contains(j, "/appdata/local/temp/") || strings.Contains(j, "/start menu/programs/startup/") ||
 		strings.Contains(j, "/windows/temp/")
 }
