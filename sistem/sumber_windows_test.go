@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -68,6 +69,27 @@ func TestCariSumberWindows(t *testing.T) {
 	for _, j := range []string{JenisRegistri, JenisService, JenisTugas, JenisFolder} {
 		if x, ada := o[j]; !ada || !x.Aktif || !x.Bisa || x.Persis == (j == JenisTugas) {
 			t.Errorf("%s: ada=%v %+v", j, ada, x)
+		}
+	}
+	skrip := nama + "skrip"
+	jalan("schtasks", "/create", "/tn", skrip, "/tr", "powershell.exe "+filepath.Join(d, "service.bat"), "/sc", "ONLOGON", "/f")
+	t.Cleanup(func() { exec.Command("schtasks", "/delete", "/tn", skrip, "/f").Run() })
+	daftar, galat := DaftarOtomatis()
+	if len(galat) > 0 {
+		t.Error(galat)
+	}
+	ada := map[string]bool{}
+	for _, x := range daftar {
+		if strings.Contains(x.Nama, nama) {
+			ada[x.Jenis+x.Nama] = x.Aktif && x.Bisa
+		}
+		if p, s := ProgramDituju(x.Perintah); strings.Contains(x.Nama, skrip) && (!s || !strings.EqualFold(p, filepath.Join(d, "service.bat"))) {
+			t.Errorf("tujuan skrip salah: %q %v", p, s)
+		}
+	}
+	for _, k := range []string{JenisRegistri + nama, JenisService + nama, JenisTugas + `\` + nama, JenisTugas + `\` + skrip, JenisFolder + nama + ".cmd"} {
+		if !ada[k] {
+			t.Errorf("%s tidak ada di daftar otomatis: %v", k, ada)
 		}
 	}
 	for _, x := range o {

@@ -375,12 +375,10 @@ func CariSumber(program string) (HasilSumber, error) {
 		if n != "imagepath" && n != "servicedll" && n != "failurecommand" {
 			return
 		}
-		sisa := v.Kunci[strings.Index(strings.ToLower(v.Kunci), `\services\`)+len(`\services\`):]
-		nama, _, _ := strings.Cut(sisa, `\`)
-		t := Temuan{Jenis: JenisService, Lokasi: kunciS + `\` + nama, Nama: nama, Perintah: v.Data, ButuhHak: true}
-		t.Status, t.Aktif = statusService(t.Lokasi)
-		t.Bisa = t.Aktif && !milikWindows(v.Data)
-		tambah(t, v.Data)
+		nama, _ := namaService(v.Kunci)
+		if kena, _ := s.Cocok(v.Data); nama != "" && kena {
+			tambah(temuanService(nama, v.Data), v.Data)
+		}
 	})
 
 	// 4. Task Scheduler
@@ -388,15 +386,7 @@ func CariSumber(program string) (HasilSumber, error) {
 		h.Galat = append(h.Galat, "Task Scheduler tidak bisa dibaca: "+err.Error())
 	} else {
 		for _, j := range BacaTugas(out) {
-			t := Temuan{Jenis: JenisTugas, Lokasi: "Task Scheduler", Nama: j.Nama, Perintah: j.Perintah, Aktif: j.Aktif, Status: strings.Join(j.Pemicu, ", ")}
-			if t.Status == "" {
-				t.Status = "hanya bila dipanggil program lain"
-			}
-			if !j.Aktif {
-				t.Status = "nonaktif"
-			}
-			t.Bisa = j.Aktif && !milikWindows(j.Perintah)
-			tambah(t, j.Perintah)
+			tambah(temuanTugas(j), j.Perintah)
 		}
 	}
 
@@ -440,12 +430,7 @@ func CariSumber(program string) (HasilSumber, error) {
 	return h, nil
 }
 
-func milikWindows(perintah string) bool {
-	p := strings.ToLower(strings.TrimLeft(perintah, `"\? `))
-	w := strings.ToLower(os.Getenv("SystemRoot"))
-	return strings.HasPrefix(p, "system32") || strings.HasPrefix(p, "systemroot") || strings.HasPrefix(p, "%systemroot%") ||
-		strings.HasPrefix(p, "%windir%") || (w != "" && strings.HasPrefix(p, w+`\`))
-}
+const statusManual = "manual (bisa dinyalakan program lain)"
 
 func statusService(kunci string) (string, bool) {
 	out, _ := keluaran("reg", "query", kunci, "/v", "Start")
@@ -460,7 +445,7 @@ func statusService(kunci string) (string, bool) {
 		if _, err := keluaran("reg", "query", kunci+`\TriggerInfo`); err == nil {
 			return "manual, tetapi dipicu peristiwa Windows", true
 		}
-		return "manual (bisa dinyalakan program lain)", true
+		return statusManual, true
 	case 4:
 		return "nonaktif", false
 	}

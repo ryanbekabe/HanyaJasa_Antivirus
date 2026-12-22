@@ -55,7 +55,7 @@ type Layanan struct {
 	tugas      *Tugas
 	pantauStop context.CancelFunc
 	aplikasi   KeadaanAplikasi
-	temuan     []sistem.Temuan // hasil "Cari sumber startup" terakhir
+	temuan     map[[3]string]sistem.Temuan // sumber startup yang sudah ditampilkan (jenis, lokasi, nama)
 	pendengar  net.Listener
 	beralih    atomic.Bool // port sedang diserahkan ke versi baru
 	ipBahaya   *internet.DaftarIP
@@ -250,11 +250,6 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
 	switch jenis {
 	case "cepat":
 		target = sistem.FolderCepat()
-		for _, e := range sistem.DaftarStartup() {
-			if e.Program != "" {
-				target = append(target, e.Program)
-			}
-		}
 	case "penuh":
 		target = sistem.SemuaDrive()
 	case "jalur":
@@ -282,6 +277,15 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
 	l.catat("info", "Pemindaian %s dimulai: %s", jenis, strings.Join(target, "; "))
 	go func() {
 		sudah := map[string]bool{}
+		target := append([]string{}, target...)
+		if jenis == "cepat" {
+			otomatis, _ := sistem.DaftarOtomatis()
+			for _, x := range otomatis {
+				if p, _ := sistem.ProgramDituju(x.Perintah); p != "" {
+					target = append(target, p)
+				}
+			}
+		}
 		for _, akar := range target {
 			if _, err := os.Stat(akar); err != nil || sudah[akar] {
 				continue
@@ -318,6 +322,17 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
 		}
 	}()
 	return nil
+}
+
+func (l *Layanan) ingatTemuan(d []sistem.Temuan) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.temuan == nil {
+		l.temuan = map[[3]string]sistem.Temuan{}
+	}
+	for _, t := range d {
+		l.temuan[[3]string{t.Jenis, t.Lokasi, t.Nama}] = t
+	}
 }
 
 func (l *Layanan) batalPindai() {

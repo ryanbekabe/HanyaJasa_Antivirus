@@ -18,7 +18,7 @@ import (
 
 // Versi aplikasi (tag rilis harus v<Versi>).
 // Variabel agar uji pembaruan bisa mengompilasi versi lain lewat -ldflags -X.
-var Versi = "0.1.3"
+var Versi = "0.1.4"
 
 var bantuan = `HanyaJasa Antivirus ` + Versi + `
 
@@ -30,6 +30,7 @@ Pemakaian:
   hjav.exe perbarui               unduh tanda virus, daftar domain & IP berbahaya terbaru
   hjav.exe karantina daftar|pulihkan <id>|hapus <id>
   hjav.exe sumber <program>       cari apa yang membuat program berjalan otomatis (Registry, Service, dll.)
+  hjav.exe startup                daftar semua program yang berjalan otomatis
   hjav.exe autostart nyala|mati   jalankan otomatis saat login Windows
   hjav.exe versi
 
@@ -60,6 +61,12 @@ func main() {
 		}
 	case "karantina":
 		cliKarantina(dir, arg[1:])
+	case "startup":
+		daftar, galat := sistem.DaftarOtomatis()
+		cetakTemuan(daftar)
+		for _, g := range galat {
+			fmt.Println("Galat:", g)
+		}
 	case "sumber":
 		cliSumber(strings.Join(arg[1:], " "))
 	case "autostart":
@@ -189,10 +196,14 @@ func cliSumber(program string) {
 	for _, p := range h.Proses {
 		fmt.Printf("Berjalan: %s PID %d sejak %s\n    %s\n    induk: %s\n    %s\n", p.Nama, p.PID, p.Mulai, p.Jalur, strings.Join(p.Rantai, " <- "), p.Petunjuk)
 	}
-	for _, t := range h.Temuan {
+	cetakTemuan(h.Temuan)
+}
+
+func cetakTemuan(d []sistem.Temuan) {
+	for _, t := range d {
 		fmt.Printf("[%s] %s (%s)\n    %s\n    %s\n", t.Jenis, t.Nama, t.Status, t.Lokasi, t.Perintah)
 	}
-	fmt.Printf("%d sumber ditemukan.\n", len(h.Temuan))
+	fmt.Printf("%d sumber ditemukan.\n", len(d))
 }
 
 func cliKarantina(dir string, arg []string) {

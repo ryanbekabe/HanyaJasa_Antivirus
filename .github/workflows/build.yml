@@ -25,6 +25,8 @@ jobs:
           Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
       - run: go vet ./...
       - run: go test ./...
+      - name: Contoh daftar program otomatis di Windows sungguhan
+        run: go run . startup
 
   kompilasi:
     runs-on: ubuntu-latest

@@ -259,27 +259,19 @@ func (l *Layanan) rute() *http.ServeMux {
 
 	m.HandleFunc("GET /api/startup", func(w http.ResponseWriter, r *http.Request) {
 		type baris struct {
-			sistem.EntriStartup
-			Hasil mesin.Hasil `json:"hasil"`
+			sistem.Temuan
+			Program string      `json:"program"`
+			Skrip   bool        `json:"skrip"`
+			Hasil   mesin.Hasil `json:"hasil"`
 		}
+		daftar, galat := sistem.DaftarOtomatis()
+		l.ingatTemuan(daftar)
 		out := []baris{}
-		for _, e := range sistem.DaftarStartup() {
-			out = append(out, baris{e, l.pemindai.PindaiBerkas(e.Program)})
+		for _, t := range daftar {
+			p, skrip := sistem.ProgramDituju(t.Perintah)
+			out = append(out, baris{t, p, skrip, l.pemindai.PindaiBerkas(p)})
 		}
-		kirimJSON(w, out)
-	})
-	m.HandleFunc("POST /api/startup/hapus", func(w http.ResponseWriter, r *http.Request) {
-		var q struct{ Sumber, Nama string }
-		if bacaJSON(r, &q) != nil {
-			kirimGalat(w, 400, "permintaan salah")
-			return
-		}
-		if err := sistem.HapusStartup(q.Sumber, q.Nama); err != nil {
-			kirimGalat(w, 400, err.Error())
-			return
-		}
-		l.catat("info", "Startup dimatikan: %s (%s)", q.Nama, q.Sumber)
-		kirimJSON(w, map[string]bool{"ok": true})
+		kirimJSON(w, map[string]any{"daftar": out, "galat": galat, "admin": sistem.Admin()})
 	})
 
 	m.HandleFunc("POST /api/startup/cari", func(w http.ResponseWriter, r *http.Request) {
@@ -295,12 +287,10 @@ func (l *Layanan) rute() *http.ServeMux {
 			kirimGalat(w, 400, err.Error())
 			return
 		}
-		l.mu.Lock()
-		l.temuan = h.Temuan
-		l.mu.Unlock()
+		l.ingatTemuan(h.Temuan)
 		kirimJSON(w, h)
 	})
-	// Hanya temuan dari pencarian terakhir yang bisa dimatikan, bukan service/tugas sembarang.
+	// Hanya temuan yang pernah ditampilkan yang bisa dimatikan, bukan service/tugas sembarang.
 	m.HandleFunc("POST /api/startup/matikan", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
 			Jenis  string `json:"jenis"`
@@ -311,20 +301,14 @@ func (l *Layanan) rute() *http.ServeMux {
 			kirimGalat(w, 400, "permintaan salah")
 			return
 		}
-		var t *sistem.Temuan
 		l.mu.Lock()
-		for i := range l.temuan {
-			if x := l.temuan[i]; x.Jenis == q.Jenis && x.Lokasi == q.Lokasi && x.Nama == q.Nama {
-				t = &x
-				break
-			}
-		}
+		t, ada := l.temuan[[3]string{q.Jenis, q.Lokasi, q.Nama}]
 		l.mu.Unlock()
-		if t == nil {
-			kirimGalat(w, 404, "sumber tidak ada di hasil pencarian terakhir; cari lagi")
+		if !ada {
+			kirimGalat(w, 404, "sumber tidak dikenal; muat ulang daftarnya")
 			return
 		}
-		pesan, err := sistem.MatikanSumber(*t)
+		pesan, err := sistem.MatikanSumber(t)
 		if err != nil {
 			kirimGalat(w, 400, err.Error())
 			return

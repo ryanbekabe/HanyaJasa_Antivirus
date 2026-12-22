@@ -61,7 +61,8 @@ menghapus aturan firewall `HanyaJasaAV_*`.
 Menu **Program Startup → Cari sumber startup** menelusuri apa yang membuat sebuah program terus berjalan:
 Registry (Run, RunOnce, Policies, Winlogon, Active Setup, IFEO), Service, Task Scheduler, folder Startup,
 ekstensi/COM, WMI, dan proses induknya bila sedang berjalan. Service & tugas hanya dinonaktifkan (bisa
-dinyalakan lagi); entri Run & folder Startup dihapus. Milik Windows tidak bisa dimatikan dari sini.
+dinyalakan lagi); entri Run & folder Startup dihapus. Daftar di bawahnya menampilkan semua program otomatis,
+termasuk tugas terjadwal & service yang bukan bawaan Windows, beserta hasil pindainya (`hjav.exe startup`). Milik Windows tidak bisa dimatikan dari sini.
 
 ## Pembaruan aplikasi otomatis
 
@@ -93,9 +94,9 @@ GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Lin
 
 ```
 # naikkan const Versi di main.go, lalu
-git tag v0.1.3 && git push origin v0.1.3
+git tag v0.1.4 && git push origin v0.1.4
 # setelah Actions selesai, salin ke halaman unduhan www.hanyajasa.com
-bash terbitkan_hanyajasa_com.sh v0.1.3
+bash terbitkan_hanyajasa_com.sh v0.1.4
 ```
 
 Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.sh`.
