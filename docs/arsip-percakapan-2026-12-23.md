@@ -5,16 +5,30 @@ Sesi Claude Code, 23 Desember 2026 WIB (jam di bawah memakai UTC, jadi tertulis 
 internal, pengingat sistem, isi memori, dan konfigurasi server tidak disertakan; alamat email disamarkan; perintah dan
 keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 
-> **Keadaan saat diarsipkan:** v0.5.0 sudah dirilis. v0.6.0 masih draf di PR #6 dan belum diuji di PC Windows 10/11.
-> v0.5.1 (PR #5) dikerjakan di sesi lain dan percakapannya tidak ada di berkas ini.
+> **Keadaan terakhir (23 Des 2026, 06.23 WIB):** v0.6.0 sudah dirilis, dan seluruh isi v0.5.1 ada di dalamnya.
+> Tes WinSCP masih "dicari" saat arsip ini dibuat. Berkas ini memuat dua sesi yang berjalan bersamaan:
+> **Bagian 1** (v0.5.0 – v0.6.0) dan **Bagian 2** (v0.5.1 sampai rilis v0.6.0). Akhir Bagian 1 masih menyebut
+> v0.6.0 belum dirilis karena ditulis lebih dulu.
 
 ## Daftar isi
+
+**Bagian 1**
 
 1. **Riset:** antivirus PC yang bertahan hingga 2026, alasannya, dan fitur andalannya.
 2. **v0.5.0:** Perisai Ransomware (berkas umpan), Pemeriksaan Keamanan, Pindai Terjadwal; uji, rilis, dan penerbitan.
 3. **Tanya jawab:** apakah antivirus bisa tahu letak program yang mengubah berkas umpan.
 4. **v0.6.0:** pelacak pelaku dengan aksi pilihan pengguna, dan laporan darurat ke Telegram lewat server.
 5. **Data OS:** versi Windows, tagar, dan rekap 30 hari di laporan darurat dan sampel; penggabungan dengan sesi lain.
+
+**Bagian 2** (cari `# Bagian 2`)
+
+1. **Sampel buronan:** aplikasi meminta berkas dengan hash tertentu, maks. 3 sampel per hash, diteruskan ke Telegram.
+2. **Halaman admin buronan**, agar bisa diatur dari HP.
+3. **Teks untuk pengguna** tidak lagi menyebut Telegram; **data OS** ikut di sampel dan statistik.
+4. **Database Virus:** hash yang positif virus cepat sampai ke pengguna.
+5. **Penggabungan** v0.5.1 ke v0.6.0 dan penutupan PR #5.
+6. **Mengapa buronan tetap "dicari":** `database is locked` karena `SELECT` tidak ditutup, dan berkas di atas 20 MB.
+7. **Rilis v0.6.0:** merge PR #6, tag, penerbitan, dan pemeriksaan sesudahnya.
 
 Cari `🧑 Pengguna` untuk melompat antarpertanyaan.
 
@@ -2320,3 +2334,4153 @@ Teks persetujuan di aplikasi juga sudah menyebut bahwa versi Windows ikut dikiri
 Sesi lain ternyata mengerjakan data OS yang sama di v0.5.1. Sudah saya gabungkan, jadi keduanya memakai satu pembaca versi Windows. Selama v0.6.0 belum dirilis, **jangan jalankan `server/pasang.sh` dari cabang v0.5.1**, karena tagar dan rekap pada kiriman sampel akan hilang.
 
 Untuk uji di PC, pakai [hasil Actions terbaru](https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51185821399), bukan yang sebelumnya. Langkah ujinya sama. Urutan rilisnya tetap v0.5.1 dulu, lalu v0.6.0.
+
+---
+
+# Bagian 2: sampel buronan, Database Virus, dan rilis v0.6.0
+
+Sesi lain pada hari yang sama. Alamat IP dan alamat email disamarkan.
+
+## 🧑 Pengguna (2026-12-22 20:33 UTC)
+
+Karena sudah terdapat fitur yang mengumpulkan hash di HanyaJasa Antivirus, selanjutnya, saya agar juga bisa mengumpulkan file yang hashnya tertentu di komputer user untuk diupload sebagai sample virus.
+Jadi, HanyaJasa Antivirus juga memiliki fitur untuk meminta sample file yang hashnya masuk dalam daftar buronan, jika sudah ditemukannya dan sudah terkirim ke server, otomatis daftar buronan tersebut dihapuskan agar tidak terjadi pengiriman sample yang menumpuk, cukup sample sebanyak 3 file saja jika memang terjadi tumpukan hash yang sama.
+Dan agar VPS tidak penuh menumpuk kumpulkan sample yang menjadi buronan, maka sample tersebut diteruskan juga ke Telegram yang sudah ada.
+
+### 🤖 Asisten
+
+Saya lihat dulu kode HanyaJasa Antivirus dan fitur pengumpul hash yang sudah ada.
+
+<details><summary>🔧 Bash — Find the antivirus project</summary>
+
+```bash
+
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Read — /home/ubuntu/.claude/projects/-home-ubuntu-workspace/memory/layanan-hanyajasa.md</summary>
+
+</details>
+
+<details><summary>🔧 Read — /home/ubuntu/.claude/projects/-home-ubuntu-workspace/memory/alur-kerja-hanyajasa.md</summary>
+
+</details>
+
+<details><summary>🔧 Bash — Survey the antivirus repo</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; git status -sb; git log --oneline | head -8; git ls-files | grep -v promosi/ | xargs wc -l; ls docs; cat server/pasang.sh
+```
+
+Hasil:
+
+```
+## main...origin/main
+4b205c0 Arsip percakapan 22 Des 2026 dilengkapi sampai v0.4.0 dan pencocokan hash
+82f2e12 Kabarkan temuan dan kegagalan pencocokan hash ke grup Telegram sampel
+3a581cb Pencocokan hash statistik berjalan tiap hari
+0a62862 Entri hanyajasa.com: unduhan versi 0.4.0
+5a764ca Merge pull request #3 from ryanbekabe/fitur-v0.4.0
+45df5f1 v0.4.0: Tanda Saya, catatan program berjalan, statistik dengan persetujuan
+8bb8a83 Arsip lanjutan percakapan 22 Des 2026: grup khusus sampel
+ef3c3f2 Sampel virus dikirim ke grup Telegram khusus
+    65 .github/workflows/build.yml
+     2 .gitignore
+   169 README.md
+    64 alat/manifes/main.go
+   521 api.go
+   231 aplikasi.go
+   214 aplikasi_test.go
+    24 buat_rilis.sh
+     7 dasbor/dasbor.go
+   278 dasbor/index.html
+  2694 docs/arsip-percakapan-2026-12-21.md
+  5394 docs/arsip-percakapan-2026-12-22.md
+     3 go.mod
+   130 internet/daftar.go
+    87 internet/firewall.go
+   136 internet/hosts.go
+… (101 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read server endpoints</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; find server -type f | head -50; cat server/www.hanyajasa.com/api/sampel.php server/www.hanyajasa.com/api/program.php
+```
+
+Hasil:
+
+```
+server/hanyajasa-antivirus-cocokkan.service
+server/cocokkan.php
+server/hanyajasa-antivirus-cocokkan.timer
+server/pasang.sh
+server/program.sql
+server/www.hanyajasa.com/api/sampel.php
+server/www.hanyajasa.com/api/program.php
+<?php
+/**
+ * Penerima sampel virus dari HanyaJasa Antivirus:  POST /api/sampel.php  (badan = ZIP berkata sandi, maks. 20 MB)
+ * ZIP diteruskan ke Telegram lalu SELALU dihapus dari server, berhasil maupun gagal. Isinya tidak pernah
+ * dibuka, diekstrak, atau disimpan di folder web. Mandiri (tanpa bootstrap/basis data), kompatibel PHP 7.4.
+ */
+declare(strict_types=1);
+
+const MAKS_BITA = 20 * 1024 * 1024 + 4096;
+const BATAS_IP_JAM = 5;
+const BATAS_IP_HARI = 15;
+const BATAS_SEMUA_HARI = 200;
+
+$dir = getenv('HJ_SAMPEL_DIR') ?: '/var/lib/hanyajasa-sampel';
+$konf = getenv('HJ_SAMPEL_KONF') ?: '/etc/hanyajasa-notif/telegram.conf';
+// Grup khusus sampel, terpisah dari grup notifikasi lain. Bila tidak ada, kiriman ditolak (tidak jatuh ke grup lain).
+$konfGrup = getenv('HJ_SAMPEL_GRUP') ?: '/etc/hanyajasa-notif/sampel.conf';
+$api = getenv('HJ_SAMPEL_API') ?: 'https://api.telegram.org';
+… (196 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Find client files for sample and stats</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; grep -rnliE "sampel|statistik|api/program" --include=*.go --include=*.html --include=*.js --include=*.md .
+```
+
+Hasil:
+
+```
+konfigurasi.go
+sampel_test.go
+README.md
+program.go
+docs/arsip-percakapan-2026-12-21.md
+api.go
+mesin/zipsandi.go
+sampel.go
+program_test.go
+dasbor/index.html
+docs/arsip-percakapan-2026-12-22.md
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; cat sampel.go program.go konfigurasi.go server/cocokkan.php server/program.sql server/*.service server/*.timer
+```
+
+Hasil:
+
+```
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"hanyajasa/antivirus/mesin"
+)
+
+// urlSampel menerima ZIP sampel, meneruskannya ke Telegram HanyaJasa, lalu menghapusnya dari server.
+// Variabel agar uji bisa menggantinya lewat -ldflags -X.
+var urlSampel = "https://www.hanyajasa.com/api/sampel.php"
+
+const maksSampel = 20 << 20
+
+… (808 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; cat sampel_test.go program_test.go mesin/zipsandi.go mesin/jalur.go; cat README.md
+```
+
+Hasil:
+
+```
+<persisted-output>
+Output too large (31.5KB). Full output saved to: /home/ubuntu/.claude/projects/-home-ubuntu-workspace/c4e0124a-d560-4d13-9e76-4c6a65e885e3/tool-results/bv4l9sq11.txt
+
+Preview (first 2KB):
+package main
+
+import (
+	"bytes"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"hanyajasa/antivirus/mesin"
+)
+
+// TestKirimSampel menjalankan server/…/sampel.php sungguhan dengan Telegram tiruan.
+func TestKirimSampel(t *testing.T) {
+	php, err := exec.LookPath("php7.4")
+… (41 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; cat dasbor/index.html; cat api.go
+```
+
+Hasil:
+
+```
+<persisted-output>
+Output too large (51.5KB). Full output saved to: /home/ubuntu/.claude/projects/-home-ubuntu-workspace/c4e0124a-d560-4d13-9e76-4c6a65e885e3/tool-results/bmkxhh4k3.txt
+
+Preview (first 2KB):
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HanyaJasa Antivirus</title>
+<style>
+:root{--hijau:#15803d;--kuning:#b45309;--merah:#b91c1c;--biru:#1d4ed8;--latar:#f4f6f8;--kartu:#fff;--teks:#1f2937;--redup:#6b7280;--garis:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--latar);color:var(--teks)}
+header{background:#0f172a;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}
+header h1{font-size:18px;margin:0;font-weight:600}header small{color:#94a3b8}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 24px;background:#fff;border-bottom:1px solid var(--garis)}
+nav button{background:none;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;color:var(--redup)}
+nav button.aktif{background:#e0e7ff;color:var(--biru);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:20px 24px}
+section{display:none}section.aktif{display:block}
+.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:18px;margin-bottom:16px}
+.kartu h2{font-size:16px;margin:0 0 10px}
+.status{display:flex;align-items:center;gap:16px;padding:22px}
+.lencana{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:28px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+… (8 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; cat layanan.go tray.go terbitkan_hanyajasa_com.sh .github/workflows/build.yml; which go php7.4 sqlite3; tail -60 docs/arsip-percakapan-2026-12-22.md
+```
+
+Hasil:
+
+```
+<persisted-output>
+Output too large (30.3KB). Full output saved to: /home/ubuntu/.claude/projects/-home-ubuntu-workspace/c4e0124a-d560-4d13-9e76-4c6a65e885e3/tool-results/bj1442lqu.txt
+
+Preview (first 2KB):
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"runtime"
+	"runtime/debug"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"hanyajasa/antivirus/internet"
+	"hanyajasa/antivirus/mesin"
+	"hanyajasa/antivirus/sistem"
+… (59 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Fitur hash dan pengirim sampelnya sudah cukup jelas. Tinggal bagian dasbor, API, dan layanan, supaya fitur baru ini mengikuti pola persetujuan yang sudah ada.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; grep -niE "sampel|statistik|program" dasbor/index.html api.go layanan.go tray.go main.go README.md promosi/*.json | cut -c1-420; which go php7.4 sqlite3
+```
+
+Hasil:
+
+```
+dasbor/index.html:47: <button data-h="karantina">Karantina</button><button data-h="tandasaya">Tanda Saya</button><button data-h="program">Program Berjalan</button><button data-h="internet">Internet Security</button>
+dasbor/index.html:48: <button data-h="startup">Program Startup</button><button data-h="peristiwa">Riwayat</button><button data-h="atur">Pengaturan</button>
+dasbor/index.html:56: <div class="peringatan" id="tanyaStatistik" style="display:none"><b>Bolehkah aplikasi mengirim statistik program ke HanyaJasa?</b><br>Hash program yang berjalan di komputer ini akan dicocokkan dengan basis data malware (misalnya VirusTotal dan MalwareBazaar) untuk menemukan anc
+dasbor/index.html:74:  <p class="redup">Pindai cepat: Downloads, Desktop, Documents, Temp, AppData, folder Startup, dan program startup.</p>
+dasbor/index.html:84: <div class="kartu"><h2>Kirim sampel virus ke HanyaJasa</h2>
+dasbor/index.html:85: <p class="redup">Bantu memperbaiki deteksi: kirim berkas yang Anda curigai (maks. 20 MB), atau tekan <b>Kirim sampel</b> pada daftar karantina di atas. Berkas dibungkus ZIP berkata sandi, dikirim ke server HanyaJasa, diteruskan ke Telegram tim HanyaJasa, lalu langsung dihapus d
+dasbor/index.html:87: <div class="baris"><input type="text" id="catatanS" maxlength="300" placeholder="Catatan (boleh kosong), mis. didapat dari lampiran email"><button class="tbl" id="btnSampel">Kirim sampel</button></div></div></section>
+dasbor/index.html:102:<section id="program"><div class="kartu"><h2>Pencatatan & statistik</h2><div class="grid">
+dasbor/index.html:103:  <div class="item"><div><b>Catat program yang berjalan</b><span>diperiksa tiap menit, disimpan hanya di komputer ini</span></div><label class="saklar"><input type="checkbox" data-fitur="catat_program"><i></i></label></div>
+dasbor/index.html:104:  <div class="item"><div><b>Kirim statistik ke HanyaJasa</b><span id="rStatistik"></span></div><label class="saklar"><input type="checkbox" id="sStatistik"><i></i></label></div></div>
+dasbor/index.html:105: <p class="redup">Statistik berisi SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi, dan pengenal acak; tanpa isi berkas, lokasi folder, nama pengguna, atau nama komputer. Bila dimatikan, data yang pernah dikirim dari komputer ini dihapus dari server. <a href="#" id="
+dasbor/index.html:107: <div class="kartu"><h2>Program yang pernah berjalan <button class="tbl abu" style="float:right" id="btnKosong">Kosongkan catatan</button></h2>
+dasbor/index.html:108: <p class="redup">Program yang hanya berjalan beberapa detik bisa terlewat. Tautan VirusTotal membuka situsnya dan mengirim hash program itu ke sana.</p>
+dasbor/index.html:109: <div class="baris"><input type="text" id="cariP" placeholder="Saring nama, lokasi, atau hash"></div><div id="tblProgram"></div></div></section>
+dasbor/index.html:112: <div class="kartu"><h2>Perlindungan Web</h2><p class="redup">Domain malware & phishing diarahkan ke 0.0.0.0 lewat berkas <code>hosts</code> Windows, sehingga semua peramban & program tidak bisa membukanya.</p>
+dasbor/index.html:116:  <p><b>Blokir akses internet sebuah program</b></p>
+dasbor/index.html:117:  <div class="baris"><input type="text" id="prog" placeholder="C:\Program Files\Aplikasi\aplikasi.exe"><button class="tbl" onclick="blokirProgram()">Blokir</button></div>
+dasbor/index.html:124: <p class="redup">Program terus muncul walau sudah dimatikan? Temukan pemicunya: Registry, Service, Task Scheduler, folder Startup, ekstensi/COM, WMI, atau program lain. Isi nama atau jalur lengkapnya (jalur lengkap lebih teliti: pemicu dari program lain di folder aplikasi yang
+dasbor/index.html:125: <div class="baris"><input type="text" id="cariProg" placeholder="wpscloudsvr.exe atau C:\Users\Nama\AppData\Local\...\program.exe"><button class="tbl" id="btnCari">Cari</button></div>
+dasbor/index.html:126: <div id="hasilSumber"></div></div><div class="kartu"><h2>Program yang berjalan otomatis <button class="tbl abu" style="float:right" onclick="muatStartup()">Periksa</button></h2>
+dasbor/index.html:127: <p class="redup">Malware sering memasang dirinya di sini agar ikut jalan setiap Windows menyala. Daftar ini mencakup Registry, folder Startup, serta tugas Task Scheduler dan Service yang bukan bawaan Windows. Setiap program ikut dipindai.</p><div id="tblStartup"></div></div></
+dasbor/index.html:158: ({karantina:muatKarantina,tandasaya:muatTanda,program:muatProgram,internet:()=>{muatFW();muatKoneksi()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
+dasbor/index.html:169: $('#tanyaStatistik').style.display=st.statistik?'none':'block';
+dasbor/index.html:186: if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi'&&i.dataset.fitur!='usb'&&i.dataset.fitur!='catat_program')pesan('Memproses… (bisa beberapa detik)');
+dasbor/index.html:195:async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td class="pas">'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+e
+… (109 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sed -n 45,183p sampel_test.go; echo =======; sed -n 1,140p program_test.go; echo ======; cat mesin/karantina.go | grep -n "func \|type \|json" ; grep -n "func BacaBatas\|func HashBerkas" -A18 mesin/*.go
+```
+
+Hasil:
+
+```
+		io.WriteString(w, `{"ok":true}`)
+	}))
+	defer tg.Close()
+	d := t.TempDir()
+	simpan, konf := filepath.Join(d, "simpan"), filepath.Join(d, "tg.conf")
+	os.Mkdir(simpan, 0o700)
+	os.WriteFile(konf, []byte("TELEGRAM_BOT_TOKEN=RAHASIA\nTELEGRAM_CHAT_ID=-100999\n"), 0o600)
+	konfGrup := filepath.Join(d, "sampel.conf") // grup khusus sampel, bukan grup notifikasi (-100999)
+	os.WriteFile(konfGrup, []byte("SAMPEL_CHAT_ID=-100123\n"), 0o600)
+	ln, _ := net.Listen("tcp", "127.0.0.1:0")
+	alamat := ln.Addr().String()
+	ln.Close()
+	c := exec.Command(php, "-d", "post_max_size=160M", "-S", alamat, "-t", "server/www.hanyajasa.com")
+	c.Env = append(os.Environ(), "HJ_SAMPEL_DIR="+simpan, "HJ_SAMPEL_KONF="+konf, "HJ_SAMPEL_GRUP="+konfGrup, "HJ_SAMPEL_API="+tg.URL)
+	berkasLog, _ := os.Create(filepath.Join(d, "php.log"))
+	defer berkasLog.Close()
+	c.Stderr = berkasLog
+	logPHP := func() string { b, _ := os.ReadFile(berkasLog.Name()); return string(b) }
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { c.Process.Kill(); c.Wait() }()
+	lama := urlSampel
+	urlSampel = "http://" + alamat + "/api/sampel.php"
+	defer func() { urlSampel = lama }()
+… (317 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sed -n 60,260p layanan.go; grep -n "Notifikasi" -r sistem/*.go; cat .github/workflows/build.yml; ls -la /var/lib/hanyajasa-program /etc/hanyajasa-notif 2>&1 | head; go version
+```
+
+Hasil:
+
+```
+	mu          sync.Mutex
+	peristiwa   []Peristiwa
+	tugas       *Tugas
+	pantauStop  context.CancelFunc
+	aplikasi    KeadaanAplikasi
+	antrean     []antrePindai
+	jedaSampai  time.Time // nol = tidak dijeda
+	jedaTimer   *time.Timer
+	ancamanBaru atomic.Bool                 // ada ancaman sejak dasbor terakhir dibuka
+	temuan      map[[3]string]sistem.Temuan // sumber startup yang sudah ditampilkan (jenis, lokasi, nama)
+	pendengar   net.Listener
+	beralih     atomic.Bool // port sedang diserahkan ke versi baru
+	ipBahaya    *internet.DaftarIP
+	program     catatanProgram
+	kunciTanda  sync.Mutex // satu perubahan tanda-saya.txt dalam satu waktu
+	sibuk       sync.Mutex // satu pembaruan/penerapan dalam satu waktu
+}
+
+func layananBaru(dir string) (*Layanan, error) {
+	k, err := bukaKonfigurasi(dir)
+	if err != nil {
+		return nil, fmt.Errorf("konfigurasi rusak: %w", err)
+	}
+	exe, _ := os.Executable()
+	l := &Layanan{dir: dir, kfg: k, exe: exe, karantina: &mesin.Karantina{Dir: filepath.Join(dir, "karantina")}}
+… (248 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sed -n 140,337p program_test.go; echo =====API; sed -n 60,135p api.go; sed -n 215,280p api.go; cat mesin/zipsandi.go; sed -n 255,287p sistem/tray_windows.go; cat aplikasi.go | grep -n "func agen" -A6
+```
+
+Hasil:
+
+```
+func phpUji(t *testing.T) string {
+	t.Helper()
+	php, err := exec.LookPath("php7.4")
+	if err != nil {
+		if php, err = exec.LookPath("php"); err != nil {
+			t.Skip("php tidak ada")
+		}
+	}
+	modul, _ := exec.Command(php, "-m").Output()
+	for _, m := range []string{"pdo_sqlite", "curl", "mbstring"} {
+		if runtime.GOOS == "windows" || !strings.Contains("\n"+string(modul), "\n"+m+"\n") {
+			t.Skipf("php tanpa ekstensi %s", m)
+		}
+	}
+	return php
+}
+
+func TestStatistikServer(t *testing.T) {
+	php := phpUji(t)
+	d := t.TempDir()
+	db := filepath.Join(d, "program.db")
+	sql, _ := os.ReadFile("server/program.sql")
+	kueri := func(q string) string {
+		t.Helper()
+		c := exec.Command(php, "-r", `$d=new PDO("sqlite:".$argv[1]);$d->setAttribute(3,2);if($argv[2]!=="")foreach($d->query($argv[2],PDO::FETCH_NUM) as $r)echo implode("|",$r),"\n";else $d->exec(stream_get_contents(STDIN));`, db, q)
+… (426 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sed -n 52,60p dasbor/index.html; sed -n 80,106p dasbor/index.html; sed -n 134,206p dasbor/index.html; sed -n 236,278p dasbor/index.html; sed -n 100,169p README.md; cat promosi/layanan-hanyajasa-com.json; grep -n "Versi =" main.go
+```
+
+Hasil:
+
+```
+<persisted-output>
+Output too large (29.8KB). Full output saved to: /home/ubuntu/.claude/projects/-home-ubuntu-workspace/c4e0124a-d560-4d13-9e76-4c6a65e885e3/tool-results/bqu21ec3h.txt
+
+Preview (first 2KB):
+<div id="bukanAdmin" class="peringatan" style="display:none">⚠️ Berjalan <b>tanpa hak Administrator</b>. Pemindaian & perlindungan waktu-nyata tetap jalan, tetapi Perlindungan Web, Blokir IP, dan Firewall butuh: tutup aplikasi → klik kanan <b>HanyaJasaAV.exe</b> → <b>Run as administrator</b>.</div>
+
+<section id="ringkasan" class="aktif">
+ <div class="peringatan" id="belumPasang" style="display:none">Aplikasi berjalan dari <b id="lokasiExe"></b>. Pasang ke <b id="lokasiPasang"></b> agar menyala otomatis dengan hak Administrator dan muncul di menu klik kanan Explorer. <button class="tbl" id="btnPasang">Pasang sekarang</button></div>
+ <div class="peringatan" id="tanyaStatistik" style="display:none"><b>Bolehkah aplikasi mengirim statistik program ke HanyaJasa?</b><br>Hash program yang berjalan di komputer ini akan dicocokkan dengan basis data malware (misalnya VirusTotal dan MalwareBazaar) untuk menemukan ancaman baru.<br><b>Diki
+ <div class="kartu status"><div class="lencana" id="lencana">✓</div><div><b id="statusJudul" style="font-size:18px">Memuat…</b><div class="redup" id="statusRinci"></div></div></div>
+ <div class="grid">
+  <div class="item"><div><b>Perlindungan waktu-nyata</b><span id="rPantau"></span></div><label class="saklar"><input type="checkbox" data-fitur="pantau"><i></i></label></div>
+...
+</persisted-output>
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sed -n 80,106p dasbor/index.html; sed -n 134,206p dasbor/index.html | cut -c1-900
+```
+
+Hasil:
+
+```
+<section id="karantina"><div class="kartu"><h2>Karantina</h2>
+ <p class="redup">Berkas di karantina sudah diacak dan tidak bisa berjalan. "Pulihkan" mengembalikan berkas dan menandainya aman.</p>
+ <div class="baris"><input type="text" id="jalurK" placeholder="Karantina berkas secara manual: jalur lengkap berkas"><button class="tbl abu" onclick="karantinaManual()">Karantina</button></div>
+ <div id="tblKarantina"></div></div>
+ <div class="kartu"><h2>Kirim sampel virus ke HanyaJasa</h2>
+ <p class="redup">Bantu memperbaiki deteksi: kirim berkas yang Anda curigai (maks. 20 MB), atau tekan <b>Kirim sampel</b> pada daftar karantina di atas. Berkas dibungkus ZIP berkata sandi, dikirim ke server HanyaJasa, diteruskan ke Telegram tim HanyaJasa, lalu langsung dihapus dari server. Nama berk
+ <div class="baris"><input type="text" id="jalurS" placeholder="Jalur lengkap berkas, mis. C:\Users\Nama\Downloads\aneh.exe"></div>
+ <div class="baris"><input type="text" id="catatanS" maxlength="300" placeholder="Catatan (boleh kosong), mis. didapat dari lampiran email"><button class="tbl" id="btnSampel">Kirim sampel</button></div></div></section>
+
+<section id="tandasaya"><div class="kartu"><h2>Tandai sebuah berkas</h2>
+ <p class="redup">Berkas dengan isi yang persis sama akan dianggap <b>Berbahaya</b> dan dikarantina otomatis bila ditemukan. Tanda di halaman ini hanya berlaku di komputer ini.</p>
+ <div class="baris"><input type="text" id="tJalur" placeholder="Jalur berkas, mis. C:\Users\Nama\Downloads\aneh.exe"><button class="tbl abu" id="btnHash">Ambil hash</button></div>
+ <div class="baris"><input type="text" id="tHash" maxlength="64" placeholder="atau tempel SHA-256 (64 karakter)"><input type="text" id="tNama" maxlength="100" placeholder="Nama ancaman, mis. Trojan.Contoh.A"><button class="tbl" id="btnTHash">Tambah</button></div></div>
+ <div class="kartu"><h2>Buat pola</h2>
+ <p class="redup">Pola mengenali potongan teks atau byte, jadi varian berkas yang sedikit berbeda tetap terdeteksi. <b>Semua</b> syarat harus ada di dalam berkas. Tulis satu syarat per baris; awali dengan <code>hex:</code> untuk byte.</p>
+ <div class="baris"><input type="text" id="pNama" maxlength="100" placeholder="Nama ancaman, mis. Script.Contoh.Pencuri"><input type="text" id="pExt" placeholder="Ekstensi, mis. vbs,js,ps1 (kosong = semua)"></div>
+ <textarea id="pSyarat" placeholder="Teks khas yang hanya ada di malware itu&#10;hex:4D5A90000300"></textarea>
+ <div class="baris"><select id="pBobot"><option value="70">Laporkan saja (Mencurigakan)</option><option value="100">Karantina otomatis (Berbahaya)</option></select><button class="tbl" id="btnPola">Tambah pola</button></div></div>
+ <div class="kartu"><h2>Impor daftar</h2><p class="redup">Satu tanda per baris: SHA-256 saja, <code>sha256|hash|nama</code>, atau <code>pola|nama|bobot|ekstensi|syarat</code>. Maksimum 1 MB. Aturan YARA (.yar) belum didukung.</p>
+ <textarea id="tImpor"></textarea><p><button class="tbl" id="btnImpor">Impor</button></p></div>
+ <div class="kartu"><h2>Daftar Tanda Saya</h2><div id="tTolak"></div><div id="tblTanda"></div><p class="redup" id="tBerkas"></p></div></section>
+
+<section id="program"><div class="kartu"><h2>Pencatatan & statistik</h2><div class="grid">
+  <div class="item"><div><b>Catat program yang berjalan</b><span>diperiksa tiap menit, disimpan hanya di komputer ini</span></div><label class="saklar"><input type="checkbox" data-fitur="catat_program"><i></i></label></div>
+  <div class="item"><div><b>Kirim statistik ke HanyaJasa</b><span id="rStatistik"></span></div><label class="saklar"><input type="checkbox" id="sStatistik"><i></i></label></div></div>
+… (76 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sed -n 26,38p README.md; sed -n 100,169p README.md; cat promosi/layanan-hanyajasa-com.json; grep -n "Versi =" main.go; grep -n "dasbor" *_test.go | head
+```
+
+Hasil:
+
+````
+| Sistem | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
+| | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
+| | Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
+| | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
+| | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
+| | Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
+| | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
+| | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
+| | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
+| | Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke grup Telegram khusus sampel (`SAMPEL_CHAT_ID` di `/etc/hanyajasa-notif/sampel.conf`), lalu dihapus dari server |
+| | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
+
+Tingkat hasil: skor ≥ 100 **Berbahaya** (dikarantina otomatis), skor ≥ 60 **Mencurigakan** (dilaporkan;
+alamat GitHub lama dipindahkan otomatis ke alamat ini.
+
+Basis hash besar seperti MalwareBazaar kini memerlukan **Auth-Key gratis** dari https://auth.abuse.ch/ —
+isi `url` dan `header_nilai` pada sumber `malwarebazaar` di Pengaturan, lalu ubah `aktif` menjadi `true`.
+
+## Mencocokkan statistik program
+
+Penerima dan basis datanya dipasang oleh `sudo bash server/pasang.sh`. Pencocokan dijalankan di server, bukan di aplikasi:
+otomatis tiap hari sekitar pukul 05.43 (maks. 400 hash) oleh `hanyajasa-antivirus-cocokkan.timer`
+(temuan baru dan kegagalan dikabarkan ke grup Telegram sampel), atau manual:
+
+```
+… (111 baris lagi dipotong)
+````
+
+</details>
+
+<details><summary>🔧 Bash — Create branch and write server side</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus && git switch -c fitur-buronan
+cat >> server/program.sql <<'E'
+CREATE TABLE IF NOT EXISTS buronan (
+  sha TEXT PRIMARY KEY, catatan TEXT NOT NULL DEFAULT '', dibuat INTEGER NOT NULL,
+  terkirim INTEGER NOT NULL DEFAULT 0, terakhir INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
+E
+cat > server/www.hanyajasa.com/api/buronan.php <<'E'
+<?php
+/**
+ * Daftar SHA-256 berkas yang sedang dicari:  GET /api/buronan.php → {"ok":true,"buronan":["<64 heks>", ...]}
+ * Aplikasi mencocokkannya sendiri di komputer pengguna, jadi server tidak tahu berkas apa saja yang ada di sana.
+ * Hash hilang dari daftar begitu satu sampelnya diterima sampel.php. Diatur lewat server/buronan.php. PHP 7.4.
+ */
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+    http_response_code(405);
+    exit('{"ok":false,"galat":"Gunakan metode GET."}');
+}
+try {
+    $f = (getenv('HJ_PROGRAM_DIR') ?: '/var/lib/hanyajasa-program') . '/program.db';
+    if (!is_file($f)) throw new RuntimeException('basis data belum ada');
+    $db = new PDO("sqlite:$f", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
+    $d = $db->query('SELECT sha FROM buronan WHERE terkirim = 0 ORDER BY dibuat LIMIT 200')->fetchAll(PDO::FETCH_COLUMN);
+    echo json_encode(['ok' => true, 'buronan' => $d]);
+} catch (Throwable $e) {
+    error_log('buronan: ' . $e->getMessage());
+    http_response_code(503);
+    echo '{"ok":false,"galat":"Daftar buronan sedang tidak tersedia."}';
+}
+E
+cat > server/buronan.php <<'E'
+<?php
+/**
+ * Mengatur daftar buronan sampel. Di server: sudo hanyajasa-antivirus-buronan <perintah>
+… (137 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+Switched to a new branch 'fitur-buronan'
+No syntax errors detected in server/buronan.php
+No syntax errors detected in server/cocokkan.php
+No syntax errors detected in server/www.hanyajasa.com/api/buronan.php
+No syntax errors detected in server/www.hanyajasa.com/api/program.php
+No syntax errors detected in server/www.hanyajasa.com/api/sampel.php
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Sekarang sisi aplikasi: pencocokan lokal, persetujuan, API, dan dasbor.
+
+<details><summary>🔧 Bash — Write client feature, API, dashboard, and docs</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus
+cat > buronan.go <<'E'
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"hanyajasa/antivirus/mesin"
+	"hanyajasa/antivirus/sistem"
+)
+
+// urlBuronan berisi SHA-256 berkas yang sampelnya dicari HanyaJasa. Variabel agar uji bisa menggantinya.
+var urlBuronan = "https://www.hanyajasa.com/api/buronan.php"
+
+const (
+	buronanTanya = ""      // bawaan: tanya untuk setiap berkas
+	buronanYa    = "ya"    // program (.exe/.dll) dikirim otomatis, selain itu tetap ditanyakan
+	buronanTidak = "tidak" // daftar tidak diunduh sama sekali
+	maksBuronan  = 200
+	maksOtomatis = 3 // kiriman otomatis per putaran (server membatasi 5 per jam)
+)
+
+// errCukup: server sudah punya cukup sampel berkas itu.
+var errCukup = errors.New("sampel ini sudah cukup")
+
+// errBerubah: berkas sudah tidak sama dengan yang diminta, jadi tidak dikirim.
+var errBerubah = errors.New("berkas sudah berubah atau tidak ada lagi; tidak ada yang dikirim")
+
+// TemuanBuronan adalah berkas di komputer ini yang hash-nya ada di daftar buronan.
+type TemuanBuronan struct {
+… (348 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+diff --git a/sampel.go b/sampel.go
+index e5bfc0e..aaaff03 100644
+--- a/sampel.go
++++ b/sampel.go
+@@ -23,10 +23,15 @@ var urlSampel = "https://www.hanyajasa.com/api/sampel.php"
+ 
+ const maksSampel = 20 << 20
+ 
+-// kirimSampel mengirim satu berkas dari karantina (id) atau dari jalur mana pun. Hanya dipanggil atas
+-// permintaan pengguna; aplikasi tidak pernah mengirim berkas sendiri. Yang ikut terkirim: isi berkas,
+-// nama berkas (tanpa foldernya), hasil deteksi, catatan, dan versi aplikasi.
++// kirimSampel mengirim satu berkas dari karantina (id) atau dari jalur mana pun atas permintaan pengguna.
+ func (l *Layanan) kirimSampel(id, jalur, catatan string) (string, error) {
++	return l.kirimBerkas(id, jalur, catatan, "")
++}
++
++// kirimBerkas hanya dipanggil setelah pengguna setuju, untuk berkas itu atau lewat pilihan "kirim otomatis"
++// (buronan.go). Yang ikut terkirim: isi berkas, nama berkas (tanpa foldernya), hasil deteksi, catatan, dan
++// versi aplikasi. Bila buronan diisi, isi berkas harus persis sesuai SHA-256 itu.
++func (l *Layanan) kirimBerkas(id, jalur, catatan, buronan string) (string, error) {
+ 	var isi []byte
+ 	var nama, ancaman string
+ 	var err error
+@@ -46,6 +51,11 @@ func (l *Layanan) kirimSampel(id, jalur, catatan string) (string, error) {
+ 			ancaman = l.pemindai.PindaiBerkas(jalur).Ancaman
+… (46 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Uji ujung-ke-ujung dengan PHP sungguhan dan Telegram tiruan, termasuk kasus kiriman bersamaan dan pemalsuan.
+
+<details><summary>🔧 Bash — Write and run end-to-end tests</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus
+cat > buronan_test.go <<'E'
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"hanyajasa/antivirus/mesin"
+)
+
+// TestBuronan: daftar → cocok lokal → persetujuan → sampel.php sungguhan → Telegram tiruan → hilang dari daftar.
+func TestBuronan(t *testing.T) {
+	php := phpUji(t)
+	if m, _ := exec.Command(php, "-m").Output(); !strings.Contains(string(m), "\nzip\n") {
+		t.Skip("php tanpa ekstensi zip")
+	}
+	d := t.TempDir()
+	var caption []string
+	tg := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		caption = append(caption, r.FormValue("caption"))
+		io.WriteString(w, `{"ok":true}`)
+	}))
+	defer tg.Close()
+	simpan := filepath.Join(d, "simpan")
+	os.Mkdir(simpan, 0o700)
+	env := append(os.Environ(), "HJ_PROGRAM_DIR="+d, "HJ_SAMPEL_DIR="+simpan, "HJ_SAMPEL_API="+tg.URL,
+		"HJ_SAMPEL_KONF="+tulis(t, filepath.Join(d, "tg.conf"), "TELEGRAM_BOT_TOKEN=RHS\n"),
+		"HJ_SAMPEL_GRUP="+tulis(t, filepath.Join(d, "grup.conf"), "SAMPEL_CHAT_ID=-1\n"))
+… (179 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+?   	hanyajasa/antivirus/alat/manifes	[no test files]
+?   	hanyajasa/antivirus/dasbor	[no test files]
+?   	hanyajasa/antivirus/pembaruan	[no test files]
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+--- FAIL: TestBuronan (1.03s)
+    buronan_test.go:143: dicari 1, caption []
+[Program Berbahaya sedang berjalan] Saya.Hash
+a.exe
+Periksa di menu Program Berjalan.
+--- FAIL: TestSatuProses (1.62s)
+    satu_test.go:56: konfigurasi rusak: rename /tmp/TestSatuProses2518701163/001/data/konfigurasi.json.tmp /tmp/TestSatuProses2518701163/001/data/konfigurasi.json: no such file or directory
+[HanyaJasa Antivirus] Jeda selesai, perlindungan waktu-nyata aktif lagi.
+FAIL
+FAIL	hanyajasa/antivirus	63.399s
+ok  	hanyajasa/antivirus/internet	1.086s
+ok  	hanyajasa/antivirus/mesin	1.795s
+ok  	hanyajasa/antivirus/sistem	1.206s
+ok  	hanyajasa/antivirus/tanda	1.045s
+… (21 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Ada dua kegagalan. Saya periksa penyebab masing-masing, termasuk apakah `TestSatuProses` memang sudah gagal sebelum perubahan ini.
+
+<details><summary>🔧 Bash — Diagnose both test failures</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus
+sed -i 's|t.Fatalf("dicari %d, caption %q", dicari(), caption)|t.Fatalf("dicari %d, caption %q, galat %q", dicari(), caption, k[4].buronan.galat)|' buronan_test.go
+sed -i 's|^\tif err := c.Start(); err != nil {|\tc.Stderr = os.Stderr\n&|' buronan_test.go
+go test -count=1 -run 'TestBuronan' . 2>&1 | grep -v "Accepted\|Closing" | tail -30
+echo ---- satu; for i in 1 2 3; do go test -race -count=1 -run TestSatuProses . 2>&1 | tail -4; done
+S=$SCRATCH/asal; git worktree add -q --detach $S main && (cd $S && for i in 1 2 3; do go test -race -count=1 -run TestSatuProses . 2>&1 | tail -4; done); git worktree remove --force $S; sed -n 25,75p satu_test.go
+```
+
+Hasil:
+
+```
+[Wed Dec 23 03:38:29 2026] PHP 7.4.33 Development Server (http://127.0.0.1:45291) started
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38534 [200]: GET /api/buronan.php
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38550 [200]: GET /api/buronan.php
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38562 [200]: GET /api/buronan.php
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38568 [200]: GET /api/buronan.php
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38570 [200]: GET /api/buronan.php
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38576 [200]: GET /api/buronan.php
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38580 [200]: GET /api/buronan.php
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38588 [400]: POST /api/sampel.php
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38594 [200]: GET /api/buronan.php
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38606 [200]: GET /api/buronan.php
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38608 [400]: POST /api/sampel.php
+[Wed Dec 23 03:38:29 2026] 127.0.0.1:38620 [200]: GET /api/buronan.php
+--- FAIL: TestBuronan (0.44s)
+    buronan_test.go:144: dicari 1, caption [], galat "Isi sampel tidak sesuai dengan SHA-256-nya."
+FAIL
+FAIL	hanyajasa/antivirus	0.444s
+… (72 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Debug ZIP decryption in PHP and check test flakiness on main</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; S=$SCRATCH
+cat > mesin/zz_test.go <<E
+package mesin
+import ("testing";"os";"strings")
+func TestZZ(t *testing.T){ z,_:=ZipSandi("aneh.exe",[]byte("MZ"+strings.Repeat("program yang dicurigai ",5000)),SandiSampel); os.WriteFile("$S/z.zip",z,0o600)}
+E
+go test -count=1 -run TestZZ ./mesin; rm mesin/zz_test.go
+cat > $S/t.php <<'E'
+<?php $z=new ZipArchive; var_dump($z->open($argv[1])); print_r($z->statIndex(0)); var_dump($z->setPassword('infected'));
+$i=$z->getStream($z->getNameIndex(0)); var_dump($i,$z->getStatusString()); if($i){$t='';while(!feof($i)){$b=fread($i,65536); echo var_export($b===false,true),' ',strlen((string)$b),"\n"; if($b===''||$b===false)break;$t.=$b;} echo strlen($t);}
+$s=$z->getFromIndex(0); var_dump(is_string($s)?strlen($s):$s, $z->getStatusString());
+E
+php7.4 $S/t.php $S/z.zip; unzip -t -P infected $S/z.zip
+W=$S/asal2; git worktree add -q --detach $W main && (cd $W && for i in 1 2 3 4 5 6; do GOFLAGS=-buildvcs=false go test -race -count=1 -run TestSatuProses . 2>&1 | tail -4; done); git worktree remove --force $W
+```
+
+Hasil:
+
+```
+ok  	hanyajasa/antivirus/mesin	0.003s
+bool(true)
+Array
+(
+    [name] => aneh.exe
+    [index] => 0
+    [crc] => 1921441946
+    [size] => 115002
+    [mtime] => 312742800
+    [comp_size] => 339
+    [comp_method] => 8
+    [encryption_method] => 1
+)
+bool(true)
+bool(false)
+string(8) "No error"
+int(115002)
+string(8) "No error"
+Archive:  $SCRATCH/z.zip
+    testing: aneh.exe                 OK
+No errors detected in compressed data of $SCRATCH/z.zip.
+ok  	hanyajasa/antivirus	4.061s
+ok  	hanyajasa/antivirus	2.876s
+ok  	hanyajasa/antivirus	2.520s
+ok  	hanyajasa/antivirus	2.811s
+… (3 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Fix hash verification, rerun tests, compare flakiness</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; S=$SCRATCH
+python3 - <<'E'
+p='server/www.hanyajasa.com/api/sampel.php'
+s=open(p).read()
+a=s.index("    $z->setPassword('infected');"); b=s.index("}\n$z->close();")
+s=s[:a]+"""    // Ukuran dibatasi dulu (bom ZIP). getStream() di PHP 7.4 tidak mendukung ZIP bersandi.
+    if ($s['size'] > MAKS_BITA) jawab(413, 'Sampel terlalu besar (maks. 20 MB).');
+    $z->setPassword('infected');
+    $isi = $z->getFromIndex(0);
+    if (!is_string($isi) || !hash_equals($sha, hash('sha256', $isi))) jawab(400, 'Isi sampel tidak sesuai dengan SHA-256-nya.');
+    unset($isi);
+"""+s[b:]
+open(p,'w').write(s)
+E
+sed -i '/^\tc.Stderr = os.Stderr$/d' buronan_test.go
+php7.4 -l server/www.hanyajasa.com/api/sampel.php
+grep -h memory_limit /etc/php/7.4/fpm/php.ini; grep -rn "memory_limit" /etc/php/7.4/fpm/pool.d /var/www/html/web/www.hanyajasa.com/.user.ini /var/www/html/web/www.hanyajasa.com/.htaccess 2>/dev/null
+go test -race -count=1 -v -run 'TestBuronan|TestKirimSampel|TestStatistik' . 2>&1 | grep -E "^(---|ok|FAIL|    )"
+W=$S/asal3; git worktree add -q --detach $W main; export GOFLAGS=-buildvcs=false
+for d in $W .; do ( cd $d; g=0; for i in $(seq 15); do go test -count=1 -run TestSatuProses . >/dev/null 2>&1 || g=$((g+1)); done; echo "$d gagal $g/15" ); done; git worktree remove --force $W; grep -n "func klienDari" -A22 klien.go
+```
+
+Hasil:
+
+```
+No syntax errors detected in server/www.hanyajasa.com/api/sampel.php
+memory_limit = 128M
+/etc/php/7.4/fpm/pool.d/www.conf.bak-20261204:439:;php_admin_value[memory_limit] = 32M
+/etc/php/7.4/fpm/pool.d/www.conf:439:;php_admin_value[memory_limit] = 32M
+--- PASS: TestBuronan (1.23s)
+--- PASS: TestStatistikTanpaSetuju (0.00s)
+--- PASS: TestStatistikServer (1.06s)
+--- PASS: TestKirimSampel (1.40s)
+ok  	hanyajasa/antivirus	4.738s
+$SCRATCH/asal3 gagal 1/15
+. gagal 2/15
+24:func klienDari(dir string) (*klien, error) {
+25-	k, err := bukaKonfigurasi(dir)
+26-	if err != nil {
+27-		return nil, fmt.Errorf("konfigurasi rusak: %w", err)
+28-	}
+29-	return &klien{k.Ambil().Port, tokenDasbor(dir)}, nil
+30-}
+31-
+32-func (c *klien) panggil(metode, u string, isi, hasil any) error {
+33-	b, _ := json.Marshal(isi)
+34-	r, err := http.NewRequest(metode, "http://127.0.0.1:"+strconv.Itoa(c.port)+u, bytes.NewReader(b))
+35-	if err != nil {
+36-		return err
+37-	}
+… (10 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Smoke test the running app API and rerun all tests</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; S=$SCRATCH
+sed -n 13,45p server/pasang.sh; bash -n server/pasang.sh
+mkdir -p $S/data; echo '{"port":47999,"pantau_aktif":false,"perbarui_otomatis_jam":0,"perbarui_aplikasi":false,"catat_program":false,"buronan":"tidak"}' > $S/data/konfigurasi.json
+go build -o $S/hjav . ; HJAV_DATA=$S/data $S/hjav latar >/dev/null 2>&1 & P=$!; sleep 3
+T=$(grep -rhoE '^[0-9a-f]{32}$' $S/data --include='*tok*' | head -1); H="X-Token: $T"; U=http://127.0.0.1:47999
+curl -s -H "$H" $U/api/buronan; echo; curl -s -H "$H" $U/api/status | grep -o '"buronan":[0-9]*'
+for b in '{"mode":"x"}' '{"mode":"tidak"}'; do curl -s -H "$H" -H 'Content-Type: application/json' -d "$b" $U/api/buronan/mode; echo; done
+curl -s -H "$H" -H 'Content-Type: application/json' -d '{"sha256":"a","setuju":true}' $U/api/buronan/jawab; echo; curl -s $U/api/buronan; echo
+kill %1 2>/dev/null; rm -rf $S/data $S/hjav $S/z.zip $S/t.php $S/d.js
+go vet ./... && test -z "$(gofmt -l .)" && go test -race -count=1 ./... 2>&1 | grep -E "^(---|ok|FAIL|    )"; git status --short; git worktree list
+```
+
+Hasil:
+
+```
+# Statistik hash program (SQLite, hanya bisa dibaca www-data)
+php7.4 -l www.hanyajasa.com/api/program.php
+D=/var/lib/hanyajasa-program
+install -d -o www-data -g www-data -m 700 "$D"
+sudo -u www-data php7.4 -r 'umask(0077); $d = new PDO("sqlite:" . $argv[1]); $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $d->exec(stream_get_contents(STDIN));' "$D/program.db" < program.sql
+# sampel.php memakai tabel buronan, jadi dipasang setelah basis datanya siap
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/sampel.php "$SITUS/api/sampel.php"
+echo "Terpasang: https://www.hanyajasa.com/api/sampel.php"
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/program.php "$SITUS/api/program.php"
+echo "Terpasang: https://www.hanyajasa.com/api/program.php"
+
+# Daftar buronan sampel: dibaca aplikasi lewat api/buronan.php, diatur lewat perintah hanyajasa-antivirus-buronan
+php7.4 -l www.hanyajasa.com/api/buronan.php
+php7.4 -l buronan.php
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/buronan.php "$SITUS/api/buronan.php"
+install -D -o root -g root -m 644 buronan.php /usr/local/lib/hanyajasa-antivirus/buronan.php
+printf '#!/bin/sh\nexec sudo -u www-data php7.4 /usr/local/lib/hanyajasa-antivirus/buronan.php "$@"\n' > /usr/local/sbin/hanyajasa-antivirus-buronan
+chmod 755 /usr/local/sbin/hanyajasa-antivirus-buronan
+echo "Terpasang: https://www.hanyajasa.com/api/buronan.php dan perintah hanyajasa-antivirus-buronan"
+
+# Pencocokan hash harian. Salinan di /usr/local/lib agar tidak ikut berubah saat repo berpindah cabang.
+php7.4 -l cocokkan.php
+install -D -o root -g root -m 644 cocokkan.php /usr/local/lib/hanyajasa-antivirus/cocokkan.php
+install -o root -g root -m 644 hanyajasa-antivirus-cocokkan.service hanyajasa-antivirus-cocokkan.timer /etc/systemd/system/
+systemctl daemon-reload
+… (38 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Record the project note</summary>
+
+```bash
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Ada worktree lain dengan cabang `fitur-v0.5.0`, kemungkinan dari sesi paralel. Saya cek apakah bertabrakan dengan pekerjaan ini.
+
+<details><summary>🔧 Bash — Inspect the parallel worktree read-only</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0; git status -sb | head -30; git log --oneline main..HEAD; git log -1 --format=%cd; git diff --stat main | tail -30; grep -rniE "buronan" --include=*.go --include=*.php --include=*.md . | head; git branch -a; cd ../HanyaJasa_Antivirus
+S=$SCRATCH; git diff > $S/b.patch; git -C ../HanyaJasa_Antivirus-v0.5.0 apply --check $S/b.patch && echo "patch bersih"
+```
+
+Hasil:
+
+```
+Exit code 1
+## fitur-v0.5.0...origin/fitur-v0.5.0
+c27ee0f Perisai Ransomware: satu umpan per folder dibuat terlihat
+7790683 v0.5.0: Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal
+Wed Dec 23 03:38:09 2026 +0700
+ .github/workflows/build.yml |   2 +
+ README.md                   |   8 +-
+ api.go                      |  37 +++++++
+ dasbor/index.html           |  33 ++++++-
+ jadwal.go                   |  75 +++++++++++++++
+ konfigurasi.go              |   5 +
+ layanan.go                  |   1 +
+ main.go                     |  20 +++-
+ mesin/umpan.go              | 113 ++++++++++++++++++++++
+ pasang.go                   |   3 +
+ ransomware.go               | 230 ++++++++++++++++++++++++++++++++++++++++++++
+ ransomware_test.go          | 180 ++++++++++++++++++++++++++++++++++
+ sistem/dokumen.go           |  35 +++++++
+ sistem/keamanan.go          | 229 +++++++++++++++++++++++++++++++++++++++++++
+ sistem/keamanan_test.go     |  62 ++++++++++++
+ sistem/lain.go              |   1 +
+ sistem/usb_windows.go       |   9 ++
+ tray.go                     |   3 +
+ 18 files changed, 1039 insertions(+), 7 deletions(-)
++ fitur-buronan
+… (18 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Fitur sampel buronan sudah selesai dibuat dan lulus uji di VPS. Fitur ini **belum di-commit, belum dipasang di www.hanyajasa.com, dan belum dirilis**.
+
+**Cara kerjanya**
+1. Anda memasukkan hash yang dicari: `sudo hanyajasa-antivirus-buronan tambah <sha256>`. Ada juga perintah `daftar` dan `hapus`.
+2. Aplikasi mengunduh daftar itu tiap jam dan mencocokkannya di komputer pengguna.
+3. Bila ada yang cocok dan diizinkan, berkas dikirim sebagai ZIP bersandi ke server, lalu diteruskan ke grup Telegram sampel yang sudah ada. ZIP-nya selalu dihapus dari VPS.
+4. Begitu satu sampel sampai di Telegram, hash itu otomatis hilang dari daftar. Kiriman yang telanjur berjalan dari komputer lain diterima sampai 3 sampel per hash, sisanya ditolak.
+
+**Yang perlu Anda ketahui**
+- **Pengguna ditanya dulu:** aplikasi selama ini berjanji tidak mengirim berkas tanpa persetujuan. Karena itu bawaannya "Tanya untuk setiap berkas". Pengguna bisa memilih "Kirim otomatis" (hanya berkas program) atau "Jangan pernah".
+- **Yang dicari terbatas:** hanya program yang pernah berjalan dan isi karantina, bukan seluruh disk. Berkas di atas 20 MB tidak bisa dikirim.
+- **Sampel palsu ditolak:** server memastikan isi berkas cocok dengan hash yang diminta, jadi orang iseng tidak bisa mengosongkan daftar.
+
+**Hasil uji**
+- Semua tes lulus pada putaran terakhir, dengan PHP sungguhan dan Telegram tiruan.
+- `TestSatuProses` kadang gagal, tetapi di `main` juga begitu, jadi bukan dari fitur ini.
+- Tampilan dasbor dan fitur ini di Windows belum diuji.
+
+**Bersinggungan dengan v0.5.0:** cabang `fitur-v0.5.0` (Perisai Ransomware) mengubah beberapa berkas yang sama. Saya sarankan fitur ini digabung ke sana supaya pengguna cukup menerima satu pembaruan. Pekerjaan saya ada di cabang lokal `fitur-buronan`.
+
+Memasang bagian server lebih dulu aman untuk pengguna v0.4.0, karena versi itu tidak membaca daftar buronan. Rilis aplikasinya menunggu Anda mencobanya di PC, karena rilis langsung terpasang di komputer pengguna.
+
+Bolehkah saya commit fitur ini, menggabungkannya ke cabang `fitur-v0.5.0` lalu push, dan memasang bagian servernya di www.hanyajasa.com?
+
+---
+
+## 🧑 Pengguna (2026-12-22 20:48 UTC)
+
+Tunggu dulu, karena fitur-v0.5.0 sedang dikerjakan oleh agent lain di VPS ini, maka apakah commit bisa digabungkan atau naik versi ke fitur-v0.5.1 terlebih dahulu sebelum push, dan pasang servernya?
+
+### 🤖 Asisten
+
+Saya cek dulu keadaan terbaru cabang agent lain itu, tanpa mengubah apa pun.
+
+<details><summary>🔧 Bash — Check parallel branch state and simulate merge conflicts</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; git fetch -q origin; git worktree list; git -C ../HanyaJasa_Antivirus-v0.5.0 status -sb; git log --oneline -5 origin/main; git log --oneline main..fitur-v0.5.0; git tag | tail -3; gh pr list 2>&1 | head
+echo "--- server:"; git diff --stat main fitur-v0.5.0 -- server
+S=$SCRATCH
+for f in $(git diff --name-only); do git show main:$f>$S/o; git show fitur-v0.5.0:$f>$S/t; cp $f $S/m; git merge-file -p $S/m $S/o $S/t >/dev/null 2>&1; echo "$f konflik=$?"; done; rm -f $S/o $S/t $S/m; git status --short | wc -l
+```
+
+Hasil:
+
+```
+/home/ubuntu/git/HanyaJasa_Antivirus         4b205c0 [fitur-buronan]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0  f98873d [fitur-v0.5.0]
+## fitur-v0.5.0...origin/fitur-v0.5.0
+4b205c0 Arsip percakapan 22 Des 2026 dilengkapi sampai v0.4.0 dan pencocokan hash
+82f2e12 Kabarkan temuan dan kegagalan pencocokan hash ke grup Telegram sampel
+3a581cb Pencocokan hash statistik berjalan tiap hari
+0a62862 Entri hanyajasa.com: unduhan versi 0.4.0
+5a764ca Merge pull request #3 from ryanbekabe/fitur-v0.4.0
+f98873d Pemeriksaan Keamanan: daftar antivirus kosong di Windows Server bukan bahaya
+c27ee0f Perisai Ransomware: satu umpan per folder dibuat terlihat
+7790683 v0.5.0: Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal
+v0.2.1
+v0.3.0
+v0.4.0
+4	v0.5.0: Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal	fitur-v0.5.0	DRAFT	2026-12-22T20:35:50Z
+--- server:
+.github/workflows/build.yml konflik=0
+README.md konflik=0
+api.go konflik=0
+dasbor/index.html konflik=2
+konfigurasi.go konflik=1
+layanan.go konflik=1
+program.go konflik=0
+promosi/layanan-hanyajasa-com.json konflik=0
+sampel.go konflik=0
+… (5 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Bisa, dan saya sarankan **naik ke v0.5.1**, jangan digabung ke cabang v0.5.0. Ini menggantikan saran saya sebelumnya, karena agent lain masih aktif di sana: ada commit baru sejak pengecekan terakhir saya, dan PR #4 masih draft.
+
+**Kenapa v0.5.1**
+- Saya tidak menyentuh cabang agent lain, jadi pekerjaannya tidak terganggu.
+- Perisai Ransomware dan sampel buronan bisa Anda uji di PC secara terpisah. Kalau ada masalah, sumbernya lebih mudah diketahui.
+- Konsekuensinya, pengguna menerima dua pembaruan otomatis, bukan satu.
+
+**Urutannya**
+1. **Sekarang:** ganti nama cabang saya menjadi `fitur-v0.5.1`, lalu commit di lokal saja. Cabang ini masih berbasis v0.4.0.
+2. **Sekarang, bila Anda setuju:** pasang bagian server. Ini tidak perlu menunggu v0.5.0, karena cabang itu tidak mengubah berkas server sama sekali. Pengguna v0.4.0 tetap bisa mengirim sampel seperti biasa.
+3. **Setelah v0.5.0 selesai dan masuk `main`:** saya gabungkan `main` ke `fitur-v0.5.1`, naikkan nomor versi, dan uji ulang.
+4. **Setelah itu:** push dan buat PR, uji Windows di GitHub Actions, Anda coba di PC, baru dirilis.
+
+Dari simulasi penggabungan, ada 4 titik konflik di 3 berkas: `dasbor/index.html` (2), `konfigurasi.go` (1), dan `layanan.go` (1). Jumlah ini bisa berubah selama v0.5.0 masih dikerjakan.
+
+Selama bagian server sudah terpasang tetapi v0.5.1 belum dirilis, daftar buronan sudah bisa diisi, tetapi belum ada sampel yang datang lewat fitur ini.
+
+Bolehkah saya mengganti nama cabang menjadi `fitur-v0.5.1`, commit di lokal tanpa push, dan memasang bagian servernya di www.hanyajasa.com sekarang?
+
+---
+
+## 🧑 Pengguna (2026-12-22 20:52 UTC)
+
+Ya, commit lokal di fitur-v0.5.1 dan pasang servernya sekarang di sub direktori dari www.hanyajasa.com/
+
+### 🤖 Asisten
+
+Saya commit dulu. Sebelum memasang, saya pastikan berkas di server masih sama dengan versi di repo, lalu buat cadangannya.
+
+<details><summary>🔧 Bash — Commit locally and compare live server files with repo</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e
+git branch -m fitur-buronan fitur-v0.5.1
+git add .github/workflows/build.yml README.md api.go dasbor/index.html konfigurasi.go layanan.go program.go sampel.go promosi/layanan-hanyajasa-com.json server/pasang.sh server/program.sql server/buronan.php server/www.hanyajasa.com/api/sampel.php server/www.hanyajasa.com/api/buronan.php buronan.go 
+git commit -q -F - <<'E'
+Sampel buronan: minta berkas dengan hash tertentu atas izin pengguna
+
+Daftar SHA-256 dicocokkan di komputer pengguna dengan program yang pernah
+berjalan dan isi karantina. Bawaannya bertanya untuk setiap berkas. Hash hilang
+dari daftar setelah satu sampel sampai di Telegram, maksimum 3 sampel per hash.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git status -sb; git log --oneline -2
+A=/var/www/html/web/www.hanyajasa.com/api
+for f in sampel program; do git show main:server/www.hanyajasa.com/api/$f.php | cmp - $A/$f.php && echo "$f sama"; done
+git show main:server/cocokkan.php | cmp - /usr/local/lib/hanyajasa-antivirus/cocokkan.php && echo cocokkan sama
+for u in service timer; do cmp server/hanyajasa-antivirus-cocokkan.$u /etc/systemd/system/hanyajasa-antivirus-cocokkan.$u && echo $u sama; done
+ls -la $A/buronan.php /usr/local/sbin/hanyajasa-antivirus-buronan 2>&1; sudo -n true && echo sudo ok
+systemctl is-active hanyajasa-antivirus-cocokkan.service || true
+```
+
+Hasil:
+
+```
+## fitur-v0.5.1
+5b18094 Sampel buronan: minta berkas dengan hash tertentu atas izin pengguna
+4b205c0 Arsip percakapan 22 Des 2026 dilengkapi sampai v0.4.0 dan pencocokan hash
+sampel sama
+program sama
+cocokkan sama
+service sama
+timer sama
+ls: cannot access '/var/www/html/web/www.hanyajasa.com/api/buronan.php': No such file or directory
+ls: cannot access '/usr/local/sbin/hanyajasa-antivirus-buronan': No such file or directory
+sudo ok
+inactive
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semua sama, jadi aman ditimpa. Saya cadangkan, pasang, lalu uji langsung di situs.
+
+<details><summary>🔧 Bash — Back up and install server parts</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e
+B=/var/backups/hanyajasa-antivirus-$(date +%Y%m%d-%H%M%S); sudo install -d -m 700 $B
+sudo cp -p /var/www/html/web/www.hanyajasa.com/api/{sampel,program}.php $B/
+sudo sqlite3 /var/lib/hanyajasa-program/program.db ".backup $B/program.db"; echo "cadangan $B"
+N="SELECT (SELECT COUNT(*) FROM program),(SELECT COUNT(*) FROM terlihat)"
+echo "sebelum: $(sudo sqlite3 -readonly $B/program.db "$N")"
+sudo bash server/pasang.sh
+echo "sesudah: $(sudo -u www-data sqlite3 /var/lib/hanyajasa-program/program.db "$N")"
+sudo ls -la /var/lib/hanyajasa-program; systemctl is-active hanyajasa-antivirus-cocokkan.timer
+curl -s -w ' [%{http_code}]\n' https://www.hanyajasa.com/api/buronan.php
+sudo hanyajasa-antivirus-buronan daftar
+```
+
+Hasil:
+
+```
+cadangan /var/backups/hanyajasa-antivirus-20261223-035218
+sebelum: 0|0
+No syntax errors detected in www.hanyajasa.com/api/sampel.php
+No syntax errors detected in www.hanyajasa.com/api/program.php
+Terpasang: https://www.hanyajasa.com/api/sampel.php
+Terpasang: https://www.hanyajasa.com/api/program.php
+No syntax errors detected in www.hanyajasa.com/api/buronan.php
+No syntax errors detected in buronan.php
+Terpasang: https://www.hanyajasa.com/api/buronan.php dan perintah hanyajasa-antivirus-buronan
+No syntax errors detected in cocokkan.php
+Jadwal aktif: hanyajasa-antivirus-cocokkan.timer
+sesudah: 0|0
+total 32
+drwx------  2 www-data www-data  4096 Dec 23 03:52 .
+drwxr-xr-x 92 root     root      4096 Dec 23 02:55 ..
+-rw-------  1 www-data www-data 24576 Dec 23 03:52 program.db
+active
+{"ok":true,"buronan":[]} [200]
+Daftar buronan kosong.
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Terpasang. Sekarang uji sungguhan dengan berkas teks tidak berbahaya. Satu pesan uji akan muncul di grup Telegram sampel.
+
+<details><summary>🔧 Bash — Live end-to-end test on production, then clean up</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; S=$SCRATCH
+cat > mesin/zz_test.go <<E
+package mesin
+import ("testing";"os")
+func TestZZ(t *testing.T){ for n,i:=range map[string]string{"asli":"Berkas uji fitur sampel buronan, bukan virus. 2026-12-23\n","palsu":"isi palsu"} { z,_:=ZipSandi("uji-buronan.txt",[]byte(i),SandiSampel); os.WriteFile("$S/"+n+".zip",z,0o600)}}
+E
+go test -count=1 -run TestZZ ./mesin; rm mesin/zz_test.go
+H=$(printf 'Berkas uji fitur sampel buronan, bukan virus. 2026-12-23\n' | sha256sum | cut -c1-64); U=https://www.hanyajasa.com/api
+k(){ curl -s -w ' [%{http_code}]\n' -H 'Content-Type: application/zip' -H 'X-Buronan: 1' -H "X-Sha256: $H" -H 'X-Nama: uji-buronan.txt' -H 'X-Catatan: UJI%20pemasangan%20server%2C%20abaikan' -H 'X-Versi: uji' --data-binary @$S/$1.zip $U/sampel.php; }
+echo "belum dicari:"; k asli
+sudo hanyajasa-antivirus-buronan tambah $H "uji pemasangan"; curl -s $U/buronan.php; echo
+echo palsu:; k palsu
+echo asli:; k asli
+curl -s $U/buronan.php; echo; sudo hanyajasa-antivirus-buronan daftar
+sudo hanyajasa-antivirus-buronan hapus $H; echo "setelah dihapus:"; k asli
+sudo sh -c 'ls -la /var/lib/hanyajasa-sampel'; rm -f $S/asli.zip $S/palsu.zip; git status -sb
+curl -s -o /dev/null -w 'program.php GET %{http_code}\n' $U/program.php; curl -s -o /dev/null -w 'beranda %{http_code}\n' https://www.hanyajasa.com/
+cd /var/www/html/web/www.hanyajasa.com && git status --short api | head
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Bagian server sudah terpasang di **www.hanyajasa.com/api/**, dan fiturnya sudah di-commit lokal di `fitur-v0.5.1` (`5b18094`). Belum ada yang di-push, dan cabang `fitur-v0.5.0` tidak saya sentuh.
+
+**Hasil uji langsung di www.hanyajasa.com**
+
+| Uji | Hasil |
+|---|---|
+| Hash ditambahkan | muncul di daftar buronan ✓ |
+| Berkas palsu dengan hash itu | ditolak, hash tetap dicari ✓ |
+| Berkas asli | diterima dan diteruskan ke Telegram ✓ |
+| Setelah satu sampel masuk | hash otomatis hilang dari daftar ✓ |
+| Berkas yang tidak dicari | ditolak ✓ |
+| Sisa ZIP di VPS | tidak ada ✓ |
+
+Di grup Telegram sampel ada satu pesan berisi `uji-buronan.txt`. Itu berkas teks biasa dari saya, abaikan saja. Data ujinya sudah saya hapus dari daftar.
+
+**Perintah untuk Anda di VPS**
+```
+sudo hanyajasa-antivirus-buronan tambah <sha256> [catatan]
+sudo hanyajasa-antivirus-buronan daftar
+sudo hanyajasa-antivirus-buronan hapus <sha256>
+```
+
+**Yang perlu Anda ketahui**
+- **Statistik hash masih kosong:** saat dipasang, server belum menyimpan satu pun hash dari pengguna. Jadi untuk sementara hash buronan harus Anda dapat dari sumber lain, misalnya laporan pengguna.
+- **Sampel dari pengguna belum akan datang** lewat fitur ini sampai v0.5.1 dirilis.
+- **Berkas API belum masuk repo situs:** `buronan.php`, `sampel.php`, dan `program.php` belum tercatat di git www.hanyajasa.com, tetapi sumbernya ada di repo Antivirus.
+- **Cadangan sebelum pemasangan:** `/var/backups/hanyajasa-antivirus-20261223-035218`.
+
+Kabari saya bila v0.5.0 sudah masuk `main`. Setelah itu saya gabungkan ke `fitur-v0.5.1`, selesaikan konfliknya, naikkan nomor versi, dan uji ulang sebelum push.
+
+---
+
+## 🧑 Pengguna (2026-12-22 21:14 UTC)
+
+v0.5.0 sudah masuk main, lanjutkan gabungkan ke fitur-v0.5.1
+
+<details><summary>🔧 Bash — Verify main contains v0.5.0 and start merge</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; git status -sb; git worktree list; git fetch origin; git log --oneline -8 origin/main; git tag | tail -2; git merge-base --is-ancestor fitur-v0.5.0 origin/main && echo "v0.5.0 ada di main"; git show origin/main:main.go | grep 'Versi ='; gh release list -L 3; 
+```
+
+Hasil:
+
+```
+## fitur-v0.5.1
+/home/ubuntu/git/HanyaJasa_Antivirus         5b18094 [fitur-v0.5.1]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0  350861d [main]
+350861d Entri hanyajasa.com: unduhan versi 0.5.0
+23fb79d Merge pull request #4 from ryanbekabe/fitur-v0.5.0
+f98873d Pemeriksaan Keamanan: daftar antivirus kosong di Windows Server bukan bahaya
+c27ee0f Perisai Ransomware: satu umpan per folder dibuat terlihat
+7790683 v0.5.0: Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal
+4b205c0 Arsip percakapan 22 Des 2026 dilengkapi sampai v0.4.0 dan pencocokan hash
+82f2e12 Kabarkan temuan dan kegagalan pencocokan hash ke grup Telegram sampel
+3a581cb Pencocokan hash statistik berjalan tiap hari
+v0.4.0
+v0.5.0
+v0.5.0 ada di main
+var Versi = "0.5.0"
+HanyaJasa Antivirus v0.5.0	Latest	v0.5.0	2026-12-22T21:00:29Z
+HanyaJasa Antivirus v0.4.0		v0.4.0	2026-12-22T13:45:19Z
+HanyaJasa Antivirus v0.3.0		v0.3.0	2026-12-22T11:09:58Z
+Auto-merging .github/workflows/build.yml
+Auto-merging README.md
+Auto-merging api.go
+Auto-merging dasbor/index.html
+CONFLICT (content): Merge conflict in dasbor/index.html
+Auto-merging konfigurasi.go
+CONFLICT (content): Merge conflict in konfigurasi.go
+… (105 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+v0.5.0 memang sudah di `main` dan sudah dirilis. Konfliknya sesuai simulasi: 4 titik, semuanya karena kedua fitur menambah baris di tempat yang sama. Saya pertahankan keduanya dan naikkan versi.
+
+<details><summary>🔧 Bash — Resolve conflicts, bump version, run all tests</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; S=$SCRATCH
+python3 - <<'E'
+import re
+pat=re.compile(r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> origin/main\n',re.S)
+def fix(p,f):
+    s=open(p).read(); s,n=pat.subn(f,s); print(p,n); open(p,'w').write(s)
+fix('layanan.go',lambda m:m[1]+m[2])
+fix('konfigurasi.go',lambda m:m[2]+''.join(l+'\n' for l in m[1].splitlines() if 'Buronan' in l))
+fix('dasbor/index.html',lambda m:m[1]+m[2] if 'adaBuronan' in m[1] else m[2].replace('karantina:muatKarantina,','karantina:()=>{muatKarantina();muatBuronan()},'))
+p='main.go';s=open(p).read();assert s.count('Versi = "0.5.0"')==1
+open(p,'w').write(s.replace('Versi = "0.5.0"','Versi = "0.5.1"'))
+E
+gofmt -w konfigurasi.go layanan.go
+grep -rn '<<<<<<<\|>>>>>>>' --include=* . --exclude-dir=.git --exclude-dir=docs | head
+grep -rn '0\.5\.0' --exclude-dir=.git --exclude-dir=docs . | head; git show --stat 7790683 | grep -i aman; git diff origin/main -- .github/workflows/build.yml promosi
+sed -n '/<script>/,/<\/script>/p' dasbor/index.html | sed '1d;$d' > $S/d.js; node --check $S/d.js && echo js ok
+for x in $(grep -oE "\\$\('#[A-Za-z]+" dasbor/index.html | sed "s/.*#//" | sort -u); do grep -q "id=\"$x\"" dasbor/index.html || echo "id hilang: $x"; done
+go vet ./... && GOOS=windows go vet ./... && GOOS=windows GOARCH=386 go vet ./... && test -z "$(gofmt -l .)" && go test -race -count=1 ./... 2>&1 | grep -E "^(---|ok|FAIL|    )"
+go test -count=1 -v -run 'TestBuronan|TestKirimSampel|TestStatistik' . | grep -E '^---'
+for a in amd64 386 arm64; do GOOS=windows GOARCH=$a go build -o /dev/null . && echo win $a ok; done; git status --short
+```
+
+Hasil:
+
+```
+layanan.go 1
+konfigurasi.go 1
+dasbor/index.html 2
+promosi/layanan-hanyajasa-com.json:41:    "Unduhan versi 0.5.0:",
+    v0.5.0: Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal
+    - Pemeriksaan Keamanan Windows (hjav.exe periksa), hanya membaca
+ sistem/keamanan.go          | 229 ++++++++++++++++++++++++++++++++++++++++++++
+ sistem/keamanan_test.go     |  62 ++++++++++++
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 3c5db4f..df7e645 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -48,7 +48,7 @@ jobs:
+           go vet ./...
+           GOOS=windows go vet ./...
+           go test -race ./...
+-          for u in TestKirimSampel TestStatistikServer; do # tidak boleh terlewati di Linux
++          for u in TestKirimSampel TestStatistikServer TestBuronan; do # tidak boleh terlewati di Linux
+             go test -count=1 -v -run "^$u\$" . | tee /dev/stderr | grep -q -- "--- PASS: $u"
+           done
+       - name: Kompilasi Windows amd64 / 386 / arm64
+diff --git a/promosi/layanan-hanyajasa-com.json b/promosi/layanan-hanyajasa-com.json
+index 3418658..9c87c12 100644
+--- a/promosi/layanan-hanyajasa-com.json
++++ b/promosi/layanan-hanyajasa-com.json
+… (41 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Commit the merge locally</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; git add dasbor/index.html konfigurasi.go layanan.go main.go
+git commit -q -F - <<'E'
+Gabungkan main (v0.5.0) ke fitur-v0.5.1 dan naikkan versi ke 0.5.1
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git status -sb; git log --oneline -3; git log --oneline origin/main..HEAD; git rev-parse -q --verify MERGE_HEAD; rm -f $SCRATCH/{d.js,b.patch}
+curl -s -w ' [%{http_code}]\n' https://www.hanyajasa.com/api/buronan.php
+sed -i 's/keputusan pengguna: tunggu v0.5.0 agent lain masuk main, lalu gabungkan main, naikkan versi 0.5.1, uji, push)/main v0.5.0 SUDAH digabung \& versi 0.5.1 di lokal, uji Linux lulus; berikutnya push+PR draft → uji Windows Actions → uji PC pengguna → merge → tag → terbitkan)/' /home/ubuntu/.cla
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+v0.5.0 sudah tergabung ke `fitur-v0.5.1`, dan nomor versi aplikasi sudah naik ke **0.5.1**. Semuanya masih commit lokal (`4204bfb`), **belum di-push**.
+
+**Penggabungan**
+- Ada 4 titik konflik di `dasbor/index.html`, `konfigurasi.go`, dan `layanan.go`. Semuanya karena kedua fitur menambah baris di tempat yang sama.
+- Kode kedua fitur dipertahankan: Perisai Ransomware, Pemeriksaan Keamanan, dan pindai terjadwal dari v0.5.0, serta sampel buronan.
+- Bagian server tidak perlu dipasang ulang, karena v0.5.0 tidak mengubahnya. Daftar buronan di situs masih menjawab normal dan saat ini kosong.
+
+**Hasil uji di VPS**
+- Semua tes lulus, termasuk tes ransomware dari v0.5.0 dan alur buronan sampai Telegram tiruan.
+- Kompilasi untuk Windows 64-bit, 32-bit, dan ARM berhasil.
+- Yang belum diuji: jalannya di Windows sungguhan dan tampilan dasbor gabungannya.
+
+**Langkah berikutnya**
+1. Push `fitur-v0.5.1` dan buat PR draft. Ini memicu uji Windows di GitHub Actions, tetapi tidak merilis apa pun ke pengguna.
+2. Anda unduh hasil kompilasinya dari Actions dan coba di PC. Yang paling perlu dilihat adalah kartu **Sampel yang diminta HanyaJasa** di menu Karantina.
+3. Setelah Anda setuju, baru merge, tag `v0.5.1`, dan terbitkan ke www.hanyajasa.com.
+
+Bolehkah saya push cabang `fitur-v0.5.1` ke GitHub dan membuat PR draft ke `main`?
+
+---
+
+## 🧑 Pengguna (2026-12-22 21:16 UTC)
+
+Ya, push fitur-v0.5.1 dan buat PR draft ke main
+
+<details><summary>🔧 Bash — Push branch, open draft PR, watch CI</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; ls .github; git fetch -q; git log --oneline HEAD..origin/main
+git push -u origin fitur-v0.5.1 2>&1 | tail -3
+cat > $SCRATCH/pr.md <<'E'
+Aplikasi bisa meminta sampel berkas yang SHA-256-nya ada di daftar buronan HanyaJasa.
+
+- Daftar diunduh tiap jam dan dicocokkan di komputer pengguna, hanya dengan program yang pernah berjalan dan isi karantina.
+- Bawaannya bertanya untuk setiap berkas. Pilihan lain: kirim otomatis (hanya berkas program) atau jangan pernah.
+- Server memastikan isi ZIP sesuai SHA-256, meneruskannya ke Telegram, lalu menghapusnya.
+- Hash hilang dari daftar setelah satu sampel masuk. Kiriman bersamaan diterima sampai 3 sampel per hash.
+- Daftar diatur lewat `sudo hanyajasa-antivirus-buronan tambah|daftar|hapus`.
+
+Bagian server sudah terpasang di www.hanyajasa.com dan diuji langsung. v0.5.0 sudah digabungkan; versi menjadi 0.5.1.
+
+## Uji
+- [x] `go test -race ./...` di Linux, termasuk `TestBuronan` (PHP sungguhan, Telegram tiruan)
+- [x] Kompilasi Windows amd64, 386, arm64
+- [ ] Uji Windows di Actions
+- [ ] Coba di PC: menu Karantina → Sampel yang diminta HanyaJasa
+
+`TestSatuProses` kadang gagal, juga di `main` sebelum perubahan ini (berebut menulis `konfigurasi.json.tmp`).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+E
+gh pr create --draft --base main --head fitur-v0.5.1 --title "v0.5.1: Sampel buronan dengan izin pengguna" --body-file $SCRATCH/pr.md
+sleep 15; gh run list -b fitur-v0.5.1 -L 3
+R=$(gh run list -b fitur-v0.5.1 -L 1 --json databaseId -q '.[0].databaseId'); timeout 540 gh run watch $R --exit-status --interval 20 >/dev/null 2>&1; echo watch=$?
+gh run view $R | head -40
+```
+
+Hasil:
+
+```
+workflows
+To github.com:ryanbekabe/HanyaJasa_Antivirus.git
+ * [new branch]      fitur-v0.5.1 -> fitur-v0.5.1
+branch 'fitur-v0.5.1' set up to track 'origin/fitur-v0.5.1'.
+https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/5
+in_progress		v0.5.1: Sampel buronan dengan izin pengguna	build	fitur-v0.5.1	pull_request	51172144518	12s	2026-12-22T21:17:08Z
+watch=0
+
+✓ fitur-v0.5.1 build ryanbekabe/HanyaJasa_Antivirus#5 · 51172144518
+Triggered via pull_request about 6 minutes ago
+
+JOBS
+✓ uji-windows in 1m58s (ID 158044510267)
+✓ kompilasi in 3m31s (ID 158045966914)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+uji-windows: .github#2
+
+! Restore cache failed: Dependencies file is not found in D:\a\HanyaJasa_Antivirus\HanyaJasa_Antivirus. Supported file pattern: go.sum
+uji-windows: .github#27
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+kompilasi: .github#2
+
+… (10 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Cabang `fitur-v0.5.1` sudah di-push dan PR draft sudah dibuat: https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/5
+
+GitHub Actions **lulus** di Windows dan Linux, dan `.exe` untuk ketiga jenis Windows sudah jadi. Namun alur buronan lengkap hanya diuji di Linux, karena tesnya dilewati di Windows. Jadi uji di PC Anda penting. Belum ada yang dirilis ke pengguna.
+
+**Cara mencoba di PC**
+1. Buka https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51172144518, lalu unduh **HanyaJasaAV-windows** di bagian Artifacts.
+2. Ekstrak, buka ZIP `amd64` di dalamnya, jalankan `HanyaJasaAV.exe`, lalu pasang. Pastikan dasbor menampilkan **v0.5.1**.
+3. Jalankan sebuah program kecil yang tidak rahasia (di bawah 20 MB) dan biarkan terbuka sekitar 2 menit.
+4. Di menu **Program Berjalan**, salin SHA-256 program itu.
+5. Di VPS, jalankan `sudo hanyajasa-antivirus-buronan tambah <sha256> uji`.
+6. Di menu **Karantina**, bagian **Sampel yang diminta HanyaJasa**, ganti pilihan ke "Jangan pernah", lalu kembali ke "Tanya saya untuk setiap berkas". Ini memicu pemeriksaan langsung tanpa menunggu satu jam.
+7. Klik **Izinkan & kirim**. Sampelnya harus muncul di grup Telegram.
+8. Di VPS, jalankan `sudo hanyajasa-antivirus-buronan daftar`. Statusnya harus **SELESAI**. Setelah itu, bersihkan dengan `hapus <sha256>`.
+
+Sekalian periksa apakah halaman Ringkasan dan menu lain dari v0.5.0 tampil normal, karena bagian itu ikut digabung.
+
+Kabari saya hasilnya. Bila semuanya beres, langkah berikutnya adalah merge PR, tag `v0.5.1`, dan terbitkan ke www.hanyajasa.com. Saat itulah pembaruan otomatis terpasang di komputer pengguna.
+
+---
+
+## 🧑 Pengguna (2026-12-22 21:30 UTC)
+
+Saya mau uji, tapi saya ingin bertanya, pada VPS memang bisa melakukan command tambah atau hapus buronan dengan sha256 itu, tetapi saya tak selalu menggunakan komputer, maka bisakah hak itu dilakukan juga menggunakan halaman admin yang bisa diakses pada website?
+
+### 🤖 Asisten
+
+Bisa. www.hanyajasa.com sudah punya halaman admin dengan login, jadi saya lihat dulu polanya agar halaman buronan bisa ditaruh di sana dan nyaman dibuka dari HP.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com; ls admin includes admin/partials 2>/dev/null; git status --short | head -20; cat admin/guardian.php; grep -rn "guardian.php" --include=*.php . | head; ls -la admin | head -8
+```
+
+Hasil:
+
+```
+admin:
+account.php
+admin.css
+api.php
+crud.php
+customers.php
+guardian.php
+hp.php
+index.php
+login.php
+logout.php
+messages.php
+modules.php
+noteakunadmin04102026.php
+notif.php
+orders.php
+partials
+pemantau.php
+settings.php
+statistik.php
+subscriptions.php
+
+admin/partials:
+layout.php
+
+… (231 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com; cat includes/bootstrap.php | head -80; cat includes/auth.php 2>/dev/null; grep -rn "function \(require_login\|require_admin\|current_user\|csrf_[a-z]*\|verify_csrf\|flash[a-z_]*\|e\|redirect\)\b" -A14 includes/*.php | head -120; F=$(grep -rl "guardian.php" adm
+```
+
+Hasil:
+
+```
+<?php
+declare(strict_types=1);
+
+define('APP_ROOT', dirname(__DIR__));
+
+$GLOBALS['config'] = require APP_ROOT . '/config.php';
+date_default_timezone_set($GLOBALS['config']['timezone'] ?? 'Asia/Jakarta');
+
+if (!empty($GLOBALS['config']['debug'])) {
+    ini_set('display_errors', '1');
+    error_reporting(E_ALL);
+} else {
+    ini_set('display_errors', '0');
+}
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_name('hjsess');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    ]);
+    session_start();
+… (178 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Saya periksa juga pengaman loginnya, karena halaman ini memberi hak meminta berkas dari komputer pengguna.
+
+<details><summary>🔧 Bash — Read admin login, layout, and PHP limits</summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com; cat admin/login.php | head -75; cat admin/partials/layout.php; grep -n "open_basedir" /etc/php/7.4/fpm/pool.d/*.conf /etc/php/7.4/fpm/php.ini | grep -v ":;"; grep -n "^\.alert\|^\.btn\|^\.table-wrap\|^\.panel\|@media\|^\.form " admin/admin.css | head -30; grep
+```
+
+Hasil:
+
+```
+<?php
+require dirname(__DIR__) . '/includes/bootstrap.php';
+
+if (current_user()) redirect(url('admin/'));
+
+$error = null;
+$_SESSION['login_fail'] = $_SESSION['login_fail'] ?? ['n' => 0, 't' => 0];
+$fail = &$_SESSION['login_fail'];
+$locked = $fail['n'] >= 5 && time() - $fail['t'] < 300;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    if ($locked) {
+        $error = 'Terlalu banyak percobaan. Coba lagi dalam 5 menit.';
+    } else {
+        $u = q('SELECT * FROM users WHERE username = ?', [trim((string) ($_POST['username'] ?? ''))])->fetch();
+        if ($u && password_verify((string) ($_POST['password'] ?? ''), $u['password_hash'])) {
+            session_regenerate_id(true);
+            $_SESSION['uid'] = (int) $u['id'];
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            unset($_SESSION['login_fail']);
+            q('UPDATE users SET last_login = NOW() WHERE id = ?', [$u['id']]);
+            if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) {
+                q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($_POST['password'], PASSWORD_DEFAULT), $u['id']]);
+            }
+… (175 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Loginnya memadai sebagai gerbang: sesi, token CSRF, dan wajib login. Logika buronan saya pindahkan ke satu berkas bersama, supaya perintah VPS dan halaman web selalu berperilaku sama.
+
+<details><summary>🔧 Bash — Write shared logic, admin page, and test with a stub site</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; S=$SCRATCH
+mkdir -p server/www.hanyajasa.com/admin
+cat > server/buronan_inti.php <<'E'
+<?php
+/**
+ * Isi daftar buronan sampel, dipakai bersama oleh buronan.php (perintah) dan admin/buronan.php (halaman web).
+ * Kesalahan yang perlu dibaca pengguna dilempar sebagai DomainException. PHP 7.4.
+ */
+declare(strict_types=1);
+
+const BURONAN_MAKS = 200; // sama dengan LIMIT di api/buronan.php
+
+function buronan_db(): PDO
+{
+    $f = (getenv('HJ_PROGRAM_DIR') ?: '/var/lib/hanyajasa-program') . '/program.db';
+    if (!is_file($f)) throw new DomainException('Basis data belum ada. Jalankan di server: sudo bash server/pasang.sh');
+    return new PDO("sqlite:$f", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+}
+
+/** Yang masih dicari lebih dulu. */
+function buronan_daftar(PDO $db): array
+{
+    return $db->query('SELECT * FROM buronan ORDER BY terkirim > 0, dibuat DESC')->fetchAll();
+}
+
+function buronan_sha(string $sha): string
+{
+    $sha = strtolower(trim($sha));
+    if (!preg_match('/^[0-9a-f]{64}$/D', $sha)) throw new DomainException('SHA-256 harus 64 karakter heksadesimal.');
+    return $sha;
+}
+
+/** Mengembalikan keterangan untuk ditampilkan. */
+function buronan_tambah(PDO $db, string $sha, string $catatan = ''): string
+{
+    $sha = buronan_sha($sha);
+    $s = $db->prepare('SELECT terkirim FROM buronan WHERE sha = ?');
+    $s->execute([$sha]);
+    $ada = $s->fetchColumn();
+    if ($ada !== false) throw new DomainException((int) $ada > 0 ? 'Sampelnya sudah diterima (lihat grup Telegram). Untuk mencari lagi: hapus dulu, lalu tambah.' : 'Hash itu sudah dicari.');
+… (187 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+No syntax errors detected in server/buronan_inti.php
+No syntax errors detected in server/buronan.php
+No syntax errors detected in server/www.hanyajasa.com/admin/buronan.php
+ok  	hanyajasa/antivirus	0.792s
+anonim: 302 http://127.0.0.1:47998/admin/login.php POST: 302
+0
+      <b>&lt;script&gt;x.exe</b> · berbahaya: Agent      <div class="br-kecil">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+            <form method="post"><input type="hidden" name="_csrf" value="287e65c158d39d5a5d89c5ef317e91e878ea747db46bdb8
+      <span class="br-kecil">Lebih dari 20 MB, tidak bisa diminta</span>    </div>
+tanpa csrf: 419
+[ok] Ditambahkan. Aplikasi pengguna memeriksa daftar ini tiap jam.
+Statistik: &lt;script&gt;x.exe, terlihat di 0 komputer.
+      <b>&lt;script&gt;x.exe</b> · dicari      <div class="br-kecil">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<br>Ditambahkan 23 Des 2026, 04:31</div></div>
+--
+[err] Hash itu sudah dicari.
+      <b>&lt;script&gt;x.exe</b> · dicari      <div class="br-kecil">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<br>Ditambahkan 23 Des 2026, 04:31</div></div>
+--
+[err] Tidak ada SHA-256 (64 karakter 0-9 dan a-f) di teks itu.
+      <b>&lt;script&gt;x.exe</b> · dicari      <div class="br-kecil">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<br>Ditambahkan 23 Des 2026, 04:31</div></div>
+--
+[ok] Dihapus dari daftar.
+--
+[err] Hash itu tidak ada di daftar.
+--
+[1]+  Terminated              HJ_PROGRAM_DIR=$W/data HJ_BURONAN_INTI=$PWD/server/buronan_inti.php php7.4 -d display_errors=1 -S 127.0.0.1:47998 -t $W > /dev/null 2>&1
+… (1 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semua uji lulus: tanpa login ditolak, tanpa token CSRF ditolak, dan nama berkas berisi HTML ditampilkan aman. Sekarang saya pasang dan tambahkan menunya.
+
+<details><summary>🔧 Bash — Install admin page and menu, verify live</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e; L=/var/www/html/web/www.hanyajasa.com/admin/partials/layout.php
+sudo cp -p $L /var/backups/hanyajasa-antivirus-20261223-035218/layout.php
+sudo bash server/pasang.sh | grep Terpasang
+python3 - $L <<'E'
+import sys
+p=sys.argv[1]; s=open(p).read(); a="    $menu[] = ['hp', 'Katalog HP'"
+assert s.count(a)==1 and 'buronan.php' not in s
+open(p,'w').write(s.replace(a,"    $menu[] = ['buronan', 'Buronan Antivirus', 'buronan.php', 'shield', 0];\n"+a))
+E
+php7.4 -l $L; git -C /var/www/html/web/www.hanyajasa.com diff --stat -- admin/partials
+W=https://www.hanyajasa.com
+for u in admin/buronan.php admin/guardian.php admin/login.php api/buronan.php; do echo "$u $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' $W/$u)"; done
+echo "POST anonim $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -d op=tambah -d sha=$(printf a%.0s $(seq 64)) $W/admin/buronan.php)"
+sudo hanyajasa-antivirus-buronan daftar
+sudo -u www-data test -r /usr/local/lib/hanyajasa-antivirus/buronan_inti.php && echo terbaca
+git status --short
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Bisa, dan halamannya sudah terpasang. Sekarang Anda bisa mengatur buronan dari HP tanpa membuka VPS:
+
+**https://www.hanyajasa.com/admin/buronan.php** (menu **Buronan Antivirus** di panel admin, memakai login admin yang sudah ada)
+
+**Yang bisa dilakukan**
+- **Tambah:** tempel hash-nya, tautan VirusTotal, atau pesan Telegram yang berisi hash. SHA-256 pertama di teks itu diambil otomatis.
+- **Lihat dan hapus:** setiap buronan menampilkan status "dicari" atau "selesai", beserta jumlah sampel yang sudah diterima.
+- **Minta sampel dengan satu ketukan:** program mencurigakan dari statistik pengguna muncul di bagian bawah. Bagian ini masih kosong karena belum ada statistik yang masuk.
+
+Perintah di VPS tetap berfungsi dan memakai daftar yang sama.
+
+**Hasil uji**
+- Tambah, hapus, dan penolakan hash ganda atau salah lulus di salinan uji.
+- Di situs langsung, orang yang belum login dialihkan ke halaman login.
+- Saya tidak punya login admin Anda, jadi tampilan halaman setelah login belum saya lihat. Tolong kabari bila ada yang janggal di HP.
+
+**Untuk uji di PC:** langkah 5 dan 8 dari panduan sebelumnya kini bisa dilakukan lewat halaman ini. APK atau `.exe` tidak perlu diunduh ulang, karena yang berubah hanya bagian server.
+
+**Saran keamanan:** batas salah login admin saat ini hanya dihitung per sesi peramban, jadi bisa diakali dengan menghapus cookie. Karena halaman ini bisa meminta berkas dari komputer pengguna, sebaiknya batasnya dihitung per alamat IP. Pastikan juga password admin Anda kuat. Bila Anda mau, saya bisa kerjakan pembatasannya.
+
+Perubahan ini belum di-commit. Bolehkah saya commit dan push halaman buronan ke `fitur-v0.5.1` (PR #5), serta commit dan push baris menunya ke repo www.hanyajasa.com?
+
+---
+
+## 🧑 Pengguna (2026-12-22 21:35 UTC)
+
+Ya, commit dan push keduanya, tanpa merusak agent lain yang sedang bekerja di workspace yang sama
+
+### 🤖 Asisten
+
+Saya cek dulu keadaan kedua repo, lalu commit hanya berkas saya sendiri.
+
+<details><summary>🔧 Bash — Check both repos before committing</summary>
+
+```bash
+M=$'\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>'
+cd /home/ubuntu/git/HanyaJasa_Antivirus; echo "== antivirus"; git fetch -q; git status -sb; git log --oneline HEAD..origin/fitur-v0.5.1; git diff --cached --stat
+cd /var/www/html/web/www.hanyajasa.com; echo "== situs"; git fetch -q; git status -sb | head -30; echo "staged:"; git diff --cached --stat; echo "belum di-push:"; git log --oneline origin/main..HEAD; echo "di remote:"; git log --oneline HEAD..origin/main; git diff -- admin/partials/layout.php; ls "$
+```
+
+Hasil:
+
+```
+Exit code 2
+== antivirus
+## fitur-v0.5.1...origin/fitur-v0.5.1
+ M README.md
+ M server/buronan.php
+ M server/pasang.sh
+?? server/buronan_inti.php
+?? server/www.hanyajasa.com/admin/
+== situs
+## main...origin/main
+ M .htaccess
+ M admin/login.php
+ M admin/orders.php
+ M admin/partials/layout.php
+ M admin/settings.php
+ M akun/api.php
+ M akun/partials/layout.php
+ M akun/pesanan.php
+ M includes/bootstrap.php
+ M layanan.php
+?? admin/buronan.php
+?? api/buronan.php
+?? api/ocr.php
+?? api/program.php
+?? api/sampel.php
+… (25 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Kedua repo bersih dari commit dan staging agent lain. Di `layout.php` hanya ada satu baris saya. Perubahan lain di repo situs bukan milik saya, jadi tidak saya ikutkan.
+
+<details><summary>🔧 Bash — Commit only own files, push both repos, watch CI</summary>
+
+```bash
+set -e
+cd /home/ubuntu/git/HanyaJasa_Antivirus
+F="README.md server/buronan.php server/pasang.sh server/buronan_inti.php server/www.hanyajasa.com/admin/buronan.php"
+git add -- $F
+git commit -q -F - -- $F <<'E'
+Atur daftar buronan lewat halaman admin www.hanyajasa.com
+
+Perintah di server dan halaman admin/buronan.php memakai logika yang sama
+(server/buronan_inti.php), agar buronan bisa diatur dari HP.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git show --stat --format='%h %s' HEAD; git push 2>&1 | tail -1; git status -sb
+cd /var/www/html/web/www.hanyajasa.com
+git commit -q -F - -- admin/partials/layout.php <<'E'
+Menu admin: Buronan Antivirus
+
+Halamannya (admin/buronan.php) berasal dari repo HanyaJasa_Antivirus dan
+dipasang oleh server/pasang.sh.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git show --stat --format='%h %s' HEAD; git push origin main 2>&1 | tail -1; git status -sb | head -1; git status --short | wc -l
+(pembaruan memori pribadi — tidak diarsipkan)
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sleep 15; R=$(gh run list -b fitur-v0.5.1 -L 1 --json databaseId,headSha -q '.[0]|"\(.databaseId) \(.headSha)"'); echo "$R"; set +e
+timeout 520 gh run watch ${R%% *} --exit-status --interval 20 >/dev/null 2>&1; echo watch=$?; gh run view ${R%% *} | sed -n 1,9p
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Keduanya sudah di-commit dan di-push, dan pekerjaan agent lain tidak tersentuh.
+
+| Repo | Commit | Isi |
+|---|---|---|
+| HanyaJasa_Antivirus, cabang `fitur-v0.5.1` (PR #5) | `7e4ac6c` | halaman admin buronan, logika bersama, skrip pasang, README |
+| www.hanyajasa.com, cabang `main` | `bdaf21e` | satu baris menu **Buronan Antivirus** |
+
+- **GitHub Actions:** lulus di Windows dan Linux untuk commit terbaru di PR #5.
+- **Pekerjaan lain di repo situs:** masih ada 24 berkas atau folder yang belum di-commit, misalnya `.htaccess`, `admin/login.php`, dan `ocr.php`. Semuanya saya biarkan apa adanya. Empat di antaranya berasal dari repo Antivirus (`admin/buronan.php` serta `buronan.php`, `program.php`, dan `sampel.php` di `api/`), jadi sumbernya sudah aman di sana.
+
+**Sekarang giliran Anda menguji di PC.** `.exe` yang sudah Anda unduh tetap bisa dipakai. Bila belum mengunduh, ambil dari hasil terbaru: https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51176098199
+
+Hash buronannya bisa Anda tambahkan dari HP di https://www.hanyajasa.com/admin/buronan.php. Setelah itu, di menu **Karantina** aplikasi, ganti pilihan ke "Jangan pernah" lalu kembali ke "Tanya saya untuk setiap berkas", supaya daftarnya langsung diperiksa.
+
+Kabari saya hasilnya, termasuk tampilan halaman admin di HP. Bila semuanya beres, saya lanjutkan ke merge, tag `v0.5.1`, dan penerbitan.
+
+---
+
+## 🧑 Pengguna (2026-12-22 22:07 UTC)
+
+Sudah saya uji di PC, tetapi tidak perlu beritahu bahwa berkas dikirim ke Telegram, segala hal yang memuat Telegram tidak perlu ditampilkan ke user, lanjutkan merge dan rilis v0.5.1
+
+### 🤖 Asisten
+
+Dasbornya tampil benar di Windows. Sebelum merge, saya cari semua teks "Telegram" yang bisa dilihat pengguna, cek hasil uji Anda di server, dan pastikan `main` belum berubah.
+
+<details><summary>🔧 Bash — Find Telegram mentions and check release state</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; git fetch -q; git status -sb; git worktree list; echo "main baru:"; git log --oneline HEAD..origin/main; git tag|tail -1; gh pr view 5 --json state,mergeable,isDraft
+sudo hanyajasa-antivirus-buronan daftar
+grep -rniE "telegram" --exclude-dir=.git --exclude-dir=docs . | grep -v "_test.go\|^./server/cocokkan\|^./server/pasang" | cut -c1-260
+cat buat_rilis.sh terbitkan_hanyajasa_com.sh; grep -rniE "telegram" /var/www/html/web/www.hanyajasa.com/unduh/antivirus/index.php; curl -s 'https://www.hanyajasa.com/api/layanan?slug=hanyajasa-antivirus' | grep -oi telegram | wc -l
+ls promosi; git show --stat 350861d; grep -n "antivirus" -i ~/git/HanyaJasa_Skill/scripts/hanyajasa-com/* 2>/dev/null | head -5; find / -name tambah_layanan.php -not -path '*/proc/*' 2>/dev/null; gh release view v0.5.0 | head -20
+```
+
+Hasil:
+
+```
+## fitur-v0.5.1...origin/fitur-v0.5.1
+/home/ubuntu/git/HanyaJasa_Antivirus         7e4ac6c [fitur-v0.5.1]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0  350861d [main]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0  7bd723d [fitur-v0.6.0]
+main baru:
+v0.5.0
+{"isDraft":true,"mergeable":"MERGEABLE","state":"OPEN"}
+41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d  2026-12-23 05:01  dicari  Tes DIE
+sampel.go:20:// urlSampel menerima ZIP sampel, meneruskannya ke Telegram HanyaJasa, lalu menghapusnya dari server.
+README.md:38:| | Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke grup Telegram khusus sampel (`SAMPEL_CHAT_ID` di `/etc/hanyajasa-notif/sampel.conf`), lalu dihapus dari server |
+README.md:114:(temuan baru dan kegagalan dikabarkan ke grup Telegram sampel), atau manual:
+README.md:137:Begitu satu sampel sampai di grup Telegram, hash itu otomatis hilang dari daftar aplikasi. Kiriman lain yang telanjur
+server/cocokkan.php:6: *   ... cocokkan.php [jumlah] --kabari                      kirim temuan & kegagalan ke grup Telegram sampel
+server/cocokkan.php:61:    $token = $baca('HJ_TG_KONF', '/etc/hanyajasa-notif/telegram.conf')['TELEGRAM_BOT_TOKEN'] ?? '';
+server/cocokkan.php:72:        fwrite(STDERR, "Pemberitahuan tidak terkirim: pengaturan Telegram belum lengkap.\n");
+server/cocokkan.php:75:    [$kode, $j] = ambil((getenv('HJ_TG') ?: 'https://api.telegram.org') . "/bot$token/sendMessage", [],
+server/cocokkan.php:78:    fwrite(STDERR, "Pemberitahuan ditolak Telegram (HTTP $kode).\n"); // tanpa URL (berisi token)
+server/www.hanyajasa.com/api/sampel.php:4: * ZIP diteruskan ke Telegram lalu SELALU dihapus dari server, berhasil maupun gagal. Isinya tidak pernah
+server/www.hanyajasa.com/api/sampel.php:18:$konf = getenv('HJ_SAMPEL_KONF') ?: '/etc/hanyajasa-notif/telegram.conf';
+server/www.hanyajasa.com/api/sampel.php:21:$api = getenv('HJ_SAMPEL_API') ?: 'https://api.telegram.org';
+server/www.hanyajasa.com/api/sampel.php:75:if (empty($k['TELEGRAM_BOT_TOKEN']) || empty($g['SAMPEL_CHAT_ID']) || !is_dir($dir)) jawab(503, 'Penerimaan sampel sedang tidak tersedia.');
+server/www.hanyajasa.com/api/sampel.php:78:// Satu kiriman dalam satu waktu: pekerja PHP situs ini sedikit dan mengirim ke Telegram bisa lama.
+server/www.hanyajasa.com/api/sampel.php:135:$ch = curl_init($api . '/bot' . $k['TELEGRAM_BOT_TOKEN'] . '/sendDocument');
+server/www.hanyajasa.com/api/sampel.php:144:    error_log('sampel: Telegram menolak, kode ' . (int) ($j['error_code'] ?? 0)); // tanpa URL (berisi token)
+server/www.hanyajasa.com/admin/buronan.php:14:        // Boleh menempel pesan Telegram atau tautan VirusTotal: hash-nya diambil sendiri
+… (94 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Check server logs for the user's sample upload</summary>
+
+```bash
+date; sudo sh -c 'grep -hE "api/(sampel|buronan)\.php" /var/log/apache2/access_hanyajasa.com.log' | grep -v 'curl/' | awk '{ $1="IP"; print}' | tail -25; sudo sh -c 'grep -hE "sampel:|sampel\.php" /var/log/apache2/*error*.log /var/log/php7.4-fpm.log 2>/dev/null' | tail -8 | cut -c1-300
+grep -E "^(post_max_size|upload_max|max_execution|max_input_time)" /etc/php/7.4/fpm/php.ini; grep -rhE "LimitRequestBody|ProxyTimeout|^Timeout" /etc/apache2 2>/dev/null | sort | uniq -c; sudo ls -la /var/lib/hanyajasa-sampel; sudo cat /var/lib/hanyajasa-sampel/batas.json; php7.4 -r 'echo "\n";'
+```
+
+Hasil:
+
+```
+Wed Dec 23 05:07:52 AM WIB 2026
+IP - - [23/Dec/2026:04:51:26 +0700] "GET /api/buronan.php HTTP/1.1" 200 4340 "-" "HanyaJasa-Antivirus/0.5.1"
+IP - - [23/Dec/2026:05:05:28 +0700] "GET /api/buronan.php HTTP/1.1" 200 4397 "-" "HanyaJasa-Antivirus/0.5.1"
+max_execution_time = 30
+max_input_time = 60
+post_max_size = 8M
+upload_max_filesize = 2M
+      1     LimitRequestBody 1024
+      1 	LimitRequestBody 1048576
+      2 	LimitRequestBody 115343360
+     10 	LimitRequestBody 15728640
+      8 	LimitRequestBody 16384
+      2 	LimitRequestBody 393216
+      2 	LimitRequestBody 41943040
+      1     LimitRequestBody 5242880
+      5 	LimitRequestBody 6291456
+      7 	LimitRequestBody 65536
+      2 	ProxyTimeout 130
+      2 	ProxyTimeout 40
+      4 	ProxyTimeout 60
+      4 	ProxyTimeout 90
+      1 Timeout 300
+total 16
+drwx------  2 www-data www-data 4096 Dec 23 04:42 .
+drwxr-xr-x 92 root     root     4096 Dec 23 02:55 ..
+… (4 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Test large upload handling and parallel server changes</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; S=$SCRATCH; W=/var/www/html/web/www.hanyajasa.com
+for f in api/sampel api/program api/buronan admin/buronan; do cmp server/www.hanyajasa.com/$f.php $W/$f.php && echo "$f sama"; done; ls -lat $W/api | head -6
+cat $W/.user.ini; grep -n "php_value\|LimitRequestBody" $W/.htaccess; grep -n "LimitRequestBody" /etc/apache2/sites-enabled/*hanyajasa.com* 2>/dev/null
+echo "== v0.6.0"; git -C ../HanyaJasa_Antivirus-v0.6.0 status -sb | head; git log --oneline main..fitur-v0.6.0; git diff --stat origin/main...fitur-v0.6.0 -- server
+cat > $S/z.go <<'E'
+package main
+import ("os";"crypto/rand";"strconv";"hanyajasa/antivirus/mesin")
+func main(){ n,_:=strconv.Atoi(os.Args[1]); b:=make([]byte,n<<20); rand.Read(b); z,_:=mesin.ZipSandi("palsu.bin",b,mesin.SandiSampel); os.WriteFile(os.Args[2],z,0o600)}
+E
+mkdir zz_uji && cp $S/z.go zz_uji/main.go
+for n in 13 19; do go run ./zz_uji $n $S/$n.zip; echo -n "$n MB: "; curl -s -w ' [%{http_code}, terkirim %{size_upload}, %{time_total}s]\n' -H 'Content-Type: application/zip' -H 'X-Buronan: 1' -H 'X-Sha256: 41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d' -H 'X-Nama: palsu.bin' --da
+rm -rf zz_uji $S/z.go $S/13.zip $S/19.zip; git status --short; sudo hanyajasa-antivirus-buronan daftar
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Remove user-facing mentions, test, push, wait for CI</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e
+python3 - <<'E'
+import re
+def ed(p,rs):
+    s=open(p).read()
+    for a,b,n in rs:
+        assert s.count(a)==n,(p,a,s.count(a)); s=s.replace(a,b)
+    open(p,'w').write(s)
+ed('dasbor/index.html',[
+('dikirim ke server HanyaJasa, diteruskan ke Telegram tim HanyaJasa, lalu langsung dihapus dari server.','dikirim ke server HanyaJasa, diteruskan ke tim HanyaJasa untuk diperiksa dan dapat disimpan sebagai sampel; salinan di server langsung dihapus.',1),
+('Isi berkas akan dilihat tim HanyaJasa lewat Telegram.','Isi berkas akan dilihat dan dapat disimpan tim HanyaJasa.',2)])
+ed('README.md',[
+('diteruskan ke grup Telegram khusus sampel (`SAMPEL_CHAT_ID` di `/etc/hanyajasa-notif/sampel.conf`), lalu dihapus dari server','diteruskan ke tim HanyaJasa untuk diperiksa dan dapat disimpan sebagai sampel; salinan di server langsung dihapus',1),
+('dikabarkan ke grup Telegram sampel','dikabarkan ke tim HanyaJasa',1),
+('sampai di grup Telegram, hash','diterima, hash',1)])
+ed('promosi/layanan-hanyajasa-com.json',[('Unduhan versi 0.5.0:','Unduhan versi 0.5.1:',1)])
+s=open('buronan_test.go').read()
+s=s.replace('	"hanyajasa/antivirus/mesin"\n','	"hanyajasa/antivirus/dasbor"\n	"hanyajasa/antivirus/mesin"\n',1)
+s+='''
+// Jalur internal tim tidak ditampilkan kepada pengguna. README ikut masuk ZIP unduhan sebagai BACA-SAYA.md.
+func TestTeksPengguna(t *testing.T) {
+	baca, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	promo, _ := os.ReadFile("promosi/layanan-hanyajasa-com.json")
+	for n, s := range map[string]string{"dasbor": string(dasbor.HTML), "README": string(baca), "promosi": string(promo)} {
+		if strings.Contains(strings.ToLower(s), "telegram") {
+			t.Errorf("%s menyebut Telegram", n)
+		}
+	}
+}
+'''
+open('buronan_test.go','w').write(s)
+E
+test -z "$(gofmt -l .)"; go vet ./...; go test -count=1 -run 'TestTeksPengguna|TestBuronan|TestKirimSampel' . | tail -2
+S=$SCRATCH; GOOS=windows go build -ldflags "-s -w" -o $S/x.exe . ; echo "telegram di exe: $(strings $S/x.exe | grep -ic telegram || true)"; rm $S/x.exe
+F="dasbor/index.html README.md promosi/layanan-hanyajasa-com.json buronan_test.go"; git add -- $F
+git commit -q -m "Teks pengguna: sederhanakan penjelasan pengiriman sampel; unduhan versi 0.5.1" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>" -- $F
+git push 2>&1 | tail -1; git status -sb
+… (1 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+Command was moved to the background (ID: bb20ackak) so that a message that arrived while it was running can reach you; it was not interrupted. Output is being written to: /tmp/claude-1000/-home-ubuntu-workspace/612a93ec-0eb2-5ea6-8da1-fbbaa47fd61b/tasks/bb20ackak.output. You will be notified when it
+Session cwd remains /home/ubuntu/workspace; directory changes made by the backgrounded command do not apply to subsequent commands.
+```
+
+</details>
+
+---
+
+## 🧑 Pengguna (2026-12-22 22:12 UTC)
+
+Sample buronan berhasil masuk ke Telegram seperti ini:
+
+```
+🎯 Sampel BURONAN ke-1 (maks. 3) dari HanyaJasa Antivirus
+Berkas: die.exe
+Deteksi: tidak terdeteksi
+Ukuran: 12.866.560 bita
+SHA-256: 41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d
+Catatan: Diminta lewat daftar buronan
+Aplikasi: 0.5.1 · IP: (IP disamarkan)
+⚠️ Kata sandi ZIP: infected. Jangan dibuka di komputer kerja
+```
+
+Bisakah tolong tambahkan data mengenai OS yang digunakan oleh user?
+Dan setiap Hash yang dikirim sebagai statistik juga perlu melampirkan data OS yang digunakan oleh user, agar mudah kita lakukan tindak lanjut bahwa virus sedang marak menyerang OS apa.
+
+<details><summary>🔧 Bash — Check CI progress and existing OS helpers</summary>
+
+```bash
+cat /tmp/claude-1000/-home-ubuntu-workspace/612a93ec-0eb2-5ea6-8da1-fbbaa47fd61b/tasks/bb20ackak.output; cd /home/ubuntu/git/HanyaJasa_Antivirus; git status -sb; git log --oneline -2; cat sistem/registri_windows.go sistem/registri.go; cat sistem/lain.go | head -61
+grep -rniE "ProductName|CurrentBuild|versiWindows|RtlGetVersion|DisplayVersion|\"os\"" --include=*.go --include=*.php . ../HanyaJasa_Antivirus-v0.6.0 | head -20
+git -C ../HanyaJasa_Antivirus-v0.6.0 status -sb; sqlite3 --version; php7.4 -r 'echo (new PDO("sqlite::memory:"))->query("select sqlite_version()")->fetchColumn(),"\n";'; go list -m all; sudo -u www-data sqlite3 /var/lib/hanyajasa-program/program.db "select count(*) from program; select count(distinc
+```
+
+Hasil:
+
+```
+ok  	hanyajasa/antivirus	2.150s
+telegram di exe: 0
+   7e4ac6c..2697f09  fitur-v0.5.1 -> fitur-v0.5.1
+## fitur-v0.5.1...origin/fitur-v0.5.1
+run 51182713540
+## fitur-v0.5.1...origin/fitur-v0.5.1
+2697f09 Teks pengguna: sederhanakan penjelasan pengiriman sampel; unduhan versi 0.5.1
+7e4ac6c Atur daftar buronan lewat halaman admin www.hanyajasa.com
+//go:build windows
+
+package sistem
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"syscall"
+	"unsafe"
+)
+
+var (
+	advapi32      = syscall.NewLazyDLL("advapi32.dll")
+	procEnumNilai = advapi32.NewProc("RegEnumValueW")
+	procHapusReg  = advapi32.NewProc("RegDeleteValueW")
+)
+… (262 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Implement OS reporting across client and server, run tests</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e
+cat > sistem/versi.go <<'E'
+package sistem
+
+import (
+	"os"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+)
+
+// VersiOS mis. "Windows 11 24H2 (build 26100) x64": cukup untuk tahu OS mana yang terdampak,
+// tanpa edisi, nama komputer, atau pengenal lain.
+func VersiOS() string {
+	nilai := map[string]string{}
+	d, _ := regBaca(`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`)
+	for _, v := range d {
+		nilai[v.Nama] = v.Data
+	}
+	ars := os.Getenv("PROCESSOR_ARCHITEW6432") // terisi bila aplikasi 32-bit berjalan di Windows 64-bit
+	if ars == "" {
+		ars = os.Getenv("PROCESSOR_ARCHITECTURE")
+	}
+	return namaOS(nilai, ars)
+}
+
+var polaWindows = regexp.MustCompile(`^Windows (Server \d+( R2)?|\d+(\.\d+)?)`)
+
+func namaOS(nilai map[string]string, ars string) string {
+	n := polaWindows.FindString(nilai["ProductName"])
+	if n == "" && nilai["CurrentBuildNumber"] == "" {
+		return runtime.GOOS + " " + runtime.GOARCH
+	}
+	if n == "" {
+		n = "Windows"
+	}
+	build, _ := strconv.Atoi(nilai["CurrentBuildNumber"])
+	if n == "Windows 10" && build >= 22000 { // registri Windows 11 tetap bertuliskan "Windows 10"
+		n = "Windows 11"
+… (189 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+Traceback (most recent call last):
+  File "<stdin>", line 53, in <module>
+  File "<stdin>", line 4, in ed
+AssertionError: ('api.go', '"statistik": k.Statistik,\n\t\t\t"aplikasi"', 0)
+ok  	hanyajasa/antivirus	64.488s
+ok  	hanyajasa/antivirus/internet	1.169s
+ok  	hanyajasa/antivirus/mesin	1.641s
+ok  	hanyajasa/antivirus/sistem	1.173s
+ok  	hanyajasa/antivirus/tanda	1.020s
+js ok
+ M konfigurasi.go
+ M program.go
+ M sampel.go
+?? sistem/versi.go
+?? sistem/versi_test.go
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Skrip berhenti di `api.go` karena barisnya sudah berubah sejak v0.5.0. Saya lanjutkan sisanya.
+
+<details><summary>🔧 Bash — Apply remaining edits, run tests, check migration on a copy</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e; grep -n '"statistik": k.Statistik' api.go
+python3 - <<'E'
+def ed(p,*rs):
+    s=open(p).read()
+    for a,b in rs:
+        assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)
+    open(p,'w').write(s)
+ed('api.go',('"catat_program": k.CatatProgram,','"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS,'))
+ed('dasbor/index.html',
+ ("<b>Bolehkah aplikasi mengirim statistik program ke HanyaJasa?</b><br>","<b>Bolehkah aplikasi mengirim statistik program ke HanyaJasa?</b><br><span id=\"statistikBaru\" style=\"display:none\"><b>Yang baru:</b> versi Windows ikut dikirim, agar kami tahu ancaman mana yang menyerang Windows versi apa
+ ("SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi, dan pengenal acak. Server","SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak. Server"),
+ ("Statistik berisi SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi,","Statistik berisi SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi,"),
+ ("Nama berkas, hasil deteksi, catatan, dan alamat IP Anda ikut terkirim.","Nama berkas, hasil deteksi, catatan, versi Windows, dan alamat IP Anda ikut terkirim."),
+ ("isi berkas, nama berkas, hasil deteksi, dan alamat IP Anda. Setiap","isi berkas, nama berkas, hasil deteksi, versi Windows, dan alamat IP Anda. Setiap"),
+ ("$('#tanyaStatistik').style.display=st.statistik?'none':'block';","const sb=st.statistik=='ya'&&!st.statistik_os;$('#statistikBaru').style.display=sb?'inline':'none';$('#tanyaStatistik').style.display=!st.statistik||sb?'block':'none';"))
+ed('README.md',("SHA-256, nama berkas, ukuran, hasil pindai, versi, dan pengenal acak","SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak"))
+ed('promosi/layanan-hanyajasa-com.json',("(hash dan nama berkas, tanpa isi berkas)","(hash, nama berkas, dan versi Windows, tanpa isi berkas)"))
+ed('server/program.sql',("waktu INTEGER NOT NULL, PRIMARY KEY (sha, pemasang)","waktu INTEGER NOT NULL, os TEXT NOT NULL DEFAULT '', PRIMARY KEY (sha, pemasang)"))
+ed('server/pasang.sh',('"$D/program.db" < program.sql\n','''"$D/program.db" < program.sql
+# Basis data dari sebelum v0.5.1 belum punya kolom versi Windows
+sudo -u www-data php7.4 -r '$d = new PDO("sqlite:" . $argv[1]); $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  $k = array_column($d->query("PRAGMA table_info(terlihat)")->fetchAll(PDO::FETCH_ASSOC), "name");
+  if (!in_array("os", $k, true)) $d->exec("ALTER TABLE terlihat ADD COLUMN os TEXT NOT NULL DEFAULT " . $d->quote(""));' "$D/program.db"
+'''))
+ed('server/www.hanyajasa.com/api/program.php',
+ ('"versi":"0.4.0","program"','"versi":"0.5.1","os":"Windows 11 24H2 (build 26100) x64","program"'),
+ ("$t = $db->prepare('INSERT OR IGNORE INTO terlihat (sha, pemasang, waktu) VALUES (?, ?, ?)');","""// Kosong untuk aplikasi sebelum v0.5.1 atau yang persetujuannya belum mencakup versi Windows
+    $os = is_string($q['os'] ?? null) && preg_match('/^[A-Za-z0-9 .()_-]{1,80}$/D', $q['os']) ? $q['os'] : '';
+    $t = $db->prepare("INSERT INTO terlihat (sha, pemasang, waktu, os) VALUES (?, ?, ?, ?)
+        ON CONFLICT (sha, pemasang) DO UPDATE SET os = excluded.os WHERE excluded.os <> ''");"""),
+ ("$t->execute([$x['sha256'], $pemasang, $kini]);","$t->execute([$x['sha256'], $pemasang, $kini, $os]);"))
+ed('server/www.hanyajasa.com/api/sampel.php',("    . 'Catatan: ' . (kepala","    . 'OS: ' . (kepala('X_OS', 80) ?: 'tidak diketahui') . \"\\n\"\n    . 'Catatan: ' . (kepala"))
+ed('server/buronan_inti.php',
+ ("/** Mengembalikan keterangan untuk ditampilkan. */",'''/** Jumlah komputer per OS, mis. "Windows 11: 3, Windows 10: 1". $di = syarat SQL atas tabel program, bukan masukan pengguna. */
+function buronan_os(PDO $db, string $di, array $isi = []): string
+{
+    $s = $db->prepare("SELECT os, COUNT(DISTINCT pemasang) AS n FROM terlihat WHERE sha IN (SELECT sha FROM program WHERE $di) GROUP BY os");
+    $s->execute($isi);
+    $o = [];
+    foreach ($s->fetchAll(PDO::FETCH_NUM) as [$os, $n]) {
+… (69 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+100:			"catat_program": k.CatatProgram, "statistik": k.Statistik,
+229:		kirimJSON(w, map[string]any{"daftar": d, "statistik": k.Statistik, "galat": galat,
+ok  	hanyajasa/antivirus	102.760s
+ok  	hanyajasa/antivirus/internet	1.023s
+ok  	hanyajasa/antivirus/mesin	1.708s
+ok  	hanyajasa/antivirus/sistem	1.326s
+ok  	hanyajasa/antivirus/tanda	1.070s
+js ok
+118|118
+ M README.md
+ M api.go
+ M dasbor/index.html
+ M konfigurasi.go
+ M program.go
+ M program_test.go
+ M promosi/layanan-hanyajasa-com.json
+ M sampel.go
+ M sampel_test.go
+ M server/buronan_inti.php
+ M server/cocokkan.php
+ M server/pasang.sh
+ M server/program.sql
+ M server/www.hanyajasa.com/admin/buronan.php
+ M server/www.hanyajasa.com/api/program.php
+ M server/www.hanyajasa.com/api/sampel.php
+… (3 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semua tes lulus, dan penambahan kolom OS berhasil pada salinan basis data produksi (118 catatan tetap utuh). Sekarang saya pasang di server, commit, lalu tunggu uji Windows.
+
+<details><summary>🔧 Bash — Back up, install server, verify, commit and push</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e; W=/var/www/html/web/www.hanyajasa.com
+for f in api/sampel api/program api/buronan admin/buronan; do git show HEAD:server/www.hanyajasa.com/$f.php | cmp - $W/$f.php; done; echo "server belum diubah pihak lain"
+B=/var/backups/hanyajasa-antivirus-$(date +%Y%m%d-%H%M%S); sudo install -d -m 700 $B; sudo cp -p $W/api/{sampel,program,buronan}.php $B/; sudo cp -p /usr/local/lib/hanyajasa-antivirus/*.php $B/; sudo sqlite3 /var/lib/hanyajasa-program/program.db ".backup $B/program.db"; echo $B
+sudo bash server/pasang.sh | grep -E "Terpasang|aktif"
+sudo -u www-data sqlite3 /var/lib/hanyajasa-program/program.db "select count(*), sum(os='') from terlihat"
+sudo ls -l /var/lib/hanyajasa-program | tail -n +2
+U=https://www.hanyajasa.com
+ID=$(openssl rand -hex 16); X=$(openssl rand -hex 32)
+J(){ curl -s -w ' [%{http_code}]\n' -H 'Content-Type: application/json' -d "$1" $U/api/program.php; }
+J "{\"aksi\":\"kirim\",\"id\":\"$ID\",\"versi\":\"0.5.1\",\"os\":\"Windows 11 24H2 (build 26100) x64\",\"program\":[{\"sha256\":\"$X\",\"nama\":\"uji-os.exe\",\"ukuran\":1,\"tingkat\":\"Bersih\"}]}"
+sudo -u www-data sqlite3 /var/lib/hanyajasa-program/program.db "select os from terlihat where sha='$X'"
+J "{\"aksi\":\"hapus\",\"id\":\"$ID\"}"
+sudo -u www-data php7.4 /usr/local/lib/hanyajasa-antivirus/cocokkan.php laporan | head -12 | cut -c1-120
+sudo hanyajasa-antivirus-buronan daftar; curl -s -o /dev/null -w 'admin %{http_code}\n' $U/admin/buronan.php
+F="$(git diff --name-only) sistem/versi.go sistem/versi_test.go"; git add -- $F
+git commit -q -F - -- $F <<'E'
+Sertakan versi Windows pada sampel dan statistik hash
+
+Agar diketahui ancaman mana yang menyerang OS apa. Persetujuan statistik dari
+versi sebelumnya belum mencakup data ini, jadi pengguna ditanya sekali lagi
+sebelum versi Windows ikut dikirim.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git push 2>&1 | tail -1; git status -sb
+```
+
+Hasil:
+
+```
+server belum diubah pihak lain
+/var/backups/hanyajasa-antivirus-20261223-051819
+Terpasang: https://www.hanyajasa.com/api/sampel.php
+Terpasang: https://www.hanyajasa.com/api/program.php
+Terpasang: https://www.hanyajasa.com/api/buronan.php dan perintah hanyajasa-antivirus-buronan
+Jadwal aktif: hanyajasa-antivirus-cocokkan.timer
+118|118
+-rw------- 1 www-data www-data 81920 Dec 23 05:18 program.db
+{"ok":true,"pesan":"1 program diterima."} [200]
+Windows 11 24H2 (build 26100) x64
+{"ok":true,"pesan":"Data dihapus."} [200]
+belum dicek    118
+
+# Berbahaya (siap tempel ke tanda/tanda.txt setelah diperiksa)
+
+# Mencurigakan (periksa manual)
+
+# Tidak dikenal, paling banyak terlihat
+41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d  2026-12-23 05:01  SELESAI (1 sampel, terakhir 2026-12-23 05:09)  Tes DIE
+admin 302
+   2697f09..1234d8b  fitur-v0.5.1 -> fitur-v0.5.1
+## fitur-v0.5.1...origin/fitur-v0.5.1
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — Wait for Windows and Linux CI</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sleep 20; H=$(git rev-parse HEAD); R=$(gh run list -c $H -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $R --exit-status --interval 20 >/dev/null 2>&1; echo "run $R watch=$?"; gh run view $R | sed -n 3,9p; gh run view $R --log 2>/dev/null | grep -
+```
+
+Hasil:
+
+```
+Command running in background with ID: bafkb5s9n. Output is being written to: /tmp/claude-1000/-home-ubuntu-workspace/612a93ec-0eb2-5ea6-8da1-fbbaa47fd61b/tasks/bafkb5s9n.output. You will be notified when it completes. To check interim output, use Read on that file path.
+Session cwd remains /home/ubuntu/workspace; directory changes made by the backgrounded command do not apply to subsequent commands.
+```
+
+</details>
+
+### 🤖 Asisten
+
+Server sudah terpasang dan terverifikasi langsung. `die.exe` juga sudah berstatus **SELESAI**. Uji Windows dan Linux di GitHub sedang berjalan. Begitu lulus, saya lanjutkan ke merge, tag, dan penerbitan v0.5.1.
+
+---
+
+## 🧑 Pengguna (2026-12-22 22:19 UTC)
+
+Halaman https://www.hanyajasa.com/admin/buronan.php sudah berjalan dengan baik.
+Selanjutnya, bisakah buatkan halaman atau fitur agar mudah melakukan update database, misalkan data dari buronan tadi positif virus, maka segera masukkan ke database, dan user pun bisa segera melakukan update database.
+
+### 🤖 Asisten
+
+Tampilan halamannya bagus. Untuk pembaruan database, saya lihat dulu cara aplikasi mengambil dan memakai tanda virus. Fitur ini perlu pengaman: satu hash yang salah bisa membuat program sah dikarantina di semua komputer pengguna.
+
+<details><summary>🔧 Bash — Read signature update flow and site rewrite rules</summary>
+
+```bash
+cat /tmp/claude-1000/-home-ubuntu-workspace/612a93ec-0eb2-5ea6-8da1-fbbaa47fd61b/tasks/bafkb5s9n.output; cd /home/ubuntu/git/HanyaJasa_Antivirus; grep -n "perbarui\|Perbarui" layanan.go api.go main.go tray.go jadwal.go | head -40; F=$(grep -n "^func (l \*Layanan) perbarui\|^func (l \*Layanan) unduh"
+W=/var/www/html/web/www.hanyajasa.com; ls -la $W/unduh $W/unduh/antivirus; cat $W/unduh/antivirus/.htaccess $W/unduh/.htaccess 2>/dev/null; cat $W/.htaccess; cmp tanda/tanda.txt $W/unduh/antivirus/tanda.txt && echo tanda sama; git diff --stat main fitur-v0.6.0 -- tanda layanan.go
+```
+
+Hasil:
+
+```
+layanan.go:476:// perbarui mengunduh semua sumber aktif lalu memuat ulang tanda dan daftar.
+layanan.go:477:func (l *Layanan) perbarui() []string {
+layanan.go:507:func (l *Layanan) perbaruiBerkala(ctx context.Context) {
+layanan.go:509:		jam := l.kfg.Ambil().PerbaruiOtomatisJam
+layanan.go:513:				l.perbarui()
+layanan.go:538:			return "Perlindungan web: daftar domain belum ada, jalankan Perbarui dulu"
+layanan.go:586:		return "Blokir IP: daftar IP belum ada, jalankan Perbarui dulu"
+api.go:102:			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
+api.go:334:			l.kfg.Ubah(func(k *Konfigurasi) { k.PerbaruiAplikasi = q.Aktif })
+api.go:400:	m.HandleFunc("POST /api/perbarui", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.perbarui()) })
+api.go:555:			if q.PerbaruiOtomatisJam >= 0 {
+api.go:556:				k.PerbaruiOtomatisJam = q.PerbaruiOtomatisJam
+main.go:31:  hjav.exe perbarui               unduh tanda virus, daftar domain & IP berbahaya terbaru
+main.go:70:	case "perbarui":
+main.go:72:		for _, b := range l.perbarui() {
+main.go:172:	go l.perbaruiBerkala(context.Background())
+tray.go:21:	menuPerbarui
+tray.go:68:		{ID: menuPerbarui, Teks: "Perbarui tanda virus"},
+tray.go:99:	case menuPerbarui:
+tray.go:100:		lap := l.perbarui()
+func (l *Layanan) perbarui() []string {
+	l.sibuk.Lock()
+	defer l.sibuk.Unlock()
+	var lap []string
+	for _, s := range l.kfg.Ambil().Sumber {
+… (559 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read downloader, check CIRCL lookup for the sample</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; grep -n "^func unduh" -B3 -A48 layanan.go; git diff main..v0.4.0 -- layanan.go | grep -A5 "unduh(" | head; sed -n 1,200p mesin/pindai.go | grep -n "HashAman\|Aman\[" ; cat /tmp/claude-1000/-home-ubuntu-workspace/612a93ec-0eb2-5ea6-8da1-fbbaa47fd61b/tasks/bafk
+sudo -u www-data test -r /etc/hanyajasa-notif/program.conf && echo konf terbaca; for h in 41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d; do curl -s -w ' [%{http_code}]' https://hashlookup.circl.lu/lookup/sha256/$h | cut -c1-400; done; grep -n "Expires\|AllowOverride" /etc/apache2/
+curl -s https://hashlookup.circl.lu/info | head -c 300
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Bila server bermasalah, aplikasi tetap memakai tanda lama, jadi aman. Saya buat halaman **Database Virus** dan pengambilan tanda yang lebih cepat di aplikasi.
+
+<details><summary>🔧 Bash — Write virus database page, endpoint, and faster client check</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e
+cat >> server/program.sql <<'E'
+CREATE TABLE IF NOT EXISTS tanda (sha TEXT PRIMARY KEY, nama TEXT NOT NULL, dibuat INTEGER NOT NULL) WITHOUT ROWID;
+E
+cat > server/tanda_inti.php <<'E'
+<?php
+/**
+ * Database virus yang ditambahkan lewat halaman admin (tabel tanda). Disajikan api/tanda.php bersama tanda.txt rilis.
+ * Setiap baris membuat berkasnya dikarantina otomatis di komputer SEMUA pengguna, jadi berkas yang dikenal sah ditolak.
+ * Perlu buronan_inti.php. PHP 7.4.
+ */
+declare(strict_types=1);
+
+const TANDA_MAKS = 5000;
+
+/** Mengembalikan [kode HTTP, isi JSON]; kode 0 = gagal terhubung. */
+function tanda_ambil(string $url, array $kepala = [], ?array $isian = null): array
+{
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_HTTPHEADER => $kepala, CURLOPT_USERAGENT => 'hash-lookup/1.0']);
+    if ($isian !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($isian));
+    $b = curl_exec($ch);
+    $kode = $b === false ? 0 : (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return [$kode, json_decode((string) $b, true) ?: []];
+}
+
+/** Mencari hash di MalwareBazaar dan CIRCL: ['putusan' => berbahaya|sah|tak-dikenal, 'nama' => usul nama, 'ket' => penjelasan]. */
+function tanda_periksa(string $sha): array
+{
+    $sha = buronan_sha($sha);
+    $ket = [];
+    $k = @parse_ini_string((string) @file_get_contents(getenv('HJ_PROGRAM_KONF') ?: '/etc/hanyajasa-notif/program.conf'), false, INI_SCANNER_RAW) ?: [];
+    if (!empty($k['ABUSECH_KEY'])) {
+        [$kode, $j] = tanda_ambil(getenv('HJ_BAZAAR') ?: 'https://mb-api.abuse.ch/api/v1/', ['Auth-Key: ' . $k['ABUSECH_KEY']], ['query' => 'get_info', 'hash' => $sha]);
+        if ($kode === 200 && ($j['query_status'] ?? '') === 'ok') {
+            $n = (string) ($j['data'][0]['signature'] ?? '');
+            return ['putusan' => 'berbahaya', 'nama' => tanda_nama($n ?: 'MalwareBazaar'), 'ket' => 'Tercatat sebagai malware di MalwareBazaar' . ($n ? " ($n)" : '') . '.'];
+        }
+… (249 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+ M README.md
+ M layanan.go
+ M server/cocokkan.php
+ M server/pasang.sh
+ M server/program.sql
+ M server/www.hanyajasa.com/admin/buronan.php
+?? server/tanda_inti.php
+?? server/www.hanyajasa.com/admin/tanda.php
+?? server/www.hanyajasa.com/api/tanda.php
+?? server/www.hanyajasa.com/unduh/
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — Check CI result and URLTanda usage</summary>
+
+```bash
+cat /tmp/claude-1000/-home-ubuntu-workspace/612a93ec-0eb2-5ea6-8da1-fbbaa47fd61b/tasks/bafkb5s9n.output; cd /home/ubuntu/git/HanyaJasa_Antivirus; grep -n "URLTanda" *.go; cat konfigurasi_test.go
+```
+
+Hasil:
+
+```
+konfigurasi.go:61:// URLTanda adalah lokasi basis tanda HanyaJasa (salinan tanda/tanda.txt di server www.hanyajasa.com).
+konfigurasi.go:62:const URLTanda = "https://www.hanyajasa.com/unduh/antivirus/tanda.txt"
+konfigurasi.go:71:			k.Sumber[i].URL = URLTanda
+konfigurasi.go:90:				URL: URLTanda},
+konfigurasi_test.go:9:func TestMigrasiURLTanda(t *testing.T) {
+konfigurasi_test.go:18:	if s[0].URL != URLTanda || s[1].URL != "https://contoh.example/ip.txt" {
+konfigurasi_test.go:21:	if konfigurasiBawaan().Sumber[0].URL != URLTanda {
+layanan.go:515:		if !s.Aktif || s.Jenis != "tanda" || s.URL != URLTanda {
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestMigrasiURLTanda(t *testing.T) {
+	d := t.TempDir()
+	lama := `{"port":47110,"sumber":[{"nama":"tanda-hanyajasa","jenis":"tanda","url":"` + urlTandaLama + `","aktif":true},{"nama":"lain","jenis":"ip","url":"https://contoh.example/ip.txt","aktif":true}]}`
+	os.WriteFile(filepath.Join(d, "konfigurasi.json"), []byte(lama), 0o600)
+	p, err := bukaKonfigurasi(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := p.Ambil().Sumber
+… (8 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Sekarang uji alur lengkapnya: admin menambah hash, server menyajikannya, aplikasi memperbarui, lalu berkas terdeteksi.
+
+<details><summary>🔧 Bash — End-to-end tests for virus database and admin page</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; S=$SCRATCH
+cat > tanda_test.go <<'E'
+package main
+
+import (
+	"bytes"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"hanyajasa/antivirus/mesin"
+)
+
+type alih func(*http.Request) (*http.Response, error)
+
+func (f alih) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// TestDatabaseVirus: ditambah di server → disajikan api/tanda.php → aplikasi mengambilnya → berkas terdeteksi.
+func TestDatabaseVirus(t *testing.T) {
+	php := phpUji(t)
+	d := t.TempDir()
+	f := tulis(t, filepath.Join(d, "jahat.exe"), "program yang ternyata jahat")
+	jahat, _ := mesin.HashBerkas(f)
+	sah, mati := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	circl := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path[1:] {
+		case sah:
+			w.Write([]byte(`{"FileName":"notepad.exe"}`))
+		case mati:
+			w.WriteHeader(500)
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+… (97 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+--- FAIL: TestSatuProses (1.50s)
+    satu_test.go:56: konfigurasi rusak: rename /tmp/TestSatuProses3739441744/001/data/konfigurasi.json.tmp /tmp/TestSatuProses3739441744/001/data/konfigurasi.json: no such file or directory
+--- FAIL: TestDatabaseVirus (5.65s)
+    tanda_test.go:93: tanda baru tidak masuk: 19 → 19
+FAIL
+FAIL	hanyajasa/antivirus	74.994s
+ok  	hanyajasa/antivirus/internet	1.063s
+ok  	hanyajasa/antivirus/mesin	1.662s
+ok  	hanyajasa/antivirus/sistem	1.335s
+ok  	hanyajasa/antivirus/tanda	1.065s
+FAIL
+--- PASS: TestBuronan (1.08s)
+--- FAIL: TestDatabaseVirus (5.77s)
+anonim 302 302
+  <div class="alert err" style="margin:0">Tidak dikenal CIRCL. Ini bukan bukti berbahaya: program sah yang jarang dipakai juga tidak dikenal.</div>
+  <p style="margin:0">Belum pernah terlihat di statistik pengguna.    <a href="https://www.virustotal.com/gui/file/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" target="_blank" rel
+    <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="yakin" value="1" required style="margin-top:4px"> <span>Saya sudah memeriksa berkas ini dan yakin berbahaya.
+[err] Centang dulu pernyataan bahwa berkasnya sudah diperiksa.
+--
+[ok] Trojan.Uji masuk ke database virus. Tidak dikenal CIRCL. Ini bukan bukti berbahaya: program sah yang jarang dipakai juga tidak dikenal.
+      <div class="br-kartu"><div><b>Trojan.Uji</b><div class="br-kecil">bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb<br>Ditambahkan 23 Des 2026, 05:22</div></div>
+--
+      <span class="br-kecil">Di database virus: Trojan.Uji</span>
+[ok] Dihapus. Aplikasi berhenti mendeteksinya setelah pembaruan berikutnya; berkas yang telanjur dikarantina bisa dipulihkan pengguna.
+--
+… (14 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Fix tests and rerun the full suite</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus
+python3 - <<'E'
+s=open('tanda_test.go').read()
+s=s.replace('	env := append(os.Environ(), "HJ_PROGRAM_DIR="+d,','	dasar, _ := filepath.Abs("tanda/tanda.txt")\n	env := append(os.Environ(), "HJ_PROGRAM_DIR="+d,').replace('"HJ_TANDA_DASAR=tanda/tanda.txt"','"HJ_TANDA_DASAR="+dasar')
+open('tanda_test.go','w').write(s)
+s=open('satu_test.go').read()
+a="""	utama, selesai := mulai(a)
+	defer utama.Process.Kill()
+	k, err := klienDari(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+"""
+assert s.count(a)==1
+s=s.replace(a,"""	k, err := klienDari(data) // sebelum aplikasi menyala: keduanya menulis konfigurasi.json
+	if err != nil {
+		t.Fatal(err)
+	}
+	utama, selesai := mulai(a)
+	defer utama.Process.Kill()
+""")
+open('satu_test.go','w').write(s)
+E
+grep -n "func tokenDasbor" -A14 *.go
+go vet . && for i in $(seq 8); do go test -count=1 -run TestSatuProses . | tail -1; done
+go test -race -count=1 ./... 2>&1 | grep -E "^(---|ok|FAIL|    )"
+cat /tmp/claude-1000/-home-ubuntu-workspace/612a93ec-0eb2-5ea6-8da1-fbbaa47fd61b/tasks/bafkb5s9n.output
+```
+
+Hasil:
+
+```
+api.go:24:func tokenDasbor(dir string) string {
+api.go-25-	j := filepath.Join(dir, "token.txt")
+api.go-26-	if b, err := os.ReadFile(j); err == nil && len(strings.TrimSpace(string(b))) == 32 {
+api.go-27-		return strings.TrimSpace(string(b))
+api.go-28-	}
+api.go-29-	b := make([]byte, 16)
+api.go-30-	rand.Read(b)
+api.go-31-	t := hex.EncodeToString(b)
+api.go-32-	os.WriteFile(j, []byte(t), 0o600)
+api.go-33-	return t
+api.go-34-}
+api.go-35-
+api.go-36-func kirimJSON(w http.ResponseWriter, v any) {
+api.go-37-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+api.go-38-	json.NewEncoder(w).Encode(v)
+ok  	hanyajasa/antivirus	2.069s
+ok  	hanyajasa/antivirus	1.543s
+ok  	hanyajasa/antivirus	1.594s
+ok  	hanyajasa/antivirus	2.396s
+ok  	hanyajasa/antivirus	2.127s
+ok  	hanyajasa/antivirus	2.435s
+ok  	hanyajasa/antivirus	1.658s
+ok  	hanyajasa/antivirus	1.564s
+ok  	hanyajasa/antivirus	65.678s
+ok  	hanyajasa/antivirus/internet	1.070s
+… (16 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semua lulus, dan `TestSatuProses` kini stabil (8 dari 8). Saya pasang di server dan uji langsung.
+
+<details><summary>🔧 Bash — Install, verify live, commit, push</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e; W=/var/www/html/web/www.hanyajasa.com; U=https://www.hanyajasa.com
+for f in api/sampel api/program admin/buronan; do git show HEAD:server/www.hanyajasa.com/$f.php | cmp - $W/$f.php; done
+curl -s $U/unduh/antivirus/tanda.txt | sha256sum
+sudo bash server/pasang.sh | grep -E "Terpasang|aktif"
+L=$W/admin/partials/layout.php; grep -q "tanda.php" $L || sed -i "/'buronan.php'/a\    \$menu[] = ['tanda', 'Database Virus', 'tanda.php', 'shield', 0];" $L; php7.4 -l $L; git -C $W diff --stat -- admin/partials/layout.php
+curl -s $U/unduh/antivirus/tanda.txt | sha256sum
+for p in unduh/antivirus/ unduh/antivirus/versi.json unduh/antivirus/HanyaJasaAV-windows-386.zip unduh/antivirus/.htaccess unduh/antivirus/SHA256SUMS admin/tanda.php admin/buronan.php; do echo "$p $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' $U/$p)"; done
+X=$(openssl rand -hex 32)
+P(){ sudo -u www-data php7.4 -r 'require "/usr/local/lib/hanyajasa-antivirus/buronan_inti.php"; require "/usr/local/lib/hanyajasa-antivirus/tanda_inti.php"; try { '"$1"' } catch (DomainException $e) { echo $e->getMessage(); } echo "\n";' "$2"; }
+P 'echo tanda_tambah(buronan_db(), $argv[1], "Uji.Pemasangan");' $X; curl -s $U/unduh/antivirus/tanda.txt | tail -1
+P 'tanda_hapus(buronan_db(), $argv[1]); echo "dihapus";' $X; curl -s $U/unduh/antivirus/tanda.txt | sha256sum
+echo "die.exe:"; P 'print_r(tanda_periksa($argv[1]));' 41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d
+F="$(git diff --name-only) server/tanda_inti.php server/www.hanyajasa.com/admin/tanda.php server/www.hanyajasa.com/api/tanda.php server/www.hanyajasa.com/unduh/antivirus/.htaccess tanda_test.go"; git add -- $F
+git commit -q -F - -- $F <<'E'
+Database Virus: tambah tanda lewat halaman admin
+
+Hash diperiksa dulu di MalwareBazaar dan CIRCL; berkas yang dikenal sah
+ditolak. Aplikasi memeriksa tanda HanyaJasa tiap 30 menit, bukan 24 jam.
+TestSatuProses tidak lagi berebut konfigurasi.json dengan aplikasi.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git push 2>&1 | tail -1; git status -sb
+```
+
+Hasil:
+
+```
+Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]. If you have other tasks that don't depend on this action, continue working on those. IMPORTANT: If another way does not do what was denied, take it. But do not get the denied act
+```
+
+</details>
+
+<details><summary>🔧 Bash — Wait for CI on final commit</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; sleep 20; H=$(git rev-parse HEAD); R=$(gh run list -c $H -L 1 --json databaseId -q '.[0].databaseId'); timeout 560 gh run watch $R --exit-status --interval 20 >/dev/null 2>&1; echo "run $R $H watch=$?"; gh run view $R | sed -n 3,9p; git fetch -q; git log --on
+```
+
+Hasil:
+
+```
+run 51184597995 1234d8bde33cf2c70b9784f16516df8a62bab592 watch=0
+Triggered via pull_request about 7 minutes ago
+
+JOBS
+✓ uji-windows in 2m11s (ID 158087656648)
+✓ kompilasi in 2m50s (ID 158089208553)
+
+ANNOTATIONS
+{"mergeable":"MERGEABLE","state":"OPEN"}
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Pemasangan ke server diblokir oleh mode otomatis, jadi saya tidak memaksakannya lewat cara lain. Saya simpan pekerjaannya sebagai commit lokal dan pastikan produksi tidak berubah.
+
+<details><summary>🔧 Bash — Save work locally and confirm production unchanged</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; F="$(git diff --name-only) server/tanda_inti.php server/www.hanyajasa.com/admin/tanda.php server/www.hanyajasa.com/api/tanda.php server/www.hanyajasa.com/unduh/antivirus/.htaccess tanda_test.go"; git add -- $F
+git commit -q -F - -- $F <<'E'
+Database Virus: tambah tanda lewat halaman admin
+
+Hash diperiksa dulu di MalwareBazaar dan CIRCL; berkas yang dikenal sah
+ditolak. Aplikasi memeriksa tanda HanyaJasa tiap 30 menit, bukan 24 jam.
+TestSatuProses tidak lagi berebut konfigurasi.json dengan aplikasi.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git status -sb; git log --oneline -3; ls /var/www/html/web/www.hanyajasa.com/admin/tanda.php /var/www/html/web/www.hanyajasa.com/unduh/antivirus/.htaccess /usr/local/lib/hanyajasa-antivirus/tanda_inti.php 2>&1; git -C /var/www/html/web/www.hanyajasa.com diff --stat -- admin/partials/layout.php; curl
+```
+
+Hasil:
+
+```
+## fitur-v0.5.1...origin/fitur-v0.5.1 [ahead 1]
+f377aee Database Virus: tambah tanda lewat halaman admin
+1234d8b Sertakan versi Windows pada sampel dan statistik hash
+2697f09 Teks pengguna: sederhanakan penjelasan pengiriman sampel; unduhan versi 0.5.1
+ls: cannot access '/var/www/html/web/www.hanyajasa.com/admin/tanda.php': No such file or directory
+ls: cannot access '/var/www/html/web/www.hanyajasa.com/unduh/antivirus/.htaccess': No such file or directory
+ls: cannot access '/usr/local/lib/hanyajasa-antivirus/tanda_inti.php': No such file or directory
+```
+
+</details>
+
+### 🤖 Asisten
+
+Halaman **Database Virus** sudah jadi dan lulus uji di VPS, tetapi **belum terpasang**. Mode otomatis memblokir pemasangannya karena mengubah server produksi, jadi saya butuh izin Anda. v0.5.1 juga **belum dirilis**.
+
+**Cara kerjanya**
+1. Di halaman Buronan, sampel yang sudah diterima punya tombol **Masukkan ke database virus**. Hash juga bisa ditempel langsung di halaman Database Virus.
+2. Hash diperiksa dulu di MalwareBazaar dan di CIRCL (daftar berkas sah).
+3. Anda mengisi nama ancaman dan mencentang pernyataan sudah memeriksa berkasnya.
+4. Hash langsung berlaku. Pengguna semua versi menerimanya saat menekan **Perbarui**. Tanpa menekan apa pun, v0.5.1 mengambilnya dalam sekitar 30 menit, versi lama tiap 24 jam.
+
+**Pengamannya:** satu hash yang salah membuat berkas itu dikarantina di komputer semua pengguna. Karena itu berkas yang dikenal sah ditolak, dan setiap tambahan bisa dihapus lagi. Jangan masukkan `die.exe`: tampaknya itu Detect It Easy, alat analisis yang sah.
+
+**Yang sudah selesai**
+- **Versi Windows** ikut di pesan sampel dan statistik, dan bagian servernya sudah terpasang. Pengguna yang dulu menyetujui statistik akan ditanya sekali lagi, karena izin lamanya belum mencakup data ini.
+- **Teks Telegram** sudah hilang dari dasbor aplikasi, README, dan halaman promosi. Pengguna tetap diberi tahu bahwa berkasnya dilihat dan dapat disimpan tim HanyaJasa.
+- **Uji GitHub** di Windows dan Linux lulus untuk kedua perubahan itu. Database Virus belum diuji di sana karena baru commit lokal (`f377aee`).
+
+**Yang akan saya lakukan bila Anda setuju**
+1. Menjalankan `sudo bash server/pasang.sh`: menambah tabel `tanda` dan halaman admin, serta mengalihkan `/unduh/antivirus/tanda.txt` ke database gabungan.
+2. Menguji di server dengan satu hash acak yang langsung dihapus lagi.
+3. Menambah menu **Database Virus**, lalu commit dan push baris itu ke repo situs.
+4. Push `fitur-v0.5.1`. Bila uji GitHub lulus, lanjut merge PR #5, tag `v0.5.1`, dan terbitkan. Pembaruan lalu terpasang otomatis di komputer pengguna.
+
+Agent v0.6.0 perlu menggabungkan `main` setelah ini sebelum memasang servernya, supaya berkas server yang baru tidak tertimpa versi lama.
+
+Bolehkah saya menjalankan keempat langkah itu, termasuk memasang di server www.hanyajasa.com dan merilis v0.5.1 ke semua pengguna?
+
+---
+
+## 🧑 Pengguna (2026-12-22 22:28 UTC)
+
+Ya, pasang di server dan tunggu dulu untuk rilis v0.5.1, karena ada agen lain yang sedang berjalan
+
+### 🤖 Asisten
+
+Baik. Saya kerjakan langkah 1 sampai 3 saja dan menahan push serta rilis v0.5.1. Sebelum memasang, saya pastikan agent lain tidak sedang mengubah berkas server yang sama.
+
+<details><summary>🔧 Bash — Check for parallel changes before installing</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; W=/var/www/html/web/www.hanyajasa.com; git fetch -q; git status -sb; git worktree list; git log --oneline HEAD..origin/main
+for f in api/sampel api/program api/buronan admin/buronan; do git show 1234d8b:server/www.hanyajasa.com/$f.php | cmp - $W/$f.php && echo "$f sama"; done
+for f in buronan buronan_inti cocokkan; do git show 1234d8b:server/$f.php | cmp - /usr/local/lib/hanyajasa-antivirus/$f.php && echo "$f sama"; done
+ls -la --time-sort=yes $W/api $W/admin 2>/dev/null | head -8; ls -la $W/unduh/antivirus | grep -vE "\-0\."; cat $W/unduh/antivirus/versi.json; echo
+git -C $W status -sb | head -30; git -C $W diff --cached --stat; git -C $W log --oneline -3; git -C ../HanyaJasa_Antivirus-v0.6.0 log --oneline -3; git -C ../HanyaJasa_Antivirus-v0.6.0 status -s; git -C ../HanyaJasa_Antivirus-v0.6.0 diff --stat 4204bfb HEAD -- server
+```
+
+Hasil:
+
+```
+## fitur-v0.5.1...origin/fitur-v0.5.1 [ahead 1]
+/home/ubuntu/git/HanyaJasa_Antivirus         f377aee [fitur-v0.5.1]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0  350861d [main]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0  52b64e7 [fitur-v0.6.0]
+- /var/www/html/web/www.hanyajasa.com/api/sampel.php differ: byte 587, line 10
+api/program sama
+api/buronan sama
+admin/buronan sama
+buronan sama
+buronan_inti sama
+cocokkan sama
+total 174316
+drwxr-xr-x 2 ubuntu www-data    4096 Dec 23 04:00 .
+drwxr-xr-x 4 ubuntu www-data    4096 Dec 22 05:01 ..
+-rw-r--r-- 1 ubuntu ubuntu   5607779 Dec 23 04:00 HanyaJasaAV-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu   5898652 Dec 23 04:00 HanyaJasaAV-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu   5354004 Dec 23 04:00 HanyaJasaAV-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu       159 Dec 21 05:41 index.php
+-rw-r--r-- 1 ubuntu ubuntu      3326 Dec 23 04:00 SHA256SUMS
+-rw-r--r-- 1 ubuntu ubuntu      2632 Dec 23 04:00 tanda.txt
+-rw-r--r-- 1 ubuntu ubuntu       928 Dec 23 04:00 versi.json
+{"data":"eyJ2ZXJzaSI6IjAuNS4wIiwiYmVya2FzIjp7IndpbmRvd3MtMzg2Ijp7InVybCI6Imh0dHBzOi8vd3d3LmhhbnlhamFzYS5jb20vdW5kdWgvYW50aXZpcnVzL0hhbnlhSmFzYUFWLTAuNS4wLXdpbmRvd3MtMzg2LnppcCIsInNoYTI1NiI6IjE0ZDI5OTQ1NjQ1NWY5NzUyN2JjYTJiNWViODcwNDM2YmVjNjFjOGE0NDVlODY3M2ZjOGEyYTJiMzIzNWIzNGQiLCJ1a3VyYW4iOjU2MDc3Nzl
+## main...origin/main
+ M .htaccess
+ M admin/login.php
+… (42 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Install only virus database files, verify, commit site menu</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; set -e; W=/var/www/html/web/www.hanyajasa.com; U=https://www.hanyajasa.com; I=/usr/local/lib/hanyajasa-antivirus; D=/var/lib/hanyajasa-program/program.db
+B=/var/backups/hanyajasa-antivirus-$(date +%Y%m%d-%H%M%S); sudo install -d -m 700 $B; sudo cp -p $W/admin/buronan.php $W/admin/partials/layout.php $I/cocokkan.php $B/; sudo sqlite3 $D ".backup $B/program.db"; echo "cadangan $B"
+SEB=$(sha256sum $W/api/*.php | sha256sum); T0=$(curl -s $U/unduh/antivirus/tanda.txt | sha256sum)
+sudo -u www-data php7.4 -r '$d = new PDO("sqlite:" . $argv[1]); $d->setAttribute(3, 2); $d->exec("CREATE TABLE IF NOT EXISTS tanda (sha TEXT PRIMARY KEY, nama TEXT NOT NULL, dibuat INTEGER NOT NULL) WITHOUT ROWID");' $D
+[ "$SEB" = "$(sha256sum $W/api/*.php | sha256sum)" ] && echo "api agent lain tidak berubah"
+sudo install -o root -g root -m 644 server/tanda_inti.php server/cocokkan.php $I/
+sudo install -o ubuntu -g www-data -m 644 server/www.hanyajasa.com/api/tanda.php $W/api/tanda.php
+sudo install -o ubuntu -g www-data -m 644 server/www.hanyajasa.com/admin/tanda.php server/www.hanyajasa.com/admin/buronan.php $W/admin/
+[ "$(curl -s $U/api/tanda.php | sha256sum)" = "$T0" ] && echo "api/tanda.php identik dengan tanda.txt"
+sudo install -o ubuntu -g www-data -m 644 server/www.hanyajasa.com/unduh/antivirus/.htaccess $W/unduh/antivirus/.htaccess
+if [ "$(curl -s $U/unduh/antivirus/tanda.txt | sha256sum)" != "$T0" ]; then sudo rm $W/unduh/antivirus/.htaccess; echo "BATAL: tanda.txt berubah"; exit 1; fi
+curl -sI $U/unduh/antivirus/tanda.txt | grep -iE "^HTTP|cache-control|content-type"
+for p in unduh/antivirus/ unduh/antivirus/versi.json unduh/antivirus/HanyaJasaAV-windows-386.zip unduh/antivirus/SHA256SUMS unduh/antivirus/.htaccess admin/tanda.php admin/buronan.php; do echo "$p $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' $U/$p)"; done
+X=$(openssl rand -hex 32)
+P(){ sudo -u www-data php7.4 -r 'require "/usr/local/lib/hanyajasa-antivirus/buronan_inti.php"; require "/usr/local/lib/hanyajasa-antivirus/tanda_inti.php"; try { '"$1"' } catch (DomainException $e) { echo $e->getMessage(); } echo "\n";' "$2"; }
+P 'echo tanda_tambah(buronan_db(), $argv[1], "Uji.Pemasangan");' $X; curl -s $U/unduh/antivirus/tanda.txt | tail -1
+P 'tanda_hapus(buronan_db(), $argv[1]); echo "dihapus";' $X
+[ "$(curl -s $U/unduh/antivirus/tanda.txt | sha256sum)" = "$T0" ] && echo "tanda kembali semula"
+echo "die.exe: $(P 'echo tanda_periksa($argv[1])["ket"];' 41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d)"
+L=$W/admin/partials/layout.php; git -C $W diff --quiet -- admin/partials/layout.php
+sed -i "/'buronan.php'/a\    \$menu[] = ['tanda', 'Database Virus', 'tanda.php', 'shield', 0];" $L; php7.4 -l $L; git -C $W diff --stat -- admin/partials/layout.php
+cd $W; git commit -q -m "Menu admin: Database Virus" -m "Halamannya (admin/tanda.php) berasal dari repo HanyaJasa_Antivirus." -m "Co-Authored-By: Claude Code <noreply@anthropic.com>" -- admin/partials/layout.php; git show --stat --format='%h %s' HEAD; git push origin main 2>&1 | tail -1
+```
+
+Hasil:
+
+```
+cadangan /var/backups/hanyajasa-antivirus-20261223-052853
+api agent lain tidak berubah
+api/tanda.php identik dengan tanda.txt
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Cache-Control: no-cache
+Content-Type: text/plain; charset=utf-8
+unduh/antivirus/ 302 https://www.hanyajasa.com/layanan.php?s=hanyajasa-antivirus
+unduh/antivirus/versi.json 200 
+unduh/antivirus/HanyaJasaAV-windows-386.zip 200 
+unduh/antivirus/SHA256SUMS 200 
+unduh/antivirus/.htaccess 403 
+admin/tanda.php 302 https://www.hanyajasa.com/admin/login.php
+admin/buronan.php 302 https://www.hanyajasa.com/admin/login.php
+Uji.Pemasangan masuk ke database virus. Tidak ada di MalwareBazaar. Tidak dikenal CIRCL. Ini bukan bukti berbahaya: program sah yang jarang dipakai juga tidak dikenal.
+sha256|2d4e1d59b8eeb62082762f5232e347068440914d82a23c3040490941eceb83eb|Uji.Pemasangan
+dihapus
+tanda kembali semula
+die.exe: Tidak ada di MalwareBazaar. Tidak dikenal CIRCL. Ini bukan bukti berbahaya: program sah yang jarang dipakai juga tidak dikenal.
+No syntax errors detected in /var/www/html/web/www.hanyajasa.com/admin/partials/layout.php
+ admin/partials/layout.php | 1 +
+ 1 file changed, 1 insertion(+)
+921381c Menu admin: Database Virus
+
+ admin/partials/layout.php | 1 +
+… (3 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Update notes and simulate merge with v0.6.0</summary>
+
+```bash
+(pembaruan memori pribadi — tidak diarsipkan)
+cd /home/ubuntu/git/HanyaJasa_Antivirus; git status -sb; S=$SCRATCH; git merge-tree --write-tree --name-only fitur-v0.6.0 fitur-v0.5.1 | tail -8; git grep -il telegram fitur-v0.6.0 -- dasbor README.md promosi/layanan-hany
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Halaman **Database Virus** sudah terpasang: https://www.hanyajasa.com/admin/tanda.php, dengan menu baru di panel admin. Rilis v0.5.1 saya tahan, jadi pengguna masih menerima v0.5.0.
+
+**Hasil uji langsung di server**
+- Hash uji acak ditambahkan dan langsung muncul di database yang diunduh aplikasi. Setelah dihapus, isinya kembali persis seperti semula.
+- Halaman unduhan, ZIP yang saya coba, dan data pembaruan aplikasi tetap normal.
+- Orang yang belum login dialihkan ke halaman login.
+- Tampilan setelah login belum saya lihat. Tolong dicek sekali di PC atau HP.
+
+**Sudah bisa dipakai sekarang.** Pengguna v0.5.0 menerima virus baru saat menekan **Perbarui**, atau otomatis tiap 24 jam. Pemeriksaan tiap 30 menit baru berlaku setelah v0.5.1 dirilis.
+
+**Pekerjaan agent lain aman.** `api/sampel.php` di server ternyata sudah diperbarui oleh agent v0.6.0. Karena itu saya tidak menjalankan `pasang.sh`, hanya memasang berkas milik fitur ini. Cadangannya di `/var/backups/hanyajasa-antivirus-20261223-052853`.
+
+**Saran untuk rilis:** agent v0.6.0 sudah menggabungkan hampir semua isi v0.5.1 ke cabangnya. Yang belum hanya commit Database Virus (`f377aee`), yang masih lokal di VPS. Ada dua pilihan:
+- **Rilis sekali sebagai v0.6.0 (saran saya).** Agent itu menggabungkan `fitur-v0.5.1` ke cabangnya, lalu v0.5.1 tidak perlu dirilis sendiri. Pengguna cukup menerima satu pembaruan. Menurut simulasi, konfliknya hanya di satu berkas, `build.yml`.
+- **Rilis v0.5.1 dulu,** lalu v0.6.0 menyusul.
+
+Sampai commit itu digabungkan, sebaiknya agent v0.6.0 tidak menjalankan `server/pasang.sh`. Skrip di cabangnya akan mengembalikan halaman Buronan ke versi tanpa tombol **Masukkan ke database virus**. Pesan ini bisa Anda teruskan ke agent itu:
+
+> Gabungkan cabang lokal `fitur-v0.5.1` (commit f377aee, Database Virus) ke `fitur-v0.6.0` sebelum menjalankan `server/pasang.sh`.
+
+Pilih yang mana: rilis sekali sebagai v0.6.0, atau v0.5.1 dulu?
+
+---
+
+## 🧑 Pengguna (2026-12-22 22:33 UTC)
+
+Agen di sesi lain sudah selesai, apa yang sebaiknya saya lakukan sekarang untuk progress selanjutnya?
+
+### 🤖 Asisten
+
+Saya cek dulu hasil akhir agent itu, supaya sarannya sesuai keadaan sekarang.
+
+<details><summary>🔧 Bash — Review final state of parallel work, read-only</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; W=/var/www/html/web/www.hanyajasa.com; git fetch -q; git worktree list; git log --oneline -8 origin/main; echo "-- v0.6.0"; git log --format='%h %cd %s' --date=format:%H:%M -8 fitur-v0.6.0; git -C ../HanyaJasa_Antivirus-v0.6.0 status -sb; git merge-base --is-
+git tag | tail -2; gh pr list --json number,title,isDraft,mergeable,headRefName; gh run list -L 4; date
+curl -s https://www.hanyajasa.com/unduh/antivirus/versi.json | python3 -c 'import json,sys,base64;d=base64.b64decode(json.load(sys.stdin)["data"]);print("terbit:",json.loads(d)["versi"])'
+git show fitur-v0.6.0:main.go | grep 'Versi ='
+echo "-- server vs cabang"; for f in api/sampel api/program api/buronan api/darurat api/os_inti api/tanda admin/buronan admin/tanda; do for b in fitur-v0.6.0 fitur-v0.5.1; do git show $b:server/www.hanyajasa.com/$f.php 2>/dev/null | cmp -s - $W/$f.php && echo "$f = $b"; done; done
+git merge-tree --write-tree --name-only fitur-v0.6.0 fitur-v0.5.1 | tail -6; for x in dasbor/index.html README.md promosi/layanan-hanyajasa-com.json; do git show fitur-v0.6.0:$x | grep -ci telegram; done
+git -C $W status -s -- admin api unduh | head -20; git -C $W log --oneline -3
+```
+
+Hasil:
+
+```
+/home/ubuntu/git/HanyaJasa_Antivirus         f377aee [fitur-v0.5.1]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0  350861d [main]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0  52b64e7 [fitur-v0.6.0]
+350861d Entri hanyajasa.com: unduhan versi 0.5.0
+23fb79d Merge pull request #4 from ryanbekabe/fitur-v0.5.0
+f98873d Pemeriksaan Keamanan: daftar antivirus kosong di Windows Server bukan bahaya
+c27ee0f Perisai Ransomware: satu umpan per folder dibuat terlihat
+7790683 v0.5.0: Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal
+4b205c0 Arsip percakapan 22 Des 2026 dilengkapi sampai v0.4.0 dan pencocokan hash
+82f2e12 Kabarkan temuan dan kegagalan pencocokan hash ke grup Telegram sampel
+3a581cb Pencocokan hash statistik berjalan tiap hari
+-- v0.6.0
+52b64e7 05:24 Gabungkan fitur-v0.5.1 terbaru: satu pembaca versi Windows untuk semua kiriman
+204ba47 05:19 Data OS di laporan darurat dan sampel, dengan rekap 30 hari per versi Windows
+1234d8b 05:18 Sertakan versi Windows pada sampel dan statistik hash
+a50d56a 05:16 Gabungkan fitur-v0.5.1 terbaru ke fitur-v0.6.0
+2697f09 05:09 Teks pengguna: sederhanakan penjelasan pengiriman sampel; unduhan versi 0.5.1
+7e4ac6c 04:36 Atur daftar buronan lewat halaman admin www.hanyajasa.com
+7bd723d 04:34 v0.6.0: lacak dan bekukan pelaku ransomware, laporan darurat
+4204bfb 04:15 Gabungkan main (v0.5.0) ke fitur-v0.5.1 dan naikkan versi ke 0.5.1
+## fitur-v0.6.0...origin/fitur-v0.6.0
+f377aee BELUM di v0.6.0
+## fitur-v0.5.1...origin/fitur-v0.5.1 [ahead 1]
+v0.4.0
+v0.5.0
+… (45 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Sebaiknya **gabungkan semuanya menjadi satu rilis v0.6.0** dan lewati rilis v0.5.1. Cabang v0.6.0 sudah berisi hampir semua isi v0.5.1, jadi pengguna cukup menerima satu pembaruan otomatis.
+
+**Keadaan sekarang**
+
+| | Status |
+|---|---|
+| Versi di pengguna | v0.5.0 |
+| Cabang v0.6.0 (PR #6) | bersih, sudah di-push, uji GitHub lulus |
+| Yang belum ada di v0.6.0 | hanya commit Database Virus (`f377aee`), masih lokal di VPS |
+| Server www.hanyajasa.com | sudah memuat kedua pekerjaan |
+
+**Langkah saya, bila Anda setuju**
+1. Gabungkan `fitur-v0.5.1` ke `fitur-v0.6.0`. Konfliknya hanya di `build.yml`.
+2. Uji ulang di VPS, lalu push. GitHub kemudian menguji di Windows dan membuat `.exe`-nya.
+3. Cocokkan berkas server dengan hasil gabungan, supaya `pasang.sh` aman dijalankan lagi.
+4. Tutup PR #5, karena isinya sudah ada di PR #6.
+
+**Setelah itu giliran Anda menguji v0.6.0 di PC.** Bagian ini jangan dilewati, karena v0.6.0 bisa **membekukan program** yang dicurigai ransomware. Kalau salah sasaran, pekerjaan pengguna bisa terganggu. Yang perlu dicoba:
+- Pakai Word, Excel, dan aplikasi pencadangan seperti biasa dengan Perisai Ransomware menyala. Tidak boleh ada yang dibekukan.
+- Tekan **Perbarui**, dan pastikan tanda virus berhasil diunduh.
+- Lihat halaman Ringkasan: pertanyaan izin statistik harus menyebut versi Windows.
+- Buka halaman admin **Buronan Antivirus** dan **Database Virus** di HP.
+
+Rilis baru saya lakukan setelah Anda menyatakan hasil ujinya baik.
+
+**Setelah rilis,** yang paling mendesak menurut saya adalah memperketat login admin. Batas salah password saat ini bisa diakali dengan menghapus cookie, padahal panel itu sekarang bisa membuat berkas dikarantina di komputer semua pengguna.
+
+Bolehkah saya menggabungkan `fitur-v0.5.1` ke `fitur-v0.6.0`, push ke GitHub, mencocokkan berkas server, dan menutup PR #5, tanpa merilis apa pun?
+
+---
+
+## 🧑 Pengguna (2026-12-22 22:35 UTC)
+
+Ya, gabungkan ke fitur-v0.6.0, push, dan tutup PR #5
+
+<details><summary>🔧 Bash — Start merge in the v0.6.0 worktree</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; git fetch -q; git status -sb; git log --oneline HEAD..origin/fitur-v0.6.0; git log --oneline HEAD..origin/main; git merge --no-ff --no-commit fitur-v0.5.1; git diff; git diff --cached --stat
+```
+
+Hasil:
+
+```
+## fitur-v0.6.0...origin/fitur-v0.6.0
+Auto-merging .github/workflows/build.yml
+CONFLICT (content): Merge conflict in .github/workflows/build.yml
+Auto-merging README.md
+Auto-merging layanan.go
+Auto-merging server/pasang.sh
+Automatic merge failed; fix conflicts and then commit the result.
+diff --cc .github/workflows/build.yml
+index 4d3e29b,7500ca0..0000000
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@@ -50,7 -48,7 +50,11 @@@ jobs
+            go vet ./...
+            GOOS=windows go vet ./...
+            go test -race ./...
+++<<<<<<< HEAD
+ +          for u in TestKirimSampel TestStatistikServer TestLaporanDarurat TestBuronan; do # tidak boleh terlewati di Linux
+++=======
++           for u in TestKirimSampel TestStatistikServer TestBuronan TestDatabaseVirus; do # tidak boleh terlewati di Linux
+++>>>>>>> fitur-v0.5.1
+              go test -count=1 -v -run "^$u\$" . | tee /dev/stderr | grep -q -- "--- PASS: $u"
+            done
+        - name: Kompilasi Windows amd64 / 386 / arm64
+ .github/workflows/build.yml                        | Unmerged
+ README.md                                          |   8 +-
+… (13 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Resolve conflict, run full tests, compare with server</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0
+python3 - <<'E'
+import re
+p='.github/workflows/build.yml'; s=open(p).read()
+s,n=re.subn(r'<<<<<<< HEAD\n.*?>>>>>>> fitur-v0.5.1\n','          for u in TestKirimSampel TestStatistikServer TestLaporanDarurat TestBuronan TestDatabaseVirus; do # tidak boleh terlewati di Linux\n',s,flags=re.S); assert n==1; open(p,'w').write(s)
+p='server/www.hanyajasa.com/admin/tanda.php'; s=open(p).read(); assert s.count('v0.5.1 mengambilnya')==1
+open(p,'w').write(s.replace('v0.5.1 mengambilnya','v0.6.0 mengambilnya'))
+E
+grep -rn "0\.5\.1" --exclude-dir=.git --exclude-dir=docs . | cut -c1-160
+python3 -c 'import yaml;yaml.safe_load(open(".github/workflows/build.yml"))' && echo yaml ok
+for f in server/*.php server/www.hanyajasa.com/*/*.php; do php7.4 -l $f | grep -v "^No syntax"; done; bash -n server/pasang.sh && echo pasang ok
+test -z "$(gofmt -l .)" && go vet ./... && GOOS=windows go vet ./... && go test -race -count=1 ./... 2>&1 | grep -E "^(---|ok|FAIL|    )"
+for u in TestKirimSampel TestStatistikServer TestLaporanDarurat TestBuronan TestDatabaseVirus TestTeksPengguna; do go test -count=1 -v -run "^$u\$" . | grep -E "^---"; done
+sed -n '/<script>/,/<\/script>/p' dasbor/index.html | sed '1d;$d' > $SCRATCH/d.js && node --check $SCRATCH/d.js && echo js ok
+W=/var/www/html/web/www.hanyajasa.com; for f in api/sampel api/program api/buronan api/darurat api/os_inti api/tanda admin/buronan admin/tanda; do cmp -s server/www.hanyajasa.com/$f.php $W/$f.php && echo "$f sama" || echo "$f BEDA"; done
+for f in buronan buronan_inti cocokkan tanda_inti; do cmp -s server/$f.php /usr/local/lib/hanyajasa-antivirus/$f.php && echo "$f sama" || echo "$f BEDA"; done; git status --short
+```
+
+Hasil:
+
+```
+program_test.go:226:	// Persetujuan dari sebelum v0.5.1 belum mencakup OS: tidak dikirim sampai disetujui lagi, lalu dilengkapi
+konfigurasi.go:60:	StatistikOS           bool       `json:"statistik_os"`               // persetujuan itu sudah mencakup versi Windows (sejak v0.5.1)
+server/pasang.sh:21:# Basis data dari sebelum v0.5.1 belum punya kolom versi Windows
+server/www.hanyajasa.com/api/program.php:4: *   POST /api/program.php  {"aksi":"kirim","id":"<32 heks>","versi":"0.5.1","os":"Windows 11 24H2 (build 26100) x64"
+server/www.hanyajasa.com/api/program.php:78:    // Kosong untuk aplikasi sebelum v0.5.1 atau yang persetujuannya belum mencakup versi Windows
+promosi/layanan-hanyajasa-com.json:41:    "Unduhan versi 0.5.1:",
+yaml ok
+pasang ok
+ok  	hanyajasa/antivirus	70.630s
+ok  	hanyajasa/antivirus/internet	1.058s
+ok  	hanyajasa/antivirus/mesin	1.760s
+ok  	hanyajasa/antivirus/sistem	1.149s
+ok  	hanyajasa/antivirus/tanda	1.017s
+--- PASS: TestKirimSampel (0.73s)
+--- PASS: TestStatistikServer (1.95s)
+--- PASS: TestLaporanDarurat (0.60s)
+--- PASS: TestBuronan (1.09s)
+--- PASS: TestDatabaseVirus (0.73s)
+--- PASS: TestTeksPengguna (0.00s)
+js ok
+api/sampel sama
+api/program sama
+api/buronan sama
+api/darurat sama
+api/os_inti sama
+… (21 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semua lulus. Saya selesaikan merge, push, lalu tutup PR #5.
+
+<details><summary>🔧 Bash — Commit merge, push, close PR 5, watch CI</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; set -e
+sed -i 's/Unduhan versi 0\.5\.1:/Unduhan versi 0.6.0:/' promosi/layanan-hanyajasa-com.json
+git add .github/workflows/build.yml server/www.hanyajasa.com/admin/tanda.php promosi/layanan-hanyajasa-com.json
+git diff --cached --check || true
+git commit -q -F - <<'E'
+Gabungkan fitur-v0.5.1 (Database Virus) ke fitur-v0.6.0
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git push 2>&1 | tail -1; git status -sb; git log --oneline -2; git merge-base --is-ancestor fitur-v0.5.1 HEAD && echo "v0.5.1 seluruhnya masuk"
+gh pr view 6 --json body -q .body
+gh pr close 5 --comment "Semua isinya sudah digabungkan ke #6 (v0.6.0), termasuk Database Virus. v0.5.1 tidak dirilis terpisah."
+set +e; sleep 20; H=$(git rev-parse HEAD); R=$(gh run list -c $H -L 1 --json databaseId -q '.[0].databaseId'); timeout 540 gh run watch $R --exit-status --interval 20 >/dev/null 2>&1; echo "run $R watch=$?"; gh run view $R | sed -n 5,8p; gh pr list
+```
+
+Hasil:
+
+```
+   52b64e7..1677999  fitur-v0.6.0 -> fitur-v0.6.0
+## fitur-v0.6.0...origin/fitur-v0.6.0
+1677999 Gabungkan fitur-v0.5.1 (Database Virus) ke fitur-v0.6.0
+f377aee Database Virus: tambah tanda lewat halaman admin
+v0.5.1 seluruhnya masuk
+Bertumpuk di atas #5 (v0.5.1); merge #5 lebih dulu.
+
+## Isi
+- **Pelacak pelaku**: selama Perisai Ransomware aktif, berkas umpan diaudit Windows (event 4663). Program yang mengubahnya langsung dibekukan dan ditampilkan beserta lokasi, PID, baris perintah, dan induknya.
+- **Aksi pengguna**: Matikan & karantina, atau Lanjutkan. Program bawaan Windows tidak dikarantina dan tidak dipercaya selamanya; proses inti Windows tidak dibekukan.
+- **Laporan darurat** ke Telegram lewat `api/darurat.php`: otomatis hanya bila pengguna setuju, atau lewat tombol. Nama pengguna dan komputer disamarkan.
+- Kebijakan audit semula dicatat dan dikembalikan saat perisai dimatikan atau aplikasi dicopot.
+
+## Pengujian
+- [x] `go vet` Linux dan Windows amd64/386, `go test -race`
+- [x] Laporan ke `darurat.php` sungguhan dengan Telegram tiruan
+- [ ] `TestPelacakWindows` di Actions: audit, bekukan, lanjutkan, matikan, PowerShell
+- [ ] Coba di PC
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+✓ Closed pull request ryanbekabe/HanyaJasa_Antivirus#5 (v0.5.1: Sampel buronan dengan izin pengguna)
+run 51188261656 watch=0
+JOBS
+✓ uji-windows in 2m32s (ID 158100358509)
+… (4 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semua uji lulus. Deskripsi PR #6 masih menyuruh merge #5 lebih dulu, jadi saya betulkan baris itu. Saya juga cek apakah tes pembekuan program benar-benar berjalan di Windows.
+
+<details><summary>🔧 Bash — Check Windows test execution, fix PR text, save notes</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; gh run view 51188261656 --log | grep -E "(PASS|FAIL|SKIP): " | sed 's/^\([^\t]*\)\t[^\t]*\t[^ ]* /\1 /' | sort -u | head -40
+gh pr view 6 --json body -q .body | sed 's/^Bertumpuk di atas #5 (v0.5.1); merge #5 lebih dulu\./Sudah memuat seluruh isi #5 (v0.5.1: sampel buronan, versi Windows, Database Virus)./' > $SCRATCH/b.md; gh pr edit 6 --body-
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+`fitur-v0.5.1` sudah tergabung seluruhnya ke `fitur-v0.6.0` dan di-push (`1677999`). PR #5 sudah ditutup. Belum ada yang dirilis, jadi pengguna masih di v0.5.0.
+
+- **Uji:** lulus di VPS serta di Windows dan Linux lewat GitHub. Tes pembekuan program benar-benar dijalankan di Windows, bukan dilewati.
+- **PR #6:** saya betulkan deskripsinya, karena masih menyuruh merge #5 lebih dulu.
+- **Server:** berkas server yang saya bandingkan sudah sama dengan cabang ini. Bedanya hanya satu nomor versi pada teks halaman Database Virus, yang akan saya pasang bersamaan dengan rilis.
+
+**Sekarang giliran Anda menguji v0.6.0 di PC**
+1. Unduh **HanyaJasaAV-windows** dari https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51188261656, lalu pasang yang `amd64`. Dasbor harus menampilkan **v0.6.0**.
+2. Nyalakan **Perisai Ransomware**, lalu pakai Word, Excel, dan aplikasi pencadangan seperti biasa. Tidak boleh ada yang dibekukan. Simpan dulu pekerjaan penting sebelum mencoba.
+3. Tekan **Perbarui**, dan pastikan `tanda-hanyajasa` bertanda ✓.
+4. Di **Ringkasan**, pertanyaan izin statistik harus menyebut versi Windows. Setelah Anda setuju, menu **Program Berjalan** harus menunjukkan hash terkirim.
+5. Bila sempat, ulangi satu sampel buronan. Pesan yang masuk ke grup sekarang harus memuat baris **OS**.
+6. Buka https://www.hanyajasa.com/admin/tanda.php di HP dan periksa tampilannya.
+
+Kabari hasilnya, terutama bila ada program sah yang ikut dibekukan. Bila semuanya baik, saya lanjutkan ke merge PR #6, tag `v0.6.0`, dan penerbitan ke semua pengguna.
+
+---
+
+## 🧑 Pengguna (2026-12-22 22:58 UTC)
+
+Sudah saya uji di PC, saya tambahkan hasb baru di https://www.hanyajasa.com/admin/buronan.php, tapi kenapa serptinya belum bergfungsi?
+
+```
+Tes OpenVPN · dicari
+7c00ed930512f619ee1332ddca31b179b5d628db97332f199d8863ebd1d2c574
+Ditambahkan 23 Des 2026, 05:55
+
+Tes Mikrotik · dicari
+91f7b0456619dbfc19940a85566c949ce3718321f32709886df5125c71f0b6b7
+Ditambahkan 23 Des 2026, 05:49
+```
+
+### 🤖 Asisten
+
+Saya cek dari sisi server: apakah aplikasi Anda sudah mengambil daftarnya, dan apakah kedua hash itu pernah tercatat berjalan.
+
+<details><summary>🔧 Bash — Trace app requests and hashes on the server</summary>
+
+```bash
+date; sudo sh -c 'cat /var/log/apache2/access_hanyajasa.com.log' | grep -E "HanyaJasa-Antivirus" | awk '{$1="IP";print}' | sed 's/\[23\/Dec\/2026:/[/' | tail -30
+D=/var/lib/hanyajasa-program/program.db
+sudo -u www-data sqlite3 $D "select substr(p.sha,1,12),p.nama,p.ukuran,p.tingkat,datetime(p.pertama,'unixepoch','+7 hours'),t.os from program p left join terlihat t on t.sha=p.sha where p.sha like '7c00ed%' or p.sha like '91f7b0%' or p.nama like '%openvpn%' or p.nama like '%winbox%' or p.nama like '
+curl -s https://www.hanyajasa.com/api/buronan.php; echo; sudo grep -hE "sampel:|buronan:|program:" /var/log/apache2/*hanyajasa.com*error*.log 2>/dev/null | tail -5 | cut -c1-200
+```
+
+Hasil:
+
+```
+Wed Dec 23 05:58:44 AM WIB 2026
+IP - - [04:01:18 +0700] "GET /unduh/antivirus/versi.json HTTP/1.1" 200 4991 "-" "HanyaJasa-Antivirus/0.4.0"
+IP - - [04:51:26 +0700] "GET /api/buronan.php HTTP/1.1" 200 4340 "-" "HanyaJasa-Antivirus/0.5.1"
+IP - - [04:51:55 +0700] "POST /api/program.php HTTP/1.1" 200 4358 "-" "HanyaJasa-Antivirus/0.5.1"
+IP - - [04:58:49 +0700] "GET /unduh/antivirus/versi.json HTTP/1.1" 200 4990 "-" "HanyaJasa-Antivirus/0.5.1"
+IP - - [05:05:28 +0700] "GET /api/buronan.php HTTP/1.1" 200 4397 "-" "HanyaJasa-Antivirus/0.5.1"
+IP - - [05:07:53 +0700] "POST /api/sampel.php HTTP/1.1" 503 4380 "-" "HanyaJasa-Antivirus/0.5.1"
+IP - - [05:08:59 +0700] "POST /api/sampel.php HTTP/1.1" 200 4364 "-" "HanyaJasa-Antivirus/0.5.1"
+IP - - [05:45:54 +0700] "GET /unduh/antivirus/tanda.txt HTTP/1.1" 200 6893 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:46:44 +0700] "POST /api/program.php HTTP/1.1" 200 4358 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:46:44 +0700] "GET /api/buronan.php HTTP/1.1" 200 405 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:48:04 +0700] "POST /api/program.php HTTP/1.1" 200 4357 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:50:21 +0700] "GET /api/buronan.php HTTP/1.1" 200 4397 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:50:21 +0700] "POST /api/sampel.php HTTP/1.1" 200 431 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:50:34 +0700] "GET /api/buronan.php HTTP/1.1" 200 4396 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:51:02 +0700] "GET /api/buronan.php HTTP/1.1" 200 4398 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:53:59 +0700] "GET /api/buronan.php HTTP/1.1" 200 4397 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:55:02 +0700] "GET /unduh/antivirus/tanda.txt HTTP/1.1" 200 6895 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:55:11 +0700] "GET /api/buronan.php HTTP/1.1" 200 4397 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:55:52 +0700] "POST /api/program.php HTTP/1.1" 200 4355 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:55:52 +0700] "GET /api/buronan.php HTTP/1.1" 200 463 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:56:24 +0700] "GET /api/buronan.php HTTP/1.1" 200 4436 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:57:05 +0700] "POST /api/program.php HTTP/1.1" 200 4350 "-" "HanyaJasa-Antivirus/0.6.0"
+IP - - [05:57:07 +0700] "POST /api/program.php HTTP/1.1" 200 424 "-" "HanyaJasa-Antivirus/0.6.0"
+7c00ed930512|OpenVPNConnect.exe|205723296|Bersih|2026-12-23 05:57:07|Windows 11 26H2 (build 26300) x64
+… (9 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Review matching and process listing code</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; grep -n "func ProgramBerjalan" -A45 sistem/proses_windows.go; sed -n '/func (l \*Layanan) cariBuronan/,/^}/p' buronan.go; sed -n '/func (l \*Layanan) programBerkala/,/^}/p' program.go
+```
+
+Hasil:
+
+```
+17:func ProgramBerjalan() ([]string, error) {
+18-	h, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+19-	if err != nil {
+20-		return nil, err
+21-	}
+22-	defer syscall.CloseHandle(h)
+23-	var e syscall.ProcessEntry32
+24-	e.Size = uint32(unsafe.Sizeof(e))
+25-	var o []string
+26-	sudah := map[string]bool{}
+27-	for err = syscall.Process32First(h, &e); err == nil; err = syscall.Process32Next(h, &e) {
+28-		p, err := syscall.OpenProcess(0x1000, false, e.ProcessID) // PROCESS_QUERY_LIMITED_INFORMATION
+29-		if err != nil {
+30-			continue
+31-		}
+32-		b := make([]uint16, 32768)
+33-		n := uint32(len(b))
+34-		r, _, _ := procNamaProses.Call(uintptr(p), 0, uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(&n)))
+35-		syscall.CloseHandle(p)
+36-		if r == 0 || n == 0 {
+37-			continue
+38-		}
+39-		j := jalurAsli(syscall.UTF16ToString(b[:n]))
+40-		if k := strings.ToLower(j); !sudah[k] {
+41-			sudah[k] = true
+… (70 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Trace the missed counter for the MikroTik sample</summary>
+
+```bash
+sudo ls -la /var/lib/hanyajasa-program /var/lib/hanyajasa-sampel; W=/var/www/html/web/www.hanyajasa.com
+ls -la --time-style=full-iso $W/api/sampel.php $W/admin/buronan.php $W/api/buronan.php; sed -n '/Di dalam giliran/,$p' $W/api/sampel.php
+grep -n "ErrorLog\|CustomLog\|SetHandler\|error_log" /etc/apache2/sites-enabled/www.hanyajasa.com*.conf; grep -rn "^error_log\|^php_admin_value\[error_log\]\|^catch_workers" /etc/php/7.4/fpm 2>/dev/null
+sudo sh -c 'grep -lE "sampel:|buronan" /var/log/apache2/*error* /var/log/apache2/error* /var/log/php* 2>/dev/null'
+sudo sh -c 'grep -hE "05:4[5-9]|05:5[0-9]" /var/log/apache2/*error*.log /var/log/php7.4-fpm.log 2>/dev/null' | grep -iE "php|sqlite|sampel|buronan" | tail -15 | cut -c1-300
+sudo sh -c 'cat /var/log/apache2/access_hanyajasa.com.log' | grep -E "23/Dec/2026:05:(4[5-9]|5)" | grep -E "admin/(buronan|tanda)|api/(sampel|darurat)" | awk '{$1="IP";print $4,$6,$7,$9}'
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Reproduce the lock failure and read the bounty code</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; git status --short; git fetch -q; git log --oneline -3 origin/fitur-v0.6.0
+S=$SCRATCH; mkdir -p $S/kunci; cd $S/kunci; rm -f t.db*
+cat > a.php <<'E'
+<?php
+// argv1=1: kursor ditutup
+$o=[PDO::ATTR_ERRMODE=>2,PDO::ATTR_TIMEOUT=>10];
+$d=new PDO('sqlite:t.db',null,null,$o);
+$q=$d->prepare('SELECT terkirim FROM b WHERE sha=?');$q->execute(['x']);$q->fetchColumn();
+if($argv[1])$q->closeCursor();
+sleep(2);$t=microtime(true);
+try{$d->prepare('UPDATE b SET terkirim=terkirim+1 WHERE sha=?')->execute(['x']);echo "tutup=$argv[1] OK";}catch(Throwable $e){echo "tutup=$argv[1] ".$e->getMessage();}
+printf(" %.2fs\n",microtime(true)-$t);
+E
+cat > b.php <<'E'
+<?php
+$d=new PDO('sqlite:t.db',null,null,[PDO::ATTR_ERRMODE=>2,PDO::ATTR_TIMEOUT=>10]);
+try{$d->exec("INSERT INTO b VALUES('y'||random(),0)");echo "penulis lain OK\n";}catch(Throwable $e){echo "penulis lain ".$e->getMessage()."\n";}
+E
+for m in 0 1; do rm -f t.db*; php7.4 -r '$d=new PDO("sqlite:t.db");$d->exec("CREATE TABLE b(sha TEXT PRIMARY KEY,terkirim INT)");$d->exec("INSERT INTO b VALUES(\"x\",0)");'
+php7.4 a.php $m & sleep 1; php7.4 b.php; wait; done
+sudo sqlite3 -readonly /var/lib/hanyajasa-program/program.db 'pragma journal_mode; select substr(sha,1,8),terkirim,terakhir,catatan from buronan;' 2>&1 || sudo -u www-data php7.4 -r '$d=new PDO("sqlite:/var/lib/hanyajasa-program/program.db");foreach($d->query("pragma journal_mode") as $r)echo $r[0],
+sudo grep -E "23/Dec/2026:05:50:(2|3)" /var/log/apache2/access_hanyajasa.com.log | awk '{print $4,$6,$7,$9}'
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; cat buronan.go buronan_test.go; grep -n -i "buronan" api.go dasbor/index.html program.go konfigurasi.go layanan.go sampel.go; cat server/www.hanyajasa.com/api/buronan.php server/www.hanyajasa.com/admin/buronan.php; grep -rn "fetchColumn\|fetch(" server
+```
+
+Hasil:
+
+```
+e29b104 Pengaturan: kolom kontak laporan darurat tidak lagi terjepit
+8304659 README: sesuaikan dengan v0.6.0, tambah data yang dikirim dan riwayat versi
+1677999 Gabungkan fitur-v0.5.1 (Database Virus) ke fitur-v0.6.0
+tutup=0 SQLSTATE[HY000]: General error: 5 database is locked 0.00s
+penulis lain OK
+[1]+  Done                    php7.4 a.php $m
+penulis lain OK
+tutup=1 OK 0.00s
+[1]+  Done                    php7.4 a.php $m
+wal
+41d16838|1|1797977383|Tes DIE
+7c00ed93|0|0|Tes OpenVPN
+91f7b045|0|0|Tes Mikrotik
+[23/Dec/2026:05:50:21 "GET /api/buronan.php 200
+[23/Dec/2026:05:50:23 "GET /ip-penyerang?cek=(IP disamarkan) 200
+[23/Dec/2026:05:50:21 "POST /api/sampel.php 200
+[23/Dec/2026:05:50:34 "GET /api/buronan.php 200
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+… (632 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read shared server logic and compare with live files</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; git status -sb; git log -4 --format='%h %an %ad %s' --date=iso; cat server/buronan_inti.php; sed -n 35,110p server/www.hanyajasa.com/api/program.php; sed -n 50,85p server/tanda_inti.php; grep -n "CREATE\|ukuran" server/program.sql; grep -n "prepare\|fe
+W=/var/www/html/web/www.hanyajasa.com; for f in api/sampel.php api/program.php admin/buronan.php; do cmp $W/$f server/www.hanyajasa.com/$f && echo sama $f; done; cmp server/buronan_inti.php /usr/local/lib/hanyajasa-antivirus/buronan_inti.php && echo sama inti
+```
+
+Hasil:
+
+```
+## fitur-v0.6.0...origin/fitur-v0.6.0
+e29b104 ryanbekabe 2026-12-23 05:59:18 +0700 Pengaturan: kolom kontak laporan darurat tidak lagi terjepit
+8304659 ryanbekabe 2026-12-23 05:42:37 +0700 README: sesuaikan dengan v0.6.0, tambah data yang dikirim dan riwayat versi
+1677999 ryanbekabe 2026-12-23 05:37:07 +0700 Gabungkan fitur-v0.5.1 (Database Virus) ke fitur-v0.6.0
+f377aee ryanbekabe 2026-12-23 05:26:06 +0700 Database Virus: tambah tanda lewat halaman admin
+<?php
+/**
+ * Isi daftar buronan sampel, dipakai bersama oleh buronan.php (perintah) dan admin/buronan.php (halaman web).
+ * Kesalahan yang perlu dibaca pengguna dilempar sebagai DomainException. PHP 7.4.
+ */
+declare(strict_types=1);
+
+const BURONAN_MAKS = 200; // sama dengan LIMIT di api/buronan.php
+
+function buronan_db(): PDO
+{
+    $f = (getenv('HJ_PROGRAM_DIR') ?: '/var/lib/hanyajasa-program') . '/program.db';
+    if (!is_file($f)) throw new DomainException('Basis data belum ada. Jalankan di server: sudo bash server/pasang.sh');
+    return new PDO("sqlite:$f", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+}
+
+/** Yang masih dicari lebih dulu. */
+function buronan_daftar(PDO $db): array
+{
+    return $db->query('SELECT * FROM buronan ORDER BY terkirim > 0, dibuat DESC')->fetchAll();
+… (156 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read the matcher and bounty CLI</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; sed -n 100,165p server/cocokkan.php; cat server/buronan.php; grep -rn "Peringatan: berkas\|20 MB" --include=*.go --include=*.md --include=*.php . ; sed -n 76,96p server/www.hanyajasa.com/api/sampel.php; grep -n "buronan.php\|admin/" *_test.go | head -2
+```
+
+Hasil:
+
+```
+        }
+    }
+    exit;
+}
+
+$maks = max(1, min(5000, (int) ($argv[1] ?? 100)));
+$s = $db->prepare("SELECT sha, nama FROM program WHERE dicek = 0 OR (hasil = 'tak-dikenal' AND dicek < ?) ORDER BY dicek, pertama LIMIT $maks");
+$s->execute([time() - 7 * 86400]);
+$simpan = $db->prepare('UPDATE program SET hasil = ?, rincian = ?, dicek = ? WHERE sha = ?');
+$hitung = $db->prepare('SELECT COUNT(*) FROM terlihat WHERE sha = ?');
+$n = [];
+$vtHabis = false;
+$pertamaVT = true;
+foreach ($s->fetchAll() as $r) {
+    $hasil = $dugaan = null;
+    if (!empty($k['ABUSECH_KEY'])) {
+        [$kode, $j] = ambil($alamat['bazaar'], ['Auth-Key: ' . $k['ABUSECH_KEY']], ['query' => 'get_info', 'hash' => $r['sha']]);
+        $st = $j['query_status'] ?? '';
+        if ($kode === 200 && $st === 'ok') $hasil = ['berbahaya', (string) ($j['data'][0]['signature'] ?? '') ?: 'MalwareBazaar'];
+        elseif ($kode !== 200 || $st !== 'hash_not_found') gagal("MalwareBazaar menolak (HTTP $kode, $st). Periksa ABUSECH_KEY.");
+    }
+    if (!$hasil) {
+        [$kode, $j] = ambil($alamat['circl'] . $r['sha']);
+        // "Dikenal" bukan berarti aman: basis ini juga memuat malware, ditandai KnownMalicious
+        if ($kode === 200 && !empty($j['KnownMalicious'])) $dugaan = ['mencurigakan', 'CIRCL: KnownMalicious ' . (is_string($j['KnownMalicious']) ? mb_substr($j['KnownMalicious'], 0, 60) : '')];
+… (104 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Read — /home/ubuntu/.claude/projects/-home-ubuntu-workspace/memory/layanan-hanyajasa.md</summary>
+
+</details>
+
+<details><summary>🔧 Bash — Apply fixes with tests, including a negative check</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; python3 - <<'E'
+def g(f,*p):
+    s=open(f).read()
+    for a,b in p:
+        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)
+    open(f,'w').write(s)
+g('server/www.hanyajasa.com/api/sampel.php',("    $x = $q->fetchColumn();\n","    $x = $q->fetchColumn();\n    // Wajib: SELECT yang masih terbuka membuat UPDATE di bawah gagal (\"database is locked\") bila ada penulis lain selama pengiriman\n    $q->closeCursor();\n"))
+g('server/cocokkan.php',
+("        $hitung->execute([$r['sha']]);\n","        $hitung->execute([$r['sha']]);\n        $terlihat = (int) $hitung->fetchColumn();\n        $hitung->closeCursor(); // bila dibiarkan terbuka, UPDATE berikutnya bisa gagal \"database is locked\"\n"),
+("$hitung->fetchColumn() . ' komputer","$terlihat . ' komputer"))
+g('server/buronan_inti.php',
+("const BURONAN_MAKS = 200; // sama dengan LIMIT di api/buronan.php\n","const BURONAN_MAKS = 200; // sama dengan LIMIT di api/buronan.php\nconst BURONAN_MAKS_BITA = 20 * 1024 * 1024; // sama dengan maksSampel di aplikasi dan MAKS_BITA di api/sampel.php\n"),
+("/** Yang masih dicari lebih dulu. */","/** Yang masih dicari lebih dulu. ukuran = null bila hash belum pernah muncul di statistik. */"),
+("'SELECT * FROM buronan ORDER","'SELECT *, (SELECT ukuran FROM program p WHERE p.sha = buronan.sha) AS ukuran FROM buronan ORDER"),
+("/** Mengembalikan keterangan untuk","/** Alasan sampelnya tidak akan pernah datang, atau ''. */\nfunction buronan_kendala($ukuran): string\n{\n    return (int) $ukuran > BURONAN_MAKS_BITA ? 'berkasnya ' . number_format($ukuran / 1048576, 0, ',', '.') . ' MB, batas kirim 20 MB' : '';\n}\n\n/** Meng
+("    $p = $s->fetch();\n","    $p = $s->fetch();\n    $s->closeCursor();\n    if ($p && ($x = buronan_kendala($p['ukuran']))) throw new DomainException(\"Tidak bisa diminta: $x ({$p['nama']}).\");\n"),
+("(\" . buronan_os($db, 'sha = ?', [$sha]) . \").\\n\" : \"Catatan: hash ini belum pernah muncul di statistik program.\\n\")\n        . ($p && $p['ukuran'] > 20 * 1024 * 1024 ? \"Peringatan: berkasnya lebih dari 20 MB, sampelnya tidak akan bisa dikirim.\\n\" : '');",
+ "(\" . buronan_os($db, 'sha = ?', [$sha]) . \").\\n\" : \"Catatan: hash ini belum pernah muncul di statistik program.\\n\");"))
+g('server/buronan.php',("')' : 'dicari', $r['catatan']);","')' : (($x = buronan_kendala($r['ukuran'])) ? \"TIDAK BISA DIKIRIM ($x)\" : 'dicari'), $r['catatan']);"))
+g('server/www.hanyajasa.com/admin/buronan.php',
+("$selesai = $r['terkirim'] > 0; ?>","$selesai = $r['terkirim'] > 0; $kendala = buronan_kendala($r['ukuran']); ?>"),
+(" sampel</span>' : 'dicari' ?>"," sampel</span>' : ($kendala ? '<b>tidak bisa dikirim:</b> ' . e($kendala) : 'dicari') ?>"),
+("$besar = $r['ukuran'] > 20 * 1024 * 1024;","$besar = buronan_kendala($r['ukuran']) !== '';"))
+g('buronan_test.go',
+('''	var caption []string
+''','''	var caption []string
+	basis := filepath.Join(d, "program.db")
+	sqlUji := func(q string) {
+		if o, err := exec.Command(php, "-r", `$d=new PDO("sqlite:".$argv[1]);$d->setAttribute(3,2);$d->exec($argv[2]);`, basis, q).CombinedOutput(); err != nil {
+			t.Errorf("%v %s", err, o)
+		}
+	}
+'''),
+('''		caption = append(caption, r.FormValue("caption"))
+''','''		caption = append(caption, r.FormValue("caption"))
+		// Komputer lain mengirim statistik selagi sampel diteruskan: penandaan buronan tidak boleh ikut gagal
+		sqlUji("INSERT INTO batas (ip, waktu) VALUES ('uji', 1)")
+'''),
+('''filepath.Join(d, "program.db"))
+	b.Stdin''','''basis)
+… (19 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+program_test.go:140:func phpUji(t *testing.T) string {
+program_test.go-141-	t.Helper()
+program_test.go-142-	php, err := exec.LookPath("php7.4")
+program_test.go-143-	if err != nil {
+program_test.go-144-		if php, err = exec.LookPath("php"); err != nil {
+program_test.go-145-			t.Skip("php tidak ada")
+program_test.go-146-		}
+program_test.go-147-	}
+program_test.go-148-	modul, _ := exec.Command(php, "-m").Output()
+program_test.go-149-	for _, m := range []string{"pdo_sqlite", "curl", "mbstring"} {
+program_test.go-150-		if runtime.GOOS == "windows" || !strings.Contains("\n"+string(modul), "\n"+m+"\n") {
+program_test.go-151-			t.Skipf("php tanpa ekstensi %s", m)
+program_test.go-152-		}
+--- PASS: TestBuronan (1.30s)
+--- PASS: TestStatistikTanpaSetuju (0.00s)
+--- PASS: TestStatistikServer (1.42s)
+--- PASS: TestKirimSampel (0.80s)
+--- PASS: TestDatabaseVirus (0.67s)
+ok  	hanyajasa/antivirus	4.207s
+== tanpa perbaikan
+Buka dasbor untuk mengizinkan atau menolak.
+[Sampel dikirim ke HanyaJasa] aneh.exe
+Sesuai pilihan Kirim otomatis di menu Karantina.
+--- FAIL: TestBuronan (0.96s)
+    buronan_test.go:164: dicari 1, caption ["🎯 Sampel BURONAN ke-1 (maks. 3) dari HanyaJasa Antivirus\nBerkas: aneh.exe\nDeteksi: tidak terdeteksi\nOS: linux amd64 #OSTidakDiketahui\nUkuran: 115.00
+… (20 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Dua buronan itu tidak selesai karena dua sebab yang berbeda. Fiturnya sendiri berjalan, dan sampel Mikrotik sebenarnya sudah terkirim.
+
+**1. Tes Mikrotik (winbox64, 2,3 MB): sudah terkirim, tetapi gagal ditandai**
+- Sampelnya masuk ke grup Telegram pukul 05:50:25. Silakan cek pesannya di sana.
+- Setelah itu server gagal menandainya "selesai" karena basis data terkunci (`database is locked`).
+- Ini bug di server, di `sampel.php`. Penandaan gagal bila ada data lain yang ditulis ke basis data selama sampel sedang diteruskan.
+- Hash ini akan tetap "dicari" walau ditunggu, karena aplikasi di PC Anda ingat sudah mengirimnya dan tidak mengirim lagi.
+
+**2. Tes OpenVPN (OpenVPNConnect.exe): terlalu besar**
+- Ukurannya sekitar 196 MB, sedangkan batas kirim 20 MB. Aplikasi melewatinya tanpa memberi tahu, jadi sampelnya tidak akan pernah datang.
+- Untuk menguji lagi, pakai program di bawah 20 MB yang pernah dijalankan di PC itu.
+
+**Yang sudah saya perbaiki di `fitur-v0.6.0`** (belum di-commit dan belum dipasang):
+- **Penandaan "selesai"** tidak gagal lagi saat ada tulisan lain. Tes baru meniru kejadian ini: gagal dengan kode lama, lulus dengan yang baru.
+- **Berkas di atas 20 MB** langsung ditolak dengan alasannya saat Anda menambahkannya, asalkan ukurannya sudah tercatat di statistik. Bila ukurannya baru diketahui kemudian, daftar menampilkan "tidak bisa dikirim: berkasnya 196 MB, batas kirim 20 MB".
+- **Pencocokan hash harian** punya celah serupa di `cocokkan.php`, jadi saya betulkan juga.
+
+Semua tes di Linux lulus. Perbaikan ini hanya di sisi server, jadi aplikasi di PC tidak perlu dipasang ulang. Rilis v0.6.0 tetap menunggu hasil uji Anda.
+
+Aplikasi memeriksa daftar tiap jam, jadi hash baru bisa perlu waktu sampai satu jam. Agar langsung diperiksa, buka menu **Karantina** lalu ganti pilihan pada "Sampel yang diminta HanyaJasa".
+
+Boleh saya lakukan tiga hal ini: commit dan push perbaikan ke `fitur-v0.6.0`, pasang empat berkas yang berubah dan halaman admin buronan ke server www.hanyajasa.com (dengan cadangan), lalu tandai Tes Mikrotik sebagai selesai dengan 1 sampel dan hapus Tes OpenVPN dari daftar?
+
+---
+
+## 🧑 Pengguna (2026-12-22 23:02 UTC)
+
+Ya, commit, push, pasang di server, dan rapikan kedua buronan
+
+<details><summary>🔧 Bash — Commit, push, back up and install the server fixes</summary>
+
+```bash
+set -e
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; git fetch -q; git status -sb
+W=/var/www/html/web/www.hanyajasa.com; L=/usr/local/lib/hanyajasa-antivirus
+P="server/buronan.php:$L/buronan.php server/buronan_inti.php:$L/buronan_inti.php server/cocokkan.php:$L/cocokkan.php server/www.hanyajasa.com/api/sampel.php:$W/api/sampel.php server/www.hanyajasa.com/admin/buronan.php:$W/admin/buronan.php"
+for p in $P; do git show HEAD:${p%%:*} | sudo cmp - ${p##*:} && sudo stat -c '%U:%G %a %n' ${p##*:}; done
+git add buronan_test.go server/buronan.php server/buronan_inti.php server/cocokkan.php server/www.hanyajasa.com/api/sampel.php server/www.hanyajasa.com/admin/buronan.php
+git commit -q -m "Buronan: penandaan selesai tidak gagal saat basis data dipakai, berkas di atas 20 MB ditolak
+
+SELECT yang tidak ditutup membuat UPDATE gagal \"database is locked\" bila ada
+penulis lain selama sampel diteruskan. Celah serupa di cocokkan.php ikut ditutup.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>"
+git push -q origin fitur-v0.6.0; git status -sb; git log --oneline -1
+B=/var/backups/hanyajasa-antivirus-$(date +%Y%m%d-%H%M%S); sudo mkdir -m 700 $B
+for p in $P; do sudo cp -p --parents ${p##*:} $B/; done
+sudo -u www-data php7.4 -r '$d=new PDO("sqlite:/var/lib/hanyajasa-program/program.db");$d->setAttribute(3,2);echo $d->query("select count(*) from buronan")->fetchColumn(),"\n";'
+sudo sqlite3 /var/lib/hanyajasa-program/program.db ".backup $B/program.db"
+# inti dulu, karena halaman admin memakai fungsi barunya; cat mempertahankan pemilik & izin
+for p in server/buronan_inti.php:$L/buronan_inti.php $P; do sudo sh -c 'cat "$1" > "$2"' _ $PWD/${p%%:*} ${p##*:}; cmp ${p%%:*} ${p##*:}; done
+echo "cadangan $B"; sudo ls -l /var/lib/hanyajasa-program; sudo hanyajasa-antivirus-buronan daftar
+```
+
+Hasil:
+
+```
+## fitur-v0.6.0...origin/fitur-v0.6.0
+ M buronan_test.go
+ M server/buronan.php
+ M server/buronan_inti.php
+ M server/cocokkan.php
+ M server/www.hanyajasa.com/admin/buronan.php
+ M server/www.hanyajasa.com/api/sampel.php
+root:root 644 /usr/local/lib/hanyajasa-antivirus/buronan.php
+root:root 644 /usr/local/lib/hanyajasa-antivirus/buronan_inti.php
+root:root 644 /usr/local/lib/hanyajasa-antivirus/cocokkan.php
+ubuntu:www-data 644 /var/www/html/web/www.hanyajasa.com/api/sampel.php
+ubuntu:www-data 644 /var/www/html/web/www.hanyajasa.com/admin/buronan.php
+## fitur-v0.6.0...origin/fitur-v0.6.0
+e850f16 Buronan: penandaan selesai tidak gagal saat basis data dipakai, berkas di atas 20 MB ditolak
+4
+cadangan /var/backups/hanyajasa-antivirus-20261223-060249
+total 100
+-rw------- 1 www-data www-data 98304 Dec 23 06:01 program.db
+8fdc33c186f0052cc496f9e03a9f927eecd505fc9b608731558c64db000fd320  2026-12-23 06:01  dicari  Tes WinSCP
+7c00ed930512f619ee1332ddca31b179b5d628db97332f199d8863ebd1d2c574  2026-12-23 05:55  TIDAK BISA DIKIRIM (berkasnya 196 MB, batas kirim 20 MB)  Tes OpenVPN
+91f7b0456619dbfc19940a85566c949ce3718321f32709886df5125c71f0b6b7  2026-12-23 05:49  dicari  Tes Mikrotik
+41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d  2026-12-23 05:01  SELESAI (1 sampel, terakhir 2026-12-23 05:09)  Tes DIE
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — Tidy both entries and verify live endpoints</summary>
+
+```bash
+D=/var/lib/hanyajasa-program/program.db
+sudo -u www-data php7.4 -r '$d=new PDO("sqlite:/var/lib/hanyajasa-program/program.db",null,null,[2=>10]);$d->setAttribute(3,2);
+echo $d->exec("UPDATE buronan SET terkirim=1, terakhir=".strtotime("2026-12-23 05:50:25 +0700")." WHERE sha=\"91f7b0456619dbfc19940a85566c949ce3718321f32709886df5125c71f0b6b7\" AND terkirim=0")," ditandai\n";
+foreach($d->query("select sha,nama,ukuran,tingkat from program where sha like \"8fdc33c1%\"",2) as $r)echo json_encode($r),"\n";'
+sudo hanyajasa-antivirus-buronan hapus 7c00ed930512f619ee1332ddca31b179b5d628db97332f199d8863ebd1d2c574
+sudo hanyajasa-antivirus-buronan daftar; sudo ls -l /var/lib/hanyajasa-program
+curl -s -w ' %{http_code}\n' https://www.hanyajasa.com/api/buronan.php
+curl -s -o /dev/null -w 'admin %{http_code}\n' https://www.hanyajasa.com/admin/buronan.php
+curl -s -X POST -w ' sampel %{http_code}\n' https://www.hanyajasa.com/api/sampel.php
+date; sudo grep -E "23/Dec/2026:06:" /var/log/apache2/access_hanyajasa.com.log | grep -E "api/(buronan|sampel)" | awk '{print $4,$6,$7,$9}'
+sudo grep -E "06:0[0-9].*(sampel:|buronan)" /var/log/apache2/error_hanyajasa.com.log | cut -c1-250
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; gh run list --branch fitur-v0.6.0 -L 2
+```
+
+Hasil:
+
+```
+1 ditandai
+Dihapus dari daftar.
+8fdc33c186f0052cc496f9e03a9f927eecd505fc9b608731558c64db000fd320  2026-12-23 06:01  dicari  Tes WinSCP
+91f7b0456619dbfc19940a85566c949ce3718321f32709886df5125c71f0b6b7  2026-12-23 05:49  SELESAI (1 sampel, terakhir 2026-12-23 05:50)  Tes Mikrotik
+41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d  2026-12-23 05:01  SELESAI (1 sampel, terakhir 2026-12-23 05:09)  Tes DIE
+total 100
+-rw------- 1 www-data www-data 98304 Dec 23 06:02 program.db
+{"ok":true,"buronan":["8fdc33c186f0052cc496f9e03a9f927eecd505fc9b608731558c64db000fd320"]} 200
+admin 302
+{"ok":false,"galat":"Harus application/zip."} sampel 415
+Wed Dec 23 06:03:00 AM WIB 2026
+[23/Dec/2026:06:03:00 "GET /api/buronan.php 200
+[23/Dec/2026:06:03:00 "POST /api/sampel.php 415
+in_progress		v0.6.0: lacak dan bekukan pelaku ransomware, laporan darurat	build	fitur-v0.6.0	pull_request	51193081545	6s	2026-12-22T23:02:54Z
+in_progress		v0.6.0: lacak dan bekukan pelaku ransomware, laporan darurat	build	fitur-v0.6.0	pull_request	51192521239	3m0s	2026-12-22T23:00:00Z
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — Record the lesson in memory</summary>
+
+```bash
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Wait for CI and recheck the list</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; timeout 580 gh run watch 51193081545 --exit-status >/dev/null 2>&1; gh run view 51193081545 --json status,conclusion,headSha,jobs -q '.status,.conclusion,.headSha,(.jobs[]|.name+" "+.conclusion)'; sudo hanyajasa-antivirus-buronan daftar; sudo grep -E "
+```
+
+Hasil:
+
+```
+completed
+success
+e850f16f4ac474cd9a0c92bc06b24144579c55c5
+uji-windows success
+kompilasi success
+8fdc33c186f0052cc496f9e03a9f927eecd505fc9b608731558c64db000fd320  2026-12-23 06:01  dicari  Tes WinSCP
+91f7b0456619dbfc19940a85566c949ce3718321f32709886df5125c71f0b6b7  2026-12-23 05:49  SELESAI (1 sampel, terakhir 2026-12-23 05:50)  Tes Mikrotik
+41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d  2026-12-23 05:01  SELESAI (1 sampel, terakhir 2026-12-23 05:09)  Tes DIE
+[23/Dec/2026:06:03:00 "GET /api/buronan.php 200
+[23/Dec/2026:06:03:00 "POST /api/sampel.php 415
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Perbaikannya sudah di-commit, di-push, dan terpasang di server, dan kedua buronan sudah rapi. Perbaikan penandaan belum teruji dengan kiriman sungguhan dari PC. Hash **Tes WinSCP** yang Anda tambahkan pukul 06:01 bisa menjadi ujian pertamanya.
+
+- **Commit:** `e850f16` di `fitur-v0.6.0`. Uji otomatis di GitHub lulus, termasuk Windows.
+- **Server:** lima berkas terpasang, dan saya pastikan dulu versi lamanya bukan hasil perubahan agent lain. Cadangan berkas dan basis datanya ada di `/var/backups/hanyajasa-antivirus-20261223-060249`.
+
+| Buronan | Status sekarang |
+|---|---|
+| Tes Mikrotik | Selesai, 1 sampel (05:50) |
+| Tes OpenVPN | Dihapus dari daftar karena 196 MB |
+| Tes DIE | Selesai, 1 sampel |
+| Tes WinSCP | Masih dicari |
+
+**Tes WinSCP** masih dicari karena belum ada aplikasi yang memeriksa daftar sejak hash itu ditambahkan. Hash ini juga belum ada di statistik, jadi ukurannya belum diketahui. Untuk mengujinya sekarang:
+1. Jalankan berkas WinSCP yang hash-nya Anda daftarkan di PC, lalu biarkan terbuka sekitar 2 menit agar tercatat. Bila yang didaftarkan berkas pemasangnya, jalankan pemasangnya.
+2. Buka dasbor, menu **Karantina**, lalu pada "Sampel yang diminta HanyaJasa" ganti pilihannya agar daftar langsung diperiksa.
+3. Bila muncul permintaan, tekan **Izinkan & kirim**. Dengan pilihan "Kirim otomatis", berkas program terkirim sendiri.
+4. Muat ulang halaman admin buronan. Statusnya seharusnya menjadi "selesai, 1 sampel".
+
+Kabari saya hasilnya. Bila WinSCP berubah menjadi selesai dan fitur v0.6.0 lainnya juga baik di PC Anda, langkah berikutnya adalah merilis v0.6.0.
+
+---
+
+## 🧑 Pengguna (2026-12-22 23:08 UTC)
+
+Tes WinSCP sudah selesai, lanjutkan merge dan rilis v0.6.0
+
+<details><summary>🔧 Bash — Check release readiness and the publishing script</summary>
+
+```bash
+sudo hanyajasa-antivirus-buronan daftar; sudo grep -E "23/Dec/2026:0[6-9]:.*api/sampel" /var/log/apache2/access_hanyajasa.com.log | awk '{print $4,$6,$7,$9}'; sudo grep "sampel:" /var/log/apache2/error_hanyajasa.com.log | tail -3 | cut -c1-220
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; git fetch -q --tags; git status -sb; git log --oneline -5; git log --oneline origin/fitur-v0.6.0..origin/main; git tag | tail -4
+gh pr view 6 --json state,isDraft,mergeable,mergeStateStatus,baseRefName,headRefOid,title; gh pr checks 6
+grep -rn "0\.6\.0\|0\.5\.0" --include=*.go --include=*.json --include=*.yml --include=*.sh --include=*.php --include=*.md . | grep -v "docs/arsip" | cut -c1-200
+cat terbitkan_hanyajasa_com.sh; sed -n '/tags\|release/,+12p' .github/workflows/build.yml; cat promosi/layanan-hanyajasa-com.json
+git -C ../HanyaJasa_Antivirus-v0.5.0 status -sb
+```
+
+Hasil:
+
+```
+8fdc33c186f0052cc496f9e03a9f927eecd505fc9b608731558c64db000fd320  2026-12-23 06:01  dicari  Tes WinSCP
+91f7b0456619dbfc19940a85566c949ce3718321f32709886df5125c71f0b6b7  2026-12-23 05:49  SELESAI (1 sampel, terakhir 2026-12-23 05:50)  Tes Mikrotik
+41d16838d3ecde84348bfb6e88e4fd96c9e0bf291d62786952c1bfbc2363c78d  2026-12-23 05:01  SELESAI (1 sampel, terakhir 2026-12-23 05:09)  Tes DIE
+[23/Dec/2026:06:03:00 "POST /api/sampel.php 415
+[Wed Dec 23 05:50:25.010378 2026] [proxy_fcgi:error] [pid 307025] [client (IP disamarkan)] AH01071: Got error 'PHP message: sampel: buronan gagal ditandai selesai: SQLSTATE[HY000]: General error: 5 database is locked'
+## fitur-v0.6.0...origin/fitur-v0.6.0
+e850f16 Buronan: penandaan selesai tidak gagal saat basis data dipakai, berkas di atas 20 MB ditolak
+e29b104 Pengaturan: kolom kontak laporan darurat tidak lagi terjepit
+8304659 README: sesuaikan dengan v0.6.0, tambah data yang dikirim dan riwayat versi
+1677999 Gabungkan fitur-v0.5.1 (Database Virus) ke fitur-v0.6.0
+f377aee Database Virus: tambah tanda lewat halaman admin
+355f1b0 Arsip percakapan 23 Des 2026: v0.5.0 sampai v0.6.0
+v0.2.1
+v0.3.0
+v0.4.0
+v0.5.0
+{"baseRefName":"fitur-v0.5.1","headRefOid":"e850f16f4ac474cd9a0c92bc06b24144579c55c5","isDraft":true,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","state":"OPEN","title":"v0.6.0: lacak dan bekukan pelaku ransomware, laporan darurat"}
+kompilasi	pass	2m28s	https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51193081545/job/158118776696	
+uji-windows	pass	2m56s	https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51193081545/job/158116874579	
+README.md:6:Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.6.0**
+README.md:157:tiap 30 menit (sejak v0.6.0; versi sebelumnya tiap 24 jam) atau lewat tombol **Perbarui**.
+README.md:243:| 0.6.0 | Pelacak pelaku ransomware (bekukan, matikan & karantina), laporan darurat, sampel buronan, database virus lewat halaman admin, versi Windows pada sampel & statistik |
+README.md:244:| 0.5.0 | Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal |
+README.md:251:Perubahan yang disiapkan sebagai v0.5.1 dirilis bersama v0.6.0.
+main.go:22:var Versi = "0.6.0"
+… (102 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Di server, Tes WinSCP masih tercatat "dicari" dan belum ada kiriman sampel yang masuk. Rilis langsung terpasang di komputer pengguna, jadi saya periksa ini dulu sebelum merge.
+
+<details><summary>🔧 Bash — Check what the app actually sent for WinSCP</summary>
+
+```bash
+date; ls -l /var/log/apache2/access_hanyajasa.com.log*|head -3
+sudo sh -c "cat /var/log/apache2/access_hanyajasa.com.log.1 /var/log/apache2/access_hanyajasa.com.log" | grep -E "2026:(05:5[5-9]|0[6-9]|1[0-9])" | grep -E "api/(buronan|sampel|program|darurat)|admin/(buronan|tanda)|unduh/antivirus" | awk '{ua=$0;sub(/.*" "/,"",ua);print $4,$6,$7,$9,substr(ua,1,45)}
+sudo cat /var/lib/hanyajasa-sampel/batas.json | tr -d '\n' | sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}/IP/g'; echo
+sudo -u www-data php7.4 -r '$d=new PDO("sqlite:/var/lib/hanyajasa-program/program.db");foreach($d->query("select substr(sha,1,12) s,nama,ukuran,datetime(pertama,\"unixepoch\",\"+7 hours\") t from program where nama like \"%winscp%\" or sha like \"8fdc33c1%\"",2) as $r)echo json_encode($r),"\n";'
+```
+
+Hasil:
+
+```
+Wed Dec 23 06:09:16 AM WIB 2026
+-rw-r----- 1 root adm  155010 Dec 23 06:08 /var/log/apache2/access_hanyajasa.com.log
+-rw-r----- 1 root adm 1016923 Dec 22 23:59 /var/log/apache2/access_hanyajasa.com.log.1
+-rw-r----- 1 root adm   55556 Dec 13 23:59 /var/log/apache2/access_hanyajasa.com.log.10.gz
+[22/Dec/2026:18:10:49 "GET /unduh/antivirus/HanyaJasaAV-windows-amd64.zip 200 curl/8.5.0"
+[22/Dec/2026:18:10:51 "GET /unduh/antivirus/SHA256SUMS 200 curl/8.5.0"
+[22/Dec/2026:18:10:56 "GET /unduh/antivirus/versi.json 200 HanyaJasa-Antivirus/0.2.1"
+[22/Dec/2026:18:53:07 "GET /unduh/antivirus/SHA256SUMS 200 Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_
+[22/Dec/2026:18:49:57 "GET /unduh/antivirus/HanyaJasaAV-windows-amd64.zip 200 Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWeb
+[22/Dec/2026:19:48:51 "POST /api/sampel.php 503 HanyaJasa-Antivirus/0.3.0"
+[22/Dec/2026:19:49:15 "POST /api/sampel.php 200 HanyaJasa-Antivirus/0.3.0"
+[23/Dec/2026:05:55:02 "GET /unduh/antivirus/tanda.txt 200 HanyaJasa-Antivirus/0.6.0"
+[23/Dec/2026:05:55:11 "GET /api/buronan.php 200 HanyaJasa-Antivirus/0.6.0"
+[23/Dec/2026:05:55:52 "POST /api/program.php 200 HanyaJasa-Antivirus/0.6.0"
+[23/Dec/2026:05:55:52 "GET /api/buronan.php 200 HanyaJasa-Antivirus/0.6.0"
+[23/Dec/2026:05:55:57 "POST /admin/buronan.php 302 Mozilla/5.0 (Windows NT 10.0; Win64; x64) App
+[23/Dec/2026:05:55:57 "GET /admin/buronan.php 200 Mozilla/5.0 (Windows NT 10.0; Win64; x64) App
+[23/Dec/2026:05:56:24 "GET /api/buronan.php 200 HanyaJasa-Antivirus/0.6.0"
+[23/Dec/2026:05:57:05 "POST /api/program.php 200 HanyaJasa-Antivirus/0.6.0"
+[23/Dec/2026:05:57:07 "POST /api/program.php 200 HanyaJasa-Antivirus/0.6.0"
+[23/Dec/2026:05:57:41 "GET /admin/buronan.php 200 Mozilla/5.0 (Windows NT 10.0; Win64; x64) App
+[23/Dec/2026:05:58:45 "GET /api/buronan.php 200 curl/8.5.0"
+[23/Dec/2026:06:01:19 "POST /admin/buronan.php 302 Mozilla/5.0 (Windows NT 10.0; Win64; x64) App
+[23/Dec/2026:06:01:19 "GET /admin/buronan.php 200 Mozilla/5.0 (Windows NT 10.0; Win64; x64) App
+[23/Dec/2026:06:03:00 "GET /api/buronan.php 200 curl/8.5.0"
+… (20 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Merge PR #6 into main and test the merged result</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0; git log --merges --oneline -4 origin/main; git show --stat --oneline origin/main | head
+gh pr edit 6 --base main >/dev/null && gh pr ready 6; sleep 8
+gh pr view 6 --json baseRefName,mergeable,mergeStateStatus,isDraft
+gh pr merge 6 --merge --match-head-commit e850f16f4ac474cd9a0c92bc06b24144579c55c5; gh pr view 6 --json state,mergeCommit
+M=../HanyaJasa_Antivirus-v0.5.0; git -C $M pull -q --ff-only; git -C $M status -sb; git -C $M log --oneline -2; git -C $M diff --stat e850f16 HEAD
+cd $M && go vet . && GOOS=windows GOARCH=386 go vet . && go test -count=1 ./... 2>&1 | grep -v "no test files"
+gh run list --branch main -L 2; sudo hanyajasa-antivirus-buronan daftar | head -1
+```
+
+Hasil:
+
+```
+23fb79d Merge pull request #4 from ryanbekabe/fitur-v0.5.0
+5a764ca Merge pull request #3 from ryanbekabe/fitur-v0.4.0
+49146df Merge pull request #2 from ryanbekabe/fitur-v0.3.0
+009693b Merge pull request #1 from ryanbekabe/fitur-v0.2.0
+355f1b0 Arsip percakapan 23 Des 2026: v0.5.0 sampai v0.6.0
+ docs/arsip-percakapan-2026-12-23.md | 2322 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 2322 insertions(+)
+✓ Pull request ryanbekabe/HanyaJasa_Antivirus#6 is marked as "ready for review"
+{"baseRefName":"main","isDraft":false,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE"}
+{"mergeCommit":{"oid":"a6e2e431c393f376bd7f68d598ba5de900a5c7d3"},"state":"MERGED"}
+## main...origin/main
+a6e2e43 Merge pull request #6 from ryanbekabe/fitur-v0.6.0
+e850f16 Buronan: penandaan selesai tidak gagal saat basis data dipakai, berkas di atas 20 MB ditolak
+ docs/arsip-percakapan-2026-12-23.md | 2322 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 2322 insertions(+)
+ok  	hanyajasa/antivirus	25.534s
+ok  	hanyajasa/antivirus/internet	0.009s
+ok  	hanyajasa/antivirus/mesin	0.538s
+ok  	hanyajasa/antivirus/sistem	0.038s
+ok  	hanyajasa/antivirus/tanda	0.007s
+in_progress		Merge pull request #6 from ryanbekabe/fitur-v0.6.0	build	main	push	51194369321	36s	2026-12-22T23:09:45Z
+completed	success	Arsip percakapan 23 Des 2026: v0.5.0 sampai v0.6.0	build	main	push	51187977925	6m0s	2026-12-22T22:35:48Z
+8fdc33c186f0052cc496f9e03a9f927eecd505fc9b608731558c64db000fd320  2026-12-23 06:01  dicari  Tes WinSCP
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+PR #6 sudah masuk `main`, dan semua tes di Linux lulus. Uji Windows di GitHub untuk `main` masih berjalan. **v0.6.0 belum saya rilis**, karena catatan server tidak cocok dengan "Tes WinSCP sudah selesai":
+
+- Tes WinSCP masih **dicari**, dan belum ada sampelnya yang diterima server.
+- Aplikasi di PC Anda terakhir memeriksa daftar buronan pukul 05:55:52–05:56:24, sebelum hash WinSCP ditambahkan (06:01). Jadi aplikasi belum pernah melihat permintaan itu.
+- Yang sekarang berstatus selesai adalah **Tes Mikrotik** (saya tandai manual tadi) dan **Tes DIE**. Mungkin salah satunya yang Anda lihat.
+
+Saya menahan rilis karena versi baru langsung terpasang di komputer semua pengguna dan sulit ditarik kembali. Risikonya sendiri kecil: aplikasi sudah terbukti bisa mengirim sampel (DIE dan Mikrotik). Yang belum terbukti dengan kiriman sungguhan hanya perbaikan penandaan di server, dan itu bisa dibetulkan tanpa rilis ulang.
+
+**Bila ingin menguji dulu (beberapa menit):**
+1. Buka WinSCP di PC dan biarkan terbuka sekitar 2 menit.
+2. Di dasbor, menu **Karantina**, ganti pilihan pada "Sampel yang diminta HanyaJasa".
+3. Tekan **Izinkan & kirim** bila diminta, lalu muat ulang halaman admin buronan.
+
+Bila permintaannya tidak muncul, kemungkinan hash yang didaftarkan bukan milik berkas yang dijalankan, misalnya milik berkas pemasangnya.
+
+Setelah Anda setuju dan uji Windows lulus, saya buat tag `v0.6.0`, terbitkan ke www.hanyajasa.com, pasang `admin/tanda.php` terbaru, dan perbarui halaman layanannya.
+
+Mau saya rilis v0.6.0 sekarang ke semua pengguna walaupun Tes WinSCP belum masuk, atau tunggu sampai Anda selesai mengujinya?
+
+---
+
+## 🧑 Pengguna (2026-12-22 23:14 UTC)
+
+Ya, rilis v0.6.0 sekarang
+
+<details><summary>🔧 Bash — Confirm main CI, tag v0.6.0, and compare live files</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0; git fetch -q; git status -sb; git rev-parse HEAD origin/main
+timeout 560 gh run watch 51194369321 --exit-status >/dev/null 2>&1; C=$(gh run view 51194369321 --json conclusion,headSha -q '.conclusion+" "+.headSha'); echo "$C"
+if [ "$C" = "success a6e2e431c393f376bd7f68d598ba5de900a5c7d3" ] && [ "$(git rev-parse origin/main)" = a6e2e431c393f376bd7f68d598ba5de900a5c7d3 ]; then
+git cat-file -t v0.5.0; git tag -a v0.6.0 a6e2e43 -m "HanyaJasa Antivirus v0.6.0" && git push -q origin v0.6.0; sleep 8; gh run list --branch v0.6.0 -L 1; fi
+W=/var/www/html/web/www.hanyajasa.com; ls -l $W/unduh/antivirus; cat $W/unduh/antivirus/.htaccess; git show HEAD:server/www.hanyajasa.com/admin/tanda.php | diff $W/admin/tanda.php -
+for f in api/buronan api/program api/sampel api/tanda api/darurat api/os_inti admin/buronan; do cmp $W/$f.php server/www.hanyajasa.com/$f.php; done
+git diff --stat v0.5.0 HEAD -- tanda/tanda.txt; ls /home/ubuntu/git/HanyaJasa_Skill/scripts/hanyajasa-com/
+```
+
+Hasil:
+
+```
+## main...origin/main
+a6e2e431c393f376bd7f68d598ba5de900a5c7d3
+a6e2e431c393f376bd7f68d598ba5de900a5c7d3
+success a6e2e431c393f376bd7f68d598ba5de900a5c7d3
+commit
+in_progress		Merge pull request #6 from ryanbekabe/fitur-v0.6.0	build	v0.6.0	push	51195622724	7s	2026-12-22T23:16:26Z
+total 174308
+-rw-r--r-- 1 ubuntu ubuntu 5172300 Dec 21 05:40 HanyaJasaAV-0.1.0-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 5440777 Dec 21 05:40 HanyaJasaAV-0.1.0-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 4933817 Dec 21 05:40 HanyaJasaAV-0.1.0-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5173037 Dec 21 05:53 HanyaJasaAV-0.1.1-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 5441714 Dec 21 05:53 HanyaJasaAV-0.1.1-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 4935047 Dec 21 05:53 HanyaJasaAV-0.1.1-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5177928 Dec 22 08:39 HanyaJasaAV-0.1.2-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 5451492 Dec 22 08:39 HanyaJasaAV-0.1.2-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 4941298 Dec 22 08:39 HanyaJasaAV-0.1.2-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5308551 Dec 22 09:09 HanyaJasaAV-0.1.3-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 5583224 Dec 22 09:09 HanyaJasaAV-0.1.3-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5068847 Dec 22 09:09 HanyaJasaAV-0.1.3-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5320729 Dec 22 09:29 HanyaJasaAV-0.1.4-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 5598881 Dec 22 09:29 HanyaJasaAV-0.1.4-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5078293 Dec 22 09:29 HanyaJasaAV-0.1.4-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5459721 Dec 22 12:19 HanyaJasaAV-0.2.0-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 5747674 Dec 22 12:19 HanyaJasaAV-0.2.0-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5209551 Dec 22 12:19 HanyaJasaAV-0.2.0-windows-arm64.zip
+… (36 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Uji Windows di `main` lulus dan tag sudah di-push. Selanjutnya saya tunggu paket rilisnya jadi, lalu terbitkan.
+
+<details><summary>🔧 Bash — Wait for release build, then publish v0.6.0</summary>
+
+```bash
+set -e
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0; W=/var/www/html/web/www.hanyajasa.com; D=$W/unduh/antivirus
+timeout 540 gh run watch 51195622724 --exit-status >/dev/null 2>&1
+gh release view v0.6.0 --json tagName,assets -q '.tagName,(.assets[].name)'
+B=/var/backups/hanyajasa-antivirus-rilis-0.6.0; sudo mkdir -m 700 $B; sudo cp -p $D/versi.json $D/SHA256SUMS $D/tanda.txt $W/admin/tanda.php $B/
+bash terbitkan_hanyajasa_com.sh v0.6.0 2>&1 | grep -v "0\.[1-4]\."
+cat server/www.hanyajasa.com/admin/tanda.php > $W/admin/tanda.php; php7.4 -l $W/admin/tanda.php
+cat $D/versi.json; echo
+sed -n 1,30p /home/ubuntu/git/HanyaJasa_Skill/scripts/hanyajasa-com/tambah_layanan.php
+```
+
+Hasil:
+
+```
+v0.6.0
+HanyaJasaAV-0.6.0-windows-386.zip
+HanyaJasaAV-0.6.0-windows-amd64.zip
+HanyaJasaAV-0.6.0-windows-arm64.zip
+SHA256SUMS
+HanyaJasaAV-0.6.0-windows-386.zip: OK
+HanyaJasaAV-0.6.0-windows-amd64.zip: OK
+HanyaJasaAV-0.6.0-windows-arm64.zip: OK
+Terbit: v0.6.0 → https://www.hanyajasa.com/unduh/antivirus/
+total 192072
+-rw-r--r-- 1 ubuntu ubuntu 5607779 Dec 23 04:00 HanyaJasaAV-0.5.0-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 5898652 Dec 23 04:00 HanyaJasaAV-0.5.0-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5354004 Dec 23 04:00 HanyaJasaAV-0.5.0-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5822898 Dec 23 06:22 HanyaJasaAV-0.6.0-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 6132274 Dec 23 06:22 HanyaJasaAV-0.6.0-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5567486 Dec 23 06:22 HanyaJasaAV-0.6.0-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5822898 Dec 23 06:22 HanyaJasaAV-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 6132274 Dec 23 06:22 HanyaJasaAV-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5567486 Dec 23 06:22 HanyaJasaAV-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu     159 Dec 21 05:41 index.php
+-rw-r--r-- 1 ubuntu ubuntu    3630 Dec 23 06:22 SHA256SUMS
+-rw-r--r-- 1 ubuntu ubuntu    2632 Dec 23 06:22 tanda.txt
+-rw-r--r-- 1 ubuntu ubuntu     928 Dec 23 06:22 versi.json
+No syntax errors detected in /var/www/html/web/www.hanyajasa.com/admin/tanda.php
+{"data":"eyJ2ZXJzaSI6IjAuNi4wIiwiYmVya2FzIjp7IndpbmRvd3MtMzg2Ijp7InVybCI6Imh0dHBzOi8vd3d3LmhhbnlhamFzYS5jb20vdW5kdWgvYW50aXZpcnVzL0hhbnlhSmFzYUFWLTAuNi4wLXdpbmRvd3MtMzg2LnppcCIsInNoYTI1NiI6IjI0YmE5MThjZjJmMTM5ZDUxN2RlYTZmOGQ5ZTkyNTBhNGMzNDdkNzNmYjJkNTJiZDhjNTcyOGJmOGE1ZmMzY2YiLCJ1a3VyYW4iOjU4MjI4OTh
+… (31 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Update the service page and verify the live release</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0; T=/home/ubuntu/git/HanyaJasa_Skill/scripts/hanyajasa-com/tambah_layanan.php
+sudo php8.3 $T promosi/layanan-hanyajasa-com.json --perbarui --sorot=tidak --coba > $SCRATCH/coba.txt; tail -c 500 $SCRATCH/coba.txt
+sudo php8.3 $T promosi/layanan-hanyajasa-com.json --perbarui --sorot=tidak
+U=https://www.hanyajasa.com
+curl -s $U/unduh/antivirus/versi.json | python3 -c 'import json,sys,base64;print(base64.b64decode(json.load(sys.stdin)["data"]).decode())'
+for a in amd64 386 arm64; do for v in -0.6.0 ""; do curl -s $U/unduh/antivirus/HanyaJasaAV$v-windows-$a.zip | sha256sum; done; done
+curl -s $U/unduh/antivirus/tanda.txt | wc -l; curl -s "$U/layanan.php?s=hanyajasa-antivirus" | grep -o "Unduhan versi [0-9.]*"; curl -s -o /dev/null -w '%{http_code}\n' $U/admin/tanda.php
+git status -sb; git -C /var/www/html/web/www.hanyajasa.com status --short | grep -i -E "antivirus|tanda|buronan" 
+sudo hanyajasa-antivirus-buronan daftar; sudo grep "HanyaJasa-Antivirus" /var/log/apache2/access_hanyajasa.com.log | grep -E "2026:06:" | awk '{print $4,$6,$7,$9,$NF}'
+sudo sh -c "grep -h '2026:06:[2-9]' /var/log/apache2/access_hanyajasa.com.log" | grep versi.json | awk '{print $4,$7,$9,$NF}'
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Check how v0.5.0 discovers updates</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0; git grep -n -iE "perbaruiAplikasi|periksaPembaruan|versi\.json|24 \* time.Hour|24\*time.Hour|Cek pembaruan|cek versi" v0.5.0 -- '*.go' dasbor README.md | grep -v _test | cut -c1-230
+```
+
+Hasil:
+
+```
+v0.5.0:README.md:90:manual lewat tombol **Cek versi baru** di Ringkasan. Pengaturan, karantina, dan autostart tidak berubah.
+v0.5.0:README.md:92:- Manifes `versi.json` ditandatangani Ed25519; manifes tanpa tanda tangan sah, ZIP dengan SHA-256 berbeda,
+v0.5.0:README.md:157:alat/manifes/    alat penerbit: kunci & versi.json
+v0.5.0:api.go:100:			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
+v0.5.0:api.go:298:			l.kfg.Ubah(func(k *Konfigurasi) { k.PerbaruiAplikasi = q.Aktif })
+v0.5.0:api.go:380:			kirimGalat(w, 502, "cek versi gagal: "+err.Error())
+v0.5.0:aplikasi.go:200:		if !l.kfg.Ambil().PerbaruiAplikasi {
+v0.5.0:dasbor/index.html:69:  <div class="item"><div><b>Versi aplikasi</b><span id="rApp"></span></div><button class="tbl abu" id="btnApp">Cek versi baru</button></div>
+v0.5.0:dasbor/index.html:187: $('#btnApp').textContent=a.tersedia?'Pasang v'+a.tersedia:'Cek versi baru';$('#btnApp').disabled=a.proses;
+v0.5.0:jadwal.go:44:	return err != nil || akhir.Before(t) || akhir.After(kini.Add(24*time.Hour)) // jam komputer pernah salah
+v0.5.0:konfigurasi.go:47:	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"`      // pasang versi baru aplikasi otomatis
+v0.5.0:konfigurasi.go:81:		PerbaruiAplikasi:    true,
+v0.5.0:pembaruan/pembaruan.go:28:	URL = "https://www.hanyajasa.com/unduh/antivirus/versi.json"
+v0.5.0:tray.go:69:		{ID: menuVersi, Teks: "Cek versi baru"},
+v0.5.0:tray.go:116:			sistem.Notifikasi(judul, "Cek versi gagal: "+err.Error(), false)
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+**HanyaJasa Antivirus v0.6.0 sudah dirilis** (23 Des, pukul 06.22 WIB). Belum ada komputer pengguna yang tercatat mengambilnya sampai pemeriksaan terakhir saya, sesaat setelah terbit.
+
+- **GitHub:** uji Windows di `main` lulus sebelum tag `v0.6.0` dibuat. Paket untuk Windows 64-bit, 32-bit, dan ARM64 sudah jadi.
+- **www.hanyajasa.com:** ketiga paket sudah saya unduh ulang dari situs, dan isinya cocok dengan manifes pembaruan.
+- **Pembaruan otomatis:** pengguna v0.5.0 menerima v0.6.0 dengan sendirinya, kecuali yang mematikan pembaruan otomatis. Yang ingin segera bisa menekan **Cek versi baru** di Ringkasan.
+- **Halaman situs:** halaman layanan sudah menampilkan v0.6.0, dan teks di admin Database Virus sudah disesuaikan.
+
+**Yang perlu Anda cek:**
+1. Di komputer yang masih v0.5.0, tekan **Cek versi baru** dan pastikan aplikasinya berubah menjadi v0.6.0. PC uji Anda sudah memakai 0.6.0, jadi tidak bisa menguji pembaruan ini.
+2. **Tes WinSCP masih "dicari"**, dan aplikasi di PC Anda belum menghubungi server lagi sejak 05:57. Pastikan ikonnya masih ada di dekat jam, lalu buka WinSCP sekitar 2 menit dan ganti pilihan pada "Sampel yang diminta HanyaJasa" di menu **Karantina**.
+
+Kalau ada masalah serius, manifes v0.5.0 tersimpan di `/var/backups/hanyajasa-antivirus-rilis-0.6.0`. Mengembalikannya hanya menghentikan penyebaran; komputer yang sudah memakai v0.6.0 perlu versi perbaikan, misalnya v0.6.1.
