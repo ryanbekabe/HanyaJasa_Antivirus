@@ -1,6 +1,7 @@
 <?php
 /**
  * Mencocokkan hash statistik program dengan basis data malware. Hanya hash yang dikirim keluar.
+ * Berjalan tiap hari lewat hanyajasa-antivirus-cocokkan.timer (dipasang server/pasang.sh). Manual:
  *   sudo -u www-data php7.4 server/cocokkan.php [jumlah]   cocokkan (bawaan 100 hash)
  *   sudo -u www-data php7.4 server/cocokkan.php laporan    hasil + baris siap tempel ke tanda/tanda.txt
  *
@@ -37,6 +38,13 @@ function ambil(string $url, array $kepala = [], ?array $isian = null): array
     return [$kode, json_decode((string) $b, true) ?: []];
 }
 
+/** Berhenti dengan kode 1 agar jadwal harian tercatat gagal. Hash yang sudah dicek tetap tersimpan. */
+function gagal(string $pesan): void
+{
+    fwrite(STDERR, $pesan . "\n");
+    exit(1);
+}
+
 $namaAman = function (string $s): string {
     return trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '.', $s), '.') ?: 'Tanpa.Nama';
 };
@@ -69,14 +77,14 @@ foreach ($s->fetchAll() as $r) {
         [$kode, $j] = ambil($alamat['bazaar'], ['Auth-Key: ' . $k['ABUSECH_KEY']], ['query' => 'get_info', 'hash' => $r['sha']]);
         $st = $j['query_status'] ?? '';
         if ($kode === 200 && $st === 'ok') $hasil = ['berbahaya', (string) ($j['data'][0]['signature'] ?? '') ?: 'MalwareBazaar'];
-        elseif ($kode !== 200 || $st !== 'hash_not_found') exit("MalwareBazaar menolak (HTTP $kode, $st). Periksa ABUSECH_KEY.\n");
+        elseif ($kode !== 200 || $st !== 'hash_not_found') gagal("MalwareBazaar menolak (HTTP $kode, $st). Periksa ABUSECH_KEY.");
     }
     if (!$hasil) {
         [$kode, $j] = ambil($alamat['circl'] . $r['sha']);
         // "Dikenal" bukan berarti aman: basis ini juga memuat malware, ditandai KnownMalicious
         if ($kode === 200 && !empty($j['KnownMalicious'])) $dugaan = ['mencurigakan', 'CIRCL: KnownMalicious ' . (is_string($j['KnownMalicious']) ? mb_substr($j['KnownMalicious'], 0, 60) : '')];
         elseif ($kode === 200) $hasil = ['dikenal', 'CIRCL: ' . mb_substr((string) ($j['ProductCode']['ProductName'] ?? $j['FileName'] ?? $j['source'] ?? '-'), 0, 100)];
-        elseif ($kode !== 404) exit("CIRCL hashlookup tidak bisa dipakai (HTTP $kode). Coba lagi nanti.\n");
+        elseif ($kode !== 404) gagal("CIRCL hashlookup tidak bisa dipakai (HTTP $kode). Coba lagi nanti.");
     }
     if (!$hasil && !empty($k['VIRUSTOTAL_KEY']) && !$vtHabis) {
         if (!$pertamaVT) sleep($jedaVT);

@@ -1,0 +1,10 @@
+[Unit]
+Description=Cocokkan hash statistik HanyaJasa Antivirus setiap hari
+
+[Timer]
+OnCalendar=*-*-* 05:43:00
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -105,10 +105,12 @@ isi `url` dan `header_nilai` pada sumber `malwarebazaar` di Pengaturan, lalu uba
 ## Mencocokkan statistik program
 
 Penerima dan basis datanya dipasang oleh `sudo bash server/pasang.sh`. Pencocokan dijalankan di server, bukan di aplikasi:
+otomatis tiap hari sekitar pukul 05.43 (maks. 400 hash) oleh `hanyajasa-antivirus-cocokkan.timer`, atau manual:
 
 ```
 sudo -u www-data php7.4 server/cocokkan.php 100       # cocokkan 100 hash
 sudo -u www-data php7.4 server/cocokkan.php laporan   # hasil + baris siap tempel ke tanda/tanda.txt
+journalctl -u hanyajasa-antivirus-cocokkan            # catatan jadwal harian
 ```
 
 CIRCL hashlookup dipakai tanpa kunci. Kunci MalwareBazaar (`ABUSECH_KEY`) dan VirusTotal (`VIRUSTOTAL_KEY`) diisi di

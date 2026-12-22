@@ -256,6 +256,13 @@ func TestStatistikServer(t *testing.T) {
 	if s := kueri("SELECT hasil FROM program ORDER BY nama"); s != "berbahaya\nbersih\nmencurigakan" {
 		t.Errorf("hasil pencocokan:\n%s\n%s", s, o)
 	}
+	// layanan luar menolak: jadwal harian harus tercatat gagal, bukan sukses
+	kueri("UPDATE program SET dicek = 0")
+	g := exec.Command(php, "server/cocokkan.php")
+	g.Env = append(os.Environ(), "HJ_PROGRAM_DIR="+d, "HJ_PROGRAM_KONF="+tulis(t, filepath.Join(d, "salah.conf"), "ABUSECH_KEY=salah\n"), "HJ_BAZAAR="+tiruan.URL+"/bazaar/")
+	if o, err := g.CombinedOutput(); err == nil || !strings.Contains(string(o), "MalwareBazaar menolak") {
+		t.Errorf("kunci salah: %v %s", err, o)
+	}
 	lap := cocok("laporan")
 	siap := ""
 	for _, b := range strings.Split(lap, "\n") {

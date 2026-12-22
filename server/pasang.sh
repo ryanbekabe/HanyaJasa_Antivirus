@@ -19,3 +19,11 @@ install -d -o www-data -g www-data -m 700 "$D"
 sudo -u www-data php7.4 -r 'umask(0077); $d = new PDO("sqlite:" . $argv[1]); $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $d->exec(stream_get_contents(STDIN));' "$D/program.db" < program.sql
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/program.php "$SITUS/api/program.php"
 echo "Terpasang: https://www.hanyajasa.com/api/program.php"
+
+# Pencocokan hash harian. Salinan di /usr/local/lib agar tidak ikut berubah saat repo berpindah cabang.
+php7.4 -l cocokkan.php
+install -D -o root -g root -m 644 cocokkan.php /usr/local/lib/hanyajasa-antivirus/cocokkan.php
+install -o root -g root -m 644 hanyajasa-antivirus-cocokkan.service hanyajasa-antivirus-cocokkan.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now hanyajasa-antivirus-cocokkan.timer
+echo "Jadwal aktif: hanyajasa-antivirus-cocokkan.timer"
