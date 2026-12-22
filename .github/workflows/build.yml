@@ -51,6 +51,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=$(sed -n 's/^const Versi = "\(.*\)"/\1/p' main.go)
+          V=$(sed -n 's/^var Versi = "\(.*\)"/\1/p' main.go)
           [ "v$V" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME tidak sama dengan Versi $V di main.go"; exit 1; }
           gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS --title "HanyaJasa Antivirus $GITHUB_REF_NAME" --generate-notes

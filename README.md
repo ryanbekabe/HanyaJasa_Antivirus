@@ -47,6 +47,7 @@ Baris perintah (`hjav.exe`):
 hjav.exe pindai D:\ C:\Users\Nama\Downloads   (kode keluar 1 bila ada ancaman)
 hjav.exe pindai D:\ --karantina
 hjav.exe perbarui
+hjav.exe sumber C:\...\wpscloudsvr.exe     (apa yang membuat program ini berjalan otomatis)
 hjav.exe karantina daftar | pulihkan <id> | hapus <id>
 hjav.exe autostart nyala | mati
 ```
@@ -54,6 +55,25 @@ hjav.exe autostart nyala | mati
 Data (konfigurasi, karantina, log, daftar unduhan) disimpan di `%APPDATA%\HanyaJasaAV`.
 Mematikan Perlindungan Web mengembalikan berkas `hosts` seperti semula; mematikan Blokir IP
 menghapus aturan firewall `HanyaJasaAV_*`.
+
+## Cari sumber startup
+
+Menu **Program Startup → Cari sumber startup** menelusuri apa yang membuat sebuah program terus berjalan:
+Registry (Run, RunOnce, Policies, Winlogon, Active Setup, IFEO), Service, Task Scheduler, folder Startup,
+ekstensi/COM, WMI, dan proses induknya bila sedang berjalan. Service & tugas hanya dinonaktifkan (bisa
+dinyalakan lagi); entri Run & folder Startup dihapus. Milik Windows tidak bisa dimatikan dari sini.
+
+## Pembaruan aplikasi otomatis
+
+Sejak v0.1.3 aplikasi memeriksa versi baru sesaat setelah menyala lalu tiap 6 jam, mengunduh, memasang,
+dan memulai ulang dirinya. Bisa dimatikan lewat saklar **Perbarui aplikasi otomatis**, atau dipasang
+manual lewat tombol **Cek versi baru** di Ringkasan. Pengaturan, karantina, dan autostart tidak berubah.
+
+- Manifes `versi.json` ditandatangani Ed25519; manifes tanpa tanda tangan sah, ZIP dengan SHA-256 berbeda,
+  dan versi yang lebih lama ditolak.
+- Program baru dicoba dulu sebelum ditukar. Bila tidak menyala, versi lama dikembalikan otomatis.
+- Kunci privat penerbit ada di `~/.config/hanyajasa/antivirus-pembaruan-privat.key` (tidak di repo).
+  **Cadangkan**: bila hilang, pengguna harus memasang manual versi dengan kunci publik baru.
 
 ## Menambah tanda virus
 
@@ -73,9 +93,9 @@ GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Lin
 
 ```
 # naikkan const Versi di main.go, lalu
-git tag v0.1.2 && git push origin v0.1.2
+git tag v0.1.3 && git push origin v0.1.3
 # setelah Actions selesai, salin ke halaman unduhan www.hanyajasa.com
-bash terbitkan_hanyajasa_com.sh v0.1.2
+bash terbitkan_hanyajasa_com.sh v0.1.3
 ```
 
 Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.sh`.
@@ -86,6 +106,9 @@ Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.
 main.go          perintah CLI & server dasbor
 layanan.go       penghubung semua fitur, pembaruan, Internet Security
 api.go           API JSON dasbor (token + cek Host, hanya 127.0.0.1)
+aplikasi.go      pembaruan aplikasi: pasang, mulai ulang, kembali bila gagal
+pembaruan/       manifes bertanda tangan, unduh, tukar .exe
+alat/manifes/    alat penerbit: kunci & versi.json
 mesin/           pemindai, heuristik, ZIP, karantina, pemantau waktu-nyata
 internet/        hosts, firewall (netsh), koneksi (netstat/tasklist), daftar domain & IP
 sistem/          proses tanpa jendela, admin, startup, autostart, kotak peringatan

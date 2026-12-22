@@ -87,7 +87,8 @@ func (l *Layanan) rute() *http.ServeMux {
 			"web": k.WebAktif, "domain_diblokir": internet.HitungHosts(internet.JalurHosts()),
 			"ip": k.IPAktif, "ip_daftar": l.daftarIP().Jumlah(),
 			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
-			"tugas": l.salinTugas(), "data": l.dir,
+			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
+			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
 		})
 	})
 	m.HandleFunc("GET /api/peristiwa", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.daftarPeristiwa()) })
@@ -179,6 +180,12 @@ func (l *Layanan) rute() *http.ServeMux {
 			pesan = l.terapkanWeb(q.Aktif)
 		case "ip":
 			pesan = l.terapkanIP(q.Aktif)
+		case "aplikasi":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.PerbaruiAplikasi = q.Aktif })
+			pesan = "Pembaruan aplikasi otomatis DIMATIKAN"
+			if q.Aktif {
+				pesan = "Pembaruan aplikasi otomatis AKTIF"
+			}
 		case "autostart":
 			pesan = "ok"
 			if err := sistem.Autostart(q.Aktif); err != nil {
@@ -193,6 +200,26 @@ func (l *Layanan) rute() *http.ServeMux {
 	})
 
 	m.HandleFunc("POST /api/perbarui", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.perbarui()) })
+
+	m.HandleFunc("POST /api/aplikasi/cek", func(w http.ResponseWriter, r *http.Request) {
+		if _, _, err := l.cekAplikasi(); err != nil {
+			kirimGalat(w, 502, "cek versi gagal: "+err.Error())
+			return
+		}
+		kirimJSON(w, l.keadaanAplikasi())
+	})
+	m.HandleFunc("POST /api/aplikasi/pasang", func(w http.ResponseWriter, r *http.Request) {
+		if t := l.salinTugas(); t != nil && t.Berjalan {
+			kirimGalat(w, 409, errMemindai.Error())
+			return
+		}
+		if l.keadaanAplikasi().Proses {
+			kirimGalat(w, 409, "pembaruan aplikasi sedang berjalan")
+			return
+		}
+		go l.pasangAplikasi(false)
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
 
 	m.HandleFunc("GET /api/firewall", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.kfg.Ambil().AturanFirewall) })
 	m.HandleFunc("POST /api/firewall/{aksi}", func(w http.ResponseWriter, r *http.Request) {
@@ -253,6 +280,57 @@ func (l *Layanan) rute() *http.ServeMux {
 		}
 		l.catat("info", "Startup dimatikan: %s (%s)", q.Nama, q.Sumber)
 		kirimJSON(w, map[string]bool{"ok": true})
+	})
+
+	m.HandleFunc("POST /api/startup/cari", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Program string `json:"program"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		h, err := sistem.CariSumber(q.Program)
+		if err != nil {
+			kirimGalat(w, 400, err.Error())
+			return
+		}
+		l.mu.Lock()
+		l.temuan = h.Temuan
+		l.mu.Unlock()
+		kirimJSON(w, h)
+	})
+	// Hanya temuan dari pencarian terakhir yang bisa dimatikan, bukan service/tugas sembarang.
+	m.HandleFunc("POST /api/startup/matikan", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Jenis  string `json:"jenis"`
+			Lokasi string `json:"lokasi"`
+			Nama   string `json:"nama"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		var t *sistem.Temuan
+		l.mu.Lock()
+		for i := range l.temuan {
+			if x := l.temuan[i]; x.Jenis == q.Jenis && x.Lokasi == q.Lokasi && x.Nama == q.Nama {
+				t = &x
+				break
+			}
+		}
+		l.mu.Unlock()
+		if t == nil {
+			kirimGalat(w, 404, "sumber tidak ada di hasil pencarian terakhir; cari lagi")
+			return
+		}
+		pesan, err := sistem.MatikanSumber(*t)
+		if err != nil {
+			kirimGalat(w, 400, err.Error())
+			return
+		}
+		l.catat("info", "Sumber startup dimatikan [%s] %s: %s", t.Jenis, t.Nama, pesan)
+		kirimJSON(w, map[string]string{"pesan": pesan})
 	})
 
 	m.HandleFunc("GET /api/konfigurasi", func(w http.ResponseWriter, r *http.Request) {

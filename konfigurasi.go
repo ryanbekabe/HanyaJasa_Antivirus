@@ -44,6 +44,8 @@ type Konfigurasi struct {
 	Sumber                []Sumber   `json:"sumber"`
 	AturanFirewall        []AturanFW `json:"aturan_firewall"`
 	PembaruanTerakhir     string     `json:"pembaruan_terakhir"`
+	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"` // pasang versi baru aplikasi otomatis
+	VersiGagal            string     `json:"versi_gagal,omitempty"`
 }
 
 // URLTanda adalah lokasi basis tanda HanyaJasa (salinan tanda/tanda.txt di server www.hanyajasa.com).
@@ -69,6 +71,7 @@ func konfigurasiBawaan() Konfigurasi {
 		KarantinaOtomatis:   true,
 		MaksUkuranMB:        200,
 		PerbaruiOtomatisJam: 24,
+		PerbaruiAplikasi:    true,
 		Sumber: []Sumber{
 			{Nama: "tanda-hanyajasa", Jenis: "tanda", Aktif: true,
 				URL: URLTanda},

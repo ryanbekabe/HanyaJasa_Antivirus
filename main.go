@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -11,13 +12,15 @@ import (
 	"time"
 
 	"hanyajasa/antivirus/mesin"
+	"hanyajasa/antivirus/pembaruan"
 	"hanyajasa/antivirus/sistem"
 )
 
 // Versi aplikasi (tag rilis harus v<Versi>).
-const Versi = "0.1.2"
+// Variabel agar uji pembaruan bisa mengompilasi versi lain lewat -ldflags -X.
+var Versi = "0.1.3"
 
-const bantuan = `HanyaJasa Antivirus ` + Versi + `
+var bantuan = `HanyaJasa Antivirus ` + Versi + `
 
 Pemakaian:
   HanyaJasaAV.exe                 jalankan perlindungan + buka dasbor di peramban
@@ -26,6 +29,7 @@ Pemakaian:
        --karantina                sekaligus karantina ancaman
   hjav.exe perbarui               unduh tanda virus, daftar domain & IP berbahaya terbaru
   hjav.exe karantina daftar|pulihkan <id>|hapus <id>
+  hjav.exe sumber <program>       cari apa yang membuat program berjalan otomatis (Registry, Service, dll.)
   hjav.exe autostart nyala|mati   jalankan otomatis saat login Windows
   hjav.exe versi
 
@@ -45,6 +49,8 @@ func main() {
 	switch perintah {
 	case "", "latar":
 		jalankan(dir, perintah == "")
+	case "lanjut": // dipakai pembaruan aplikasi
+		lanjutkan(dir, arg[1:])
 	case "pindai":
 		os.Exit(cliPindai(dir, arg[1:]))
 	case "perbarui":
@@ -54,6 +60,8 @@ func main() {
 		}
 	case "karantina":
 		cliKarantina(dir, arg[1:])
+	case "sumber":
+		cliSumber(strings.Join(arg[1:], " "))
 	case "autostart":
 		nyala := len(arg) > 1 && arg[1] == "nyala"
 		if err := sistem.Autostart(nyala); err != nil {
@@ -82,29 +90,49 @@ func buatLayanan(dir string) *Layanan {
 }
 
 func jalankan(dir string, buka bool) {
-	l := buatLayanan(dir)
-	k := l.kfg.Ambil()
-	token := tokenDasbor(dir)
-	url := "http://127.0.0.1:" + strconv.Itoa(k.Port) + "/#t=" + token
-	ln, err := dengarkan(k.Port)
+	k, err := bukaKonfigurasi(dir)
+	if err != nil {
+		gagal(fmt.Errorf("konfigurasi rusak: %w", err))
+	}
+	port := k.Ambil().Port
+	ln, err := dengarkan(port)
 	if err != nil {
 		// sudah berjalan: cukup buka dasbornya
 		if buka {
-			sistem.BukaURL(url)
+			sistem.BukaURL(alamatDasbor(port, tokenDasbor(dir)))
 		}
 		return
 	}
+	layani(dir, ln, buka)
+}
+
+func alamatDasbor(port int, token string) string {
+	return "http://127.0.0.1:" + strconv.Itoa(port) + "/#t=" + token
+}
+
+func layani(dir string, ln net.Listener, buka bool) {
+	l := buatLayanan(dir)
+	l.pendengar = ln
+	k := l.kfg.Ambil()
+	token := tokenDasbor(dir)
+	url := alamatDasbor(k.Port, token)
 	l.catat("info", "HanyaJasa Antivirus %s mulai (admin: %v)", Versi, sistem.Admin())
 	if k.PantauAktif {
 		l.aturPantau(true)
 	}
 	go l.perbaruiBerkala(context.Background())
+	go l.aplikasiBerkala(context.Background())
+	go pembaruan.Bersihkan(l.exe)
 	if buka {
 		go func() { time.Sleep(300 * time.Millisecond); sistem.BukaURL(url) }()
 	}
 	fmt.Println("Dasbor:", url)
 	srv := &http.Server{Handler: penjaga(k.Port, token, l.rute()), ReadHeaderTimeout: 10 * time.Second}
-	gagal(srv.Serve(ln))
+	err := srv.Serve(ln)
+	if l.beralih.Load() {
+		select {} // port diserahkan ke versi baru; alihkan() yang mengakhiri proses ini
+	}
+	gagal(err)
 }
 
 func cliPindai(dir string, arg []string) int {
@@ -145,6 +173,26 @@ func cliPindai(dir string, arg []string) int {
 		return 1
 	}
 	return 0
+}
+
+func cliSumber(program string) {
+	h, err := sistem.CariSumber(program)
+	if err != nil {
+		gagal(err)
+	}
+	if !h.Admin {
+		fmt.Println("Catatan: tanpa Administrator sebagian tugas terjadwal tidak terlihat.")
+	}
+	for _, g := range h.Galat {
+		fmt.Println("Galat:", g)
+	}
+	for _, p := range h.Proses {
+		fmt.Printf("Berjalan: %s PID %d sejak %s\n    %s\n    induk: %s\n    %s\n", p.Nama, p.PID, p.Mulai, p.Jalur, strings.Join(p.Rantai, " <- "), p.Petunjuk)
+	}
+	for _, t := range h.Temuan {
+		fmt.Printf("[%s] %s (%s)\n    %s\n    %s\n", t.Jenis, t.Nama, t.Status, t.Lokasi, t.Perintah)
+	}
+	fmt.Printf("%d sumber ditemukan.\n", len(h.Temuan))
 }
 
 func cliKarantina(dir string, arg []string) {

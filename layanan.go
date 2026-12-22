@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/netip"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"hanyajasa/antivirus/internet"
@@ -52,6 +54,10 @@ type Layanan struct {
 	peristiwa  []Peristiwa
 	tugas      *Tugas
 	pantauStop context.CancelFunc
+	aplikasi   KeadaanAplikasi
+	temuan     []sistem.Temuan // hasil "Cari sumber startup" terakhir
+	pendengar  net.Listener
+	beralih    atomic.Bool // port sedang diserahkan ke versi baru
 	ipBahaya   *internet.DaftarIP
 	sibuk      sync.Mutex // satu pembaruan/penerapan dalam satu waktu
 }

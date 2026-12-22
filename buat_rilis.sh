@@ -3,7 +3,7 @@
 # Dipakai GitHub Actions; bisa juga dijalankan manual di Linux/macOS yang punya Go 1.22+.
 set -euo pipefail
 cd "$(dirname "$0")"
-V=$(sed -n 's/^const Versi = "\(.*\)"/\1/p' main.go)
+V=$(sed -n 's/^var Versi = "\(.*\)"/\1/p' main.go)
 rm -rf dist && mkdir -p dist
 # Setiap .exe dan ZIP harus lolos mesin sendiri (mencegah salah deteksi seperti v0.1.0-v0.1.1).
 UJI=$(mktemp -d)

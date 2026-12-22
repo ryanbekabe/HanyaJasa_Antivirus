@@ -16,5 +16,9 @@ for A in amd64 386 arm64; do
 done
 install -m 644 tanda/tanda.txt "$D/tanda.txt"
 (cd "$D" && sha256sum HanyaJasaAV-*.zip > SHA256SUMS && chmod 644 SHA256SUMS)
+# Manifes pembaruan otomatis, terakhir agar ZIP-nya pasti sudah tersedia. Ditandatangani kunci penerbit.
+go run ./alat/manifes buat "${KUNCI_AV:-$HOME/.config/hanyajasa/antivirus-pembaruan-privat.key}" "$V" "$SEM" https://www.hanyajasa.com/unduh/antivirus > "$SEM/versi.json"
+install -m 644 "$SEM/versi.json" "$D/versi.json.baru"
+mv -f "$D/versi.json.baru" "$D/versi.json"
 echo "Terbit: $TAG → https://www.hanyajasa.com/unduh/antivirus/"
 ls -l "$D"

@@ -58,6 +58,8 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
   <div class="item"><div><b>Jalan saat Windows menyala</b><span>autostart saat login</span></div><label class="saklar"><input type="checkbox" data-fitur="autostart"><i></i></label></div>
   <div class="item"><div><b>Basis tanda</b><span id="rTanda"></span></div><button class="tbl abu" id="btnPerbarui">Perbarui</button></div>
   <div class="item"><div><b>Karantina</b><span id="rKarantina"></span></div><button class="tbl abu" onclick="buka('karantina')">Lihat</button></div>
+  <div class="item"><div><b>Versi aplikasi</b><span id="rApp"></span></div><button class="tbl abu" id="btnApp">Cek versi baru</button></div>
+  <div class="item"><div><b>Perbarui aplikasi otomatis</b><span>unduh & pasang versi baru sendiri</span></div><label class="saklar"><input type="checkbox" data-fitur="aplikasi"><i></i></label></div>
  </div>
 </section>
 
@@ -87,7 +89,10 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
   <p class="redup">Koneksi ke alamat publik. Baris merah = tujuan ada di daftar IP berbahaya.</p><div id="tblKoneksi"></div></div>
 </section>
 
-<section id="startup"><div class="kartu"><h2>Program yang berjalan otomatis <button class="tbl abu" style="float:right" onclick="muatStartup()">Periksa</button></h2>
+<section id="startup"><div class="kartu"><h2>Cari sumber startup</h2>
+ <p class="redup">Program terus muncul walau sudah dimatikan? Temukan pemicunya: Registry, Service, Task Scheduler, folder Startup, ekstensi/COM, WMI, atau program lain. Isi nama atau jalur lengkapnya (jalur lengkap lebih teliti: pemicu dari program lain di folder aplikasi yang sama ikut dicari).</p>
+ <div class="baris"><input type="text" id="cariProg" placeholder="wpscloudsvr.exe atau C:\Users\Nama\AppData\Local\...\program.exe"><button class="tbl" id="btnCari">Cari</button></div>
+ <div id="hasilSumber"></div></div><div class="kartu"><h2>Program yang berjalan otomatis <button class="tbl abu" style="float:right" onclick="muatStartup()">Periksa</button></h2>
  <p class="redup">Malware sering memasang dirinya di sini agar ikut jalan setiap Windows menyala. Setiap program ikut dipindai.</p><div id="tblStartup"></div></div></section>
 
 <section id="peristiwa"><div class="kartu"><h2>Riwayat</h2><div id="tblPeristiwa"></div></div></section>
@@ -123,8 +128,9 @@ function buka(h){$$('nav button').forEach(b=>b.classList.toggle('aktif',b.datase
 $$('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.h));
 function tabel(kolom,baris){if(!baris.length)return '<p class="redup">Kosong.</p>';return '<table><tr>'+kolom.map(k=>'<th>'+k+'</th>').join('')+'</tr>'+baris.join('')+'</table>';}
 
-let st={};
+let st={},versiAwal;
 async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#statusJudul').textContent='Tidak terhubung: '+e.message;return;}
+ versiAwal??=st.versi;if(st.versi!==versiAwal){location.reload();return;} // aplikasi baru saja diperbarui
  $('#versi').textContent='v'+st.versi+' · '+st.os;$('#bukanAdmin').style.display=st.admin?'none':'block';
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
  const aman=st.pantau&&st.web&&st.ip;$('#lencana').style.background=aman?'var(--hijau)':(st.pantau?'var(--kuning)':'var(--merah)');$('#lencana').textContent=aman?'✓':'!';
@@ -134,6 +140,8 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
  $('#rWeb').textContent=$('#iWeb').textContent=st.domain_diblokir?st.domain_diblokir.toLocaleString('id')+' domain diblokir':'mati';
  $('#rIP').textContent=st.ip_daftar.toLocaleString('id')+' alamat di daftar'+(st.ip?'':' (belum diterapkan)');
  $('#rTanda').textContent=st.tanda.toLocaleString('id')+' tanda';$('#rKarantina').textContent=st.karantina+' berkas';
+ const a=st.app;$('#rApp').textContent='v'+st.versi+(a.proses?' · memeriksa / memasang pembaruan…':a.tersedia?' · tersedia v'+a.tersedia+(a.galat?' ('+a.galat+')':''):a.galat?' · '+a.galat:a.dicek?' · terbaru (dicek '+a.dicek.slice(0,16)+')':'');
+ $('#btnApp').textContent=a.tersedia?'Pasang v'+a.tersedia:'Cek versi baru';$('#btnApp').disabled=a.proses;
  const t=st.tugas;$('#btnBatal').disabled=!(t&&t.berjalan);
  if(t){$('#tugas').innerHTML=(t.berjalan?'<progress></progress>⏳ Memindai… ':'✔ Selesai '+esc(t.selesai)+' · ')+'<b>'+t.diperiksa+'</b> berkas diperiksa, '+t.dilewati+' dilewati, <b class="'+(t.ancaman.length?'t-Berbahaya':'')+'">'+t.ancaman.length+' ancaman</b><br><span class="redup">'+esc(t.sekarang)+'</span>';
   $('#tugasAncaman').innerHTML=tabel(['Tingkat','Berkas','Ancaman','Tindakan'],t.ancaman.map(h=>{const k=(h.alasan||[]).find(a=>a.startsWith('karantina:'));
@@ -141,10 +149,12 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
 }
 $('#tugasAncaman').onclick=async e=>{const j=e.target.dataset.k;if(!j)return;try{await post('/api/karantina/masukkan',{jalur:j});e.target.replaceWith('Dikarantina');pesan('Dikarantina');}catch(x){pesan(x.message)}};
 $$('input[data-fitur]').forEach(i=>i.onchange=async()=>{i.dataset.sibuk=1;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=true);
- if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart')pesan('Memproses… (bisa beberapa detik)');
+ if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi')pesan('Memproses… (bisa beberapa detik)');
  try{const r=await post('/api/atur',{fitur:i.dataset.fitur,aktif:i.checked});pesan(r.pesan);}catch(e){pesan(e.message)}
  delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();});
 $('#btnPerbarui').onclick=async e=>{e.target.disabled=true;pesan('Mengunduh pembaruan…');try{const r=await api('/api/perbarui',{method:'POST',body:'{}'});pesan(r.join('\n'));}catch(x){pesan(x.message)}e.target.disabled=false;muatStatus();};
+$('#btnApp').onclick=async()=>{try{if(st.app?.tersedia){await post('/api/aplikasi/pasang',{});pesan('Mengunduh & memasang versi baru. Aplikasi akan memulai ulang sendiri.');}
+ else{const a=await post('/api/aplikasi/cek',{});pesan(a.tersedia?'Versi baru tersedia: v'+a.tersedia:'Aplikasi sudah versi terbaru');}}catch(e){pesan(e.message)}muatStatus();};
 async function pindai(j){try{await post('/api/pindai',{jenis:j,jalur:j=='jalur'?[$('#jalur').value]:[]});buka('pindai');muatStatus();}catch(e){pesan(e.message)}}
 
 async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td>'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>'));}
@@ -162,6 +172,19 @@ async function muatKoneksi(){try{const d=await api('/api/koneksi');d.sort((a,b)=
 async function muatStartup(){$('#tblStartup').innerHTML='<progress></progress>';const d=await api('/api/startup');
  $('#tblStartup').innerHTML=tabel(['Nama','Program','Hasil',''],d.map(x=>'<tr><td>'+esc(x.nama)+'<br><span class="redup">'+esc(x.sumber)+'</span></td><td>'+esc(x.perintah)+'</td><td class="t-'+esc(x.hasil.tingkat)+'">'+esc(x.hasil.tingkat)+' '+esc(x.hasil.ancaman||x.hasil.galat||'')+'</td><td><button class="tbl abu" data-s="'+esc(x.sumber)+'" data-n="'+esc(x.nama)+'">Matikan</button></td></tr>'));}
 $('#tblStartup').onclick=async e=>{const n=e.target.dataset.n;if(!n)return;if(!confirm('Matikan "'+n+'" dari startup?'))return;try{await post('/api/startup/hapus',{Sumber:e.target.dataset.s,Nama:n});pesan('Dimatikan');}catch(x){pesan(x.message)}muatStartup();};
+let hs;
+async function cariSumber(){const b=$('#btnCari'),d=$('#hasilSumber');b.disabled=true;d.innerHTML='<progress></progress><p class="redup">Mencari… bisa sampai satu menit.</p>';
+ try{hs=await post('/api/startup/cari',{program:$('#cariProg').value});
+ const n=hs.temuan.filter(t=>t.aktif).length;
+ d.innerHTML=(hs.admin?'':'<p class="peringatan">Tanpa Administrator, sebagian tugas terjadwal tidak terlihat dan Service tidak bisa dimatikan.</p>')+(hs.galat||[]).map(g=>'<p class="t-galat">'+esc(g)+'</p>').join('')
+ +'<h2>Sedang berjalan</h2>'+(hs.proses.length?tabel(['PID','Program','Dinyalakan oleh'],hs.proses.map(p=>'<tr><td>'+p.pid+'</td><td>'+esc(p.jalur||p.nama)+'<br><span class="redup">sejak '+esc(p.mulai)+'</span></td><td><b>'+esc(p.petunjuk)+'</b><br><span class="redup">'+esc(p.rantai.join(' ← '))+'</span></td></tr>')):'<p class="redup">Program ini tidak sedang berjalan.</p>')
+ +'<h2>Sumber ditemukan: '+hs.temuan.length+' ('+n+' aktif)</h2>'+(hs.folder?'<p class="redup">Folder aplikasi yang ikut dicari: '+esc(hs.folder)+'</p>':'')
+ +tabel(['Jenis','Nama & lokasi','Perintah','Status',''],hs.temuan.map((t,i)=>'<tr><td><b>'+esc(t.jenis)+'</b></td><td>'+esc(t.nama)+'<br><span class="redup">'+esc(t.lokasi)+'</span></td><td>'+esc(t.perintah)+(t.persis?'':'<br><span class="redup">program lain dari aplikasi yang sama</span>')+'</td><td>'+esc(t.status)+'</td><td>'+(t.bisa?'<button class="tbl abu" data-i="'+i+'">'+(t.menghapus?'Hapus':'Nonaktifkan')+'</button>':'')+'</td></tr>'));
+ }catch(e){d.innerHTML='<p class="t-galat">'+esc(e.message)+'</p>'}b.disabled=false;}
+$('#btnCari').onclick=cariSumber;
+$('#hasilSumber').onclick=async e=>{const t=hs?.temuan[e.target.dataset.i];if(!t)return;
+ if(!confirm((t.menghapus?'Hapus entri startup "':'Nonaktifkan '+t.jenis+' "')+t.nama+'"?\n\n'+t.perintah+'\n\n'+(t.menghapus?'Entri ini dihapus permanen; programnya sendiri tidak dihapus.':'Bisa dinyalakan lagi nanti. Fitur aplikasi terkait mungkin berhenti bekerja.')))return;
+ try{const r=await post('/api/startup/matikan',{jenis:t.jenis,lokasi:t.lokasi,nama:t.nama});pesan(r.pesan);await cariSumber();}catch(x){pesan(x.message)}};
 async function muatPeristiwa(){const d=await api('/api/peristiwa');$('#tblPeristiwa').innerHTML=tabel(['Waktu','Jenis','Keterangan'],d.map(p=>'<tr><td style="white-space:nowrap">'+esc(p.waktu)+'</td><td class="t-'+esc(p.jenis)+'">'+esc(p.jenis)+'</td><td>'+esc(p.pesan)+'</td></tr>'));}
 let kfg={};
 async function muatAtur(){kfg=await api('/api/konfigurasi');$('#aKO').checked=kfg.karantina_otomatis;$('#aKM').checked=kfg.karantina_mencurigakan;
