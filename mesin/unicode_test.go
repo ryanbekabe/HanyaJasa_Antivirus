@@ -28,6 +28,12 @@ func TestNamaUnicode(t *testing.T) {
 	}
 	p := basisUji(t)
 	d := t.TempDir()
+	// Pembersih t.TempDir berputar tanpa henti pada nama berakhiran titik/spasi di Windows.
+	t.Cleanup(func() {
+		if err := os.RemoveAll(JalurMentah(filepath.Join(d, "data"))); err != nil {
+			t.Error(err)
+		}
+	})
 	k := &Karantina{Dir: filepath.Join(d, "karantina")}
 	for _, n := range nama {
 		folder := filepath.Join(d, "data") + string(filepath.Separator) + n
