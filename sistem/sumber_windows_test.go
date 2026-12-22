@@ -91,12 +91,16 @@ func ujiCariSumber(t *testing.T, nama, folder string) {
 		o := map[string]Temuan{}
 		for _, x := range h.Temuan {
 			t.Logf("%+v", x)
-			o[x.Jenis] = x
+			if x.Pintasan != "" {
+				o["pintasan"] = x
+			} else {
+				o[x.Jenis] = x
+			}
 		}
 		return o
 	}
 	o := cari()
-	for _, j := range []string{JenisRegistri, JenisService, JenisTugas, JenisFolder} {
+	for _, j := range []string{JenisRegistri, JenisService, JenisTugas, JenisFolder, "pintasan"} {
 		if x, ada := o[j]; !ada || !x.Aktif || !x.Bisa || x.Persis == (j == JenisTugas) {
 			t.Errorf("%s: ada=%v %+v", j, ada, x)
 		}
@@ -118,9 +122,6 @@ func ujiCariSumber(t *testing.T, nama, folder string) {
 			}
 			if p := TujuanStartup(pintas); !strings.EqualFold(p, exe) {
 				t.Errorf("TujuanStartup %q", p)
-			}
-			if err := HapusStartup(x.Lokasi, x.Nama); err != nil {
-				t.Error(err)
 			}
 			pintasAda = true
 			continue
@@ -155,6 +156,9 @@ func ujiCariSumber(t *testing.T, nama, folder string) {
 	o = cari()
 	if _, ada := o[JenisRegistri]; ada {
 		t.Error("Run masih ada")
+	}
+	if _, ada := o["pintasan"]; ada {
+		t.Error("pintasan masih ada")
 	}
 	if _, ada := o[JenisFolder]; ada {
 		t.Error("folder Startup masih ada")
