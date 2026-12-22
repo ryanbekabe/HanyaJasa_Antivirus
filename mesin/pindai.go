@@ -110,7 +110,7 @@ func (p *Pemindai) PindaiBerkas(jalur string) Hasil {
 	p.analisis(&h, filepath.Base(jalur), jalur, kepala)
 
 	// Periksa isi arsip ZIP (satu tingkat, dengan batas ukuran agar aman dari bom zip).
-	if !h.Ancam() && int64(len(kepala)) == h.Ukuran && bytes.HasPrefix(kepala, []byte("PK\x03\x04")) {
+	if !h.Ancam() && !p.Basis().Aman[h.SHA256] && int64(len(kepala)) == h.Ukuran && bytes.HasPrefix(kepala, []byte("PK\x03\x04")) {
 		p.pindaiZip(&h, kepala)
 	}
 	return h
@@ -177,6 +177,11 @@ func ekstensi(nama string) string {
 // analisis menilai isi berkas: tanda hash, pola, lalu heuristik.
 func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 	b := p.Basis()
+	if b.Aman[h.SHA256] {
+		h.Tingkat = Bersih
+		h.Alasan = []string{"rilis resmi HanyaJasa Antivirus"}
+		return
+	}
 	tambah := func(skor int, ancaman, alasan string) {
 		h.Skor += skor
 		h.Alasan = append(h.Alasan, alasan)

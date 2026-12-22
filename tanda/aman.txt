@@ -1,0 +1,21 @@
+# SHA-256 rilis resmi HanyaJasa Antivirus yang memuat basis tanda sebagai teks biasa (v0.1.0-v0.1.1),
+# sehingga terdeteksi oleh polanya sendiri. Rilis v0.1.2+ tidak perlu didaftarkan di sini.
+# Hanya daftar bawaan ini yang dipercaya; berkas unduhan tidak bisa menambah daftar aman.
+0fb9fe5a87dc52cd7fb2b9ac047a4e162faa500415f5a587f08ba3a75c3d0b40 HanyaJasaAV-0.1.0-windows-386.zip
+9a87fb37df22b84a2fcb83a7d2c340c309d4b5b76dd2c85c5700a3685d188593 HanyaJasaAV-0.1.0-windows-386/HanyaJasaAV.exe
+8d9c60e5a2d052cda1eff4ada692c00a3d2b3349c0a3debcfdff3456e4f7437d HanyaJasaAV-0.1.0-windows-386/hjav.exe
+2cc8955f30a933f557604178beb1939c43a55df8288c8ea6bc48450bb7d78747 HanyaJasaAV-0.1.0-windows-amd64.zip
+67d5d16aff89031700c0a4683deec76b184675b9c61a62e12067fba125210b5a HanyaJasaAV-0.1.0-windows-amd64/HanyaJasaAV.exe
+4998363f70f2c72b9d375be4e32c6d4fb529782517435b74d4c1da2ca6540a11 HanyaJasaAV-0.1.0-windows-amd64/hjav.exe
+8783835e099062faba7be09f64f1d9e5f8e8ed3ae1f272c2a16030afef062f3f HanyaJasaAV-0.1.0-windows-arm64.zip
+3c0593dd5c4c8f6a07d732c2f64d50016d4b9f53ddeb373e66d9e90b7f173260 HanyaJasaAV-0.1.0-windows-arm64/HanyaJasaAV.exe
+5f019856037956dc4b912bd279de925b04cd69d1639603e2820183b6dcb79e6a HanyaJasaAV-0.1.0-windows-arm64/hjav.exe
+ff466542eaf65fd51c30f845e8e8b5e7f719f274fb0b9e61c13c6d3c2e5a592d HanyaJasaAV-0.1.1-windows-386.zip
+8c6e3c1ff10cf8bbb9e5927ec4fefc76c17c9967b8285a4e67225cc1aaab8ee1 HanyaJasaAV-0.1.1-windows-386/HanyaJasaAV.exe
+f285a49e3edf537cf3f6327a874aca9b0a19f7fb7352f363d14a2d0c506cd922 HanyaJasaAV-0.1.1-windows-386/hjav.exe
+ee2233ee88591930dd8e94c33f9737718a03018867d14c576e3856145b5ecf1a HanyaJasaAV-0.1.1-windows-amd64.zip
+c38271ed0acc5372c2c342fed07fd912413579c253a2fce05e00507268bc6766 HanyaJasaAV-0.1.1-windows-amd64/HanyaJasaAV.exe
+ae9530cb5af55ed7f11fc716fac3beab9689b86aacca2e3228dd3e3df24a29be HanyaJasaAV-0.1.1-windows-amd64/hjav.exe
+c595a31c570bf1c0adee2fbc0d3d7bb9ffb46e91fef2aabf3c1defac5e5f29a8 HanyaJasaAV-0.1.1-windows-arm64.zip
+1b707e15ffc681049b676665c637ea646f0ba8ff1db61360fd57b98012e9ef9e HanyaJasaAV-0.1.1-windows-arm64/HanyaJasaAV.exe
+e7dbc68593232312976d5ce0c18ac3bbd71e19000d43814e9f91e18530c05053 HanyaJasaAV-0.1.1-windows-arm64/hjav.exe

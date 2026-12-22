@@ -34,7 +34,8 @@ bisa diatur ikut dikarantina).
 1. Unduh `HanyaJasaAV-<versi>-windows-amd64.zip` dari **Releases** (atau tab **Actions → Artifacts**), ekstrak.
 2. Klik kanan **HanyaJasaAV.exe → Run as administrator** (hak admin diperlukan untuk Perlindungan Web,
    Blokir IP, dan Firewall; pemindaian & waktu-nyata tetap jalan tanpa admin).
-3. Dasbor terbuka di peramban. Klik **Perbarui**, lalu nyalakan saklar yang diinginkan.
+3. Dasbor terbuka di peramban (pertama kali harus dari aplikasi; sesudahnya
+   http://127.0.0.1:47110/ bisa dibuka langsung). Klik **Perbarui**, lalu nyalakan saklar yang diinginkan.
 4. Uji dengan berkas EICAR (berkas uji standar, bukan virus): https://www.eicar.org/download-anti-malware-testfile/
 
 Windows SmartScreen mungkin memperingatkan karena `.exe` belum bertanda tangan digital:
@@ -56,7 +57,7 @@ menghapus aturan firewall `HanyaJasaAV_*`.
 
 ## Menambah tanda virus
 
-Sunting `tanda/tanda.txt` (format dijelaskan di kepala berkas), push ke `main`, lalu salin ke server:
+Sunting `tanda/tanda.txt` (format dijelaskan di kepala berkas), jalankan `go generate ./tanda`, push ke `main`, lalu salin ke server:
 `cp tanda/tanda.txt /var/www/html/web/www.hanyajasa.com/unduh/antivirus/tanda.txt`.
 Komputer pengguna mengambilnya lewat **Perbarui** (dan otomatis tiap 24 jam) dari
 `https://www.hanyajasa.com/unduh/antivirus/tanda.txt`. Konfigurasi v0.1.0 yang masih memakai
@@ -72,9 +73,9 @@ GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Lin
 
 ```
 # naikkan const Versi di main.go, lalu
-git tag v0.1.1 && git push origin v0.1.1
+git tag v0.1.2 && git push origin v0.1.2
 # setelah Actions selesai, salin ke halaman unduhan www.hanyajasa.com
-bash terbitkan_hanyajasa_com.sh v0.1.1
+bash terbitkan_hanyajasa_com.sh v0.1.2
 ```
 
 Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.sh`.
@@ -89,7 +90,8 @@ mesin/           pemindai, heuristik, ZIP, karantina, pemantau waktu-nyata
 internet/        hosts, firewall (netsh), koneksi (netstat/tasklist), daftar domain & IP
 sistem/          proses tanpa jendela, admin, startup, autostart, kotak peringatan
 dasbor/          antarmuka HTML
-tanda/tanda.txt  basis tanda bawaan (ikut tertanam di .exe)
+tanda/tanda.txt  basis tanda bawaan (tertanam di .exe sebagai tanda.gz)
+tanda/aman.txt   SHA-256 rilis resmi lama yang tidak dianggap ancaman
 ```
 
 ## Batasan versi sederhana (rencana berikutnya)

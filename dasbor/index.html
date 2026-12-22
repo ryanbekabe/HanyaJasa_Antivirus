@@ -46,6 +46,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <button data-h="startup">Program Startup</button><button data-h="peristiwa">Riwayat</button><button data-h="atur">Pengaturan</button>
 </nav>
 <main>
+<div id="tanpaToken" class="peringatan" style="display:none"><b>Buka dasbor dari aplikasi HanyaJasa Antivirus</b><br>Demi keamanan, halaman ini hanya bisa dipakai setelah dibuka oleh aplikasinya. Klik dua kali <b>HanyaJasaAV.exe</b>; dasbor akan terbuka sendiri. Setelah itu alamat ini bisa dibuka langsung di peramban yang sama.<br><span class="redup">Perlindungan yang sedang berjalan tidak terganggu.</span></div>
 <div id="bukanAdmin" class="peringatan" style="display:none">⚠️ Berjalan <b>tanpa hak Administrator</b>. Pemindaian & perlindungan waktu-nyata tetap jalan, tetapi Perlindungan Web, Blokir IP, dan Firewall butuh: tutup aplikasi → klik kanan <b>HanyaJasaAV.exe</b> → <b>Run as administrator</b>.</div>
 
 <section id="ringkasan" class="aktif">
@@ -104,11 +105,17 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
 </main>
 <div id="pesan"></div>
 <script>
-const tok=(location.hash.match(/t=([0-9a-f]{32})/)||[])[1]||sessionStorage.getItem('t')||'';
-if(tok){sessionStorage.setItem('t',tok);history.replaceState(null,'','/');}
+// Token datang dari aplikasi (#t=…), lalu diingat peramban ini agar tab baru & bookmark tetap berfungsi.
+const tok=(location.hash.match(/t=([0-9a-f]{32})/)||[])[1]||localStorage.getItem('t')||'';
+if(tok){localStorage.setItem('t',tok);history.replaceState(null,'','/');}
+let terkunci=false,jadwal;
+function kunci(){if(terkunci)return;terkunci=true;clearInterval(jadwal);if(localStorage.getItem('t')===tok)localStorage.removeItem('t');
+ $('#tanpaToken').style.display='block';$('#nav').style.display='none';$$('section').forEach(s=>s.classList.remove('aktif'));$('#bukanAdmin').style.display='none';}
+// Dasbor dibuka dari aplikasi di tab lain: tab yang terkunci ikut pulih.
+addEventListener('storage',e=>{if(terkunci&&e.key==='t'&&e.newValue)location.reload();});
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(u,o={}){const r=await fetch(u,{...o,headers:{'X-Token':tok,'Content-Type':'application/json'}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.galat||('HTTP '+r.status));return j;}
+async function api(u,o={}){const r=await fetch(u,{...o,headers:{'X-Token':tok,'Content-Type':'application/json'}});const j=await r.json().catch(()=>({}));if(r.status==401)kunci();if(!r.ok)throw new Error(j.galat||('HTTP '+r.status));return j;}
 const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b)});
 function pesan(t){const p=$('#pesan');p.textContent=t;p.style.display='block';clearTimeout(p.t);p.t=setTimeout(()=>p.style.display='none',5000);}
 function buka(h){$$('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.h==h));$$('section').forEach(s=>s.classList.toggle('aktif',s.id==h));
@@ -163,7 +170,7 @@ async function muatAtur(){kfg=await api('/api/konfigurasi');$('#aKO').checked=kf
 async function simpanAtur(){let s;try{s=JSON.parse($('#aSumber').value)}catch(e){pesan('JSON sumber salah: '+e.message);return}
  const b=l=>$(l).value.split('\n');
  try{await post('/api/konfigurasi',{karantina_otomatis:$('#aKO').checked,karantina_mencurigakan:$('#aKM').checked,folder_pantau:b('#aFolder'),pengecualian:b('#aKecuali'),domain_diizinkan:b('#aDomain'),maks_ukuran_mb:+$('#aMaks').value||200,perbarui_otomatis_jam:+$('#aJam').value||0,sumber:s});pesan('Tersimpan');muatStatus();}catch(e){pesan(e.message)}}
-muatStatus();setInterval(()=>{muatStatus();if($('#peristiwa').classList.contains('aktif'))muatPeristiwa();},2000);
+if(!tok)kunci();else{muatStatus();jadwal=setInterval(()=>{muatStatus();if($('#peristiwa').classList.contains('aktif'))muatPeristiwa();},2000);}
 </script>
 </body>
 </html>

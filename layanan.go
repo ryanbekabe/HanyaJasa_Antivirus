@@ -140,7 +140,8 @@ func (l *Layanan) berkasUmpan(s Sumber) string {
 // muatBasis menggabungkan tanda bawaan dengan tanda hasil unduhan.
 func (l *Layanan) muatBasis() int {
 	b := mesin.BasisBaru()
-	b.Baca(strings.NewReader(tanda.Bawaan), "bawaan")
+	b.Baca(strings.NewReader(tanda.Bawaan()), "bawaan")
+	b.BacaAman(tanda.Aman)
 	for _, s := range l.kfg.Ambil().Sumber {
 		if s.Jenis != "tanda" || !s.Aktif {
 			continue

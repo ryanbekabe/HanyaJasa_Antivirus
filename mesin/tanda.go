@@ -29,12 +29,25 @@ type Pola struct {
 // Basis adalah kumpulan tanda yang dipakai pemindai.
 type Basis struct {
 	Hash  map[string]string // sha256 (huruf kecil) -> nama ancaman
+	Aman  map[string]bool   // sha256 rilis resmi HanyaJasa Antivirus
 	Pola  []Pola
 	kunci map[string]bool // mencegah pola yang sama termuat dua kali (bawaan + unduhan)
 }
 
 // BasisBaru membuat basis kosong.
-func BasisBaru() *Basis { return &Basis{Hash: map[string]string{}, kunci: map[string]bool{}} }
+func BasisBaru() *Basis {
+	return &Basis{Hash: map[string]string{}, Aman: map[string]bool{}, kunci: map[string]bool{}}
+}
+
+// BacaAman memuat daftar SHA-256 aman (kolom pertama tiap baris). Hanya untuk daftar
+// bawaan program: sumber unduhan tidak boleh menandai berkas sebagai aman.
+func (b *Basis) BacaAman(daftar string) {
+	for _, baris := range strings.Split(daftar, "\n") {
+		if k := strings.Fields(baris); len(k) > 0 && heks64(k[0]) {
+			b.Aman[strings.ToLower(k[0])] = true
+		}
+	}
+}
 
 // Jumlah mengembalikan banyaknya tanda.
 func (b *Basis) Jumlah() int { return len(b.Hash) + len(b.Pola) }

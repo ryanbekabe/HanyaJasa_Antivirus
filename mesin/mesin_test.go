@@ -18,7 +18,7 @@ var eicar = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-" + "ANTIVIRUS-TES
 
 func pemindaiUji(t *testing.T) *Pemindai {
 	b := BasisBaru()
-	if _, rusak, err := b.Baca(strings.NewReader(tanda.Bawaan), "bawaan"); err != nil || rusak != 0 {
+	if _, rusak, err := b.Baca(strings.NewReader(tanda.Bawaan()), "bawaan"); err != nil || rusak != 0 {
 		t.Fatalf("tanda bawaan: rusak=%d err=%v", rusak, err)
 	}
 	return PemindaiBaru(b)
@@ -119,9 +119,9 @@ func TestDeteksi(t *testing.T) {
 
 func TestBasisTanpaGanda(t *testing.T) {
 	b := BasisBaru()
-	b.Baca(strings.NewReader(tanda.Bawaan), "bawaan")
+	b.Baca(strings.NewReader(tanda.Bawaan()), "bawaan")
 	n := b.Jumlah()
-	b.Baca(strings.NewReader(tanda.Bawaan), "unduhan")
+	b.Baca(strings.NewReader(tanda.Bawaan()), "unduhan")
 	if b.Jumlah() != n {
 		t.Fatalf("tanda ganda terhitung: %d lalu %d", n, b.Jumlah())
 	}
@@ -216,5 +216,37 @@ func TestPemantau(t *testing.T) {
 	case j := <-dapat:
 		t.Fatalf("tidak diharapkan: %s", j)
 	case <-time.After(300 * time.Millisecond):
+	}
+}
+
+func TestRilisResmiAman(t *testing.T) {
+	isi := append([]byte("MZ"), []byte("vssadmin delete shadows /all")...)
+	d := folderUji(t)
+	j := tulis(t, d, "hjav.exe", isi)
+	var z bytes.Buffer
+	w := zip.NewWriter(&z)
+	f, _ := w.Create("rilis/hjav.exe")
+	f.Write(isi)
+	w.Close()
+	jz := tulis(t, d, "rilis.zip", z.Bytes())
+	p := pemindaiUji(t)
+	h := p.PindaiBerkas(j)
+	if !h.Ancam() || !p.PindaiBerkas(jz).Ancam() {
+		t.Fatalf("berkas uji seharusnya terdeteksi: %+v", h)
+	}
+	p.Basis().BacaAman("# komentar\r\n" + h.SHA256 + " hjav.exe\r\n")
+	for _, x := range []string{j, jz} {
+		if h := p.PindaiBerkas(x); h.Tingkat != Bersih {
+			t.Errorf("rilis resmi terdeteksi: %+v", h)
+		}
+	}
+	// berkas lain dengan pola yang sama harus tetap terdeteksi
+	if h := p.PindaiBerkas(tulis(t, d, "lain.exe", append(isi, 'x'))); !h.Ancam() {
+		t.Errorf("berkas tidak resmi lolos: %+v", h)
+	}
+	b := BasisBaru()
+	b.BacaAman(tanda.Aman)
+	if len(b.Aman) != 18 {
+		t.Errorf("daftar aman bawaan: %d, mau 18", len(b.Aman))
 	}
 }
