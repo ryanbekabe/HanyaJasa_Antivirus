@@ -19,11 +19,14 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
 | | Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
 | | Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
+| | Perisai Ransomware | **bawaan mati**; berkas umpan tersembunyi di Desktop, Documents, Pictures, dan Downloads diperiksa tiap 3 detik. Bila isinya diubah, namanya ditambahi ekstensi, atau hilang di dua folder, muncul peringatan beserta program yang baru terlihat. Memperingatkan saja, tidak menghentikan programnya |
+| | Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
 | Internet Security | Perlindungan web | domain malware & phishing (±18.000) diarahkan ke `0.0.0.0` lewat berkas `hosts` — berlaku untuk semua peramban & program |
 | | Blokir IP berbahaya | server kendali botnet (Feodo Tracker) & jaringan jahat (Spamhaus DROP) diblokir lewat Windows Firewall (masuk & keluar) |
 | | Firewall per program | blokir akses internet sebuah `.exe` |
 | | Pemantau koneksi | daftar koneksi aktif per program; tujuan yang masuk daftar IP berbahaya ditandai merah |
-| Sistem | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
+| Sistem | Pemeriksaan Keamanan | antivirus utama, firewall, versi & pembaruan Windows, UAC, SmartScreen, Remote Desktop, SMB1, login otomatis, proxy, ekstensi berkas; hanya membaca |
+| | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
 | | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
 | | Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
 | | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
@@ -60,6 +63,7 @@ hjav.exe pindai D:\ --karantina
 hjav.exe perbarui
 hjav.exe sumber C:\...\wpscloudsvr.exe     (apa yang membuat program ini berjalan otomatis)
 hjav.exe karantina daftar | pulihkan <id> | hapus <id>
+hjav.exe periksa                            (pengaturan keamanan Windows)
 hjav.exe autostart nyala | mati
 HanyaJasaAV.exe pasang | copot
 ```
@@ -143,6 +147,8 @@ pasang.go        pasang/copot, menu Explorer, menghentikan versi yang berjalan
 tray.go          warna & menu ikon tray, jeda, flashdisk
 tandasaya.go     tanda buatan pengguna
 program.go       catatan program berjalan & statistik dengan persetujuan
+ransomware.go    perisai ransomware (berkas umpan: mesin/umpan.go)
+jadwal.go        pindai cepat terjadwal
 sampel.go        kirim sampel virus atas permintaan pengguna
 server/          penerima sampel & statistik di www.hanyajasa.com (PHP), pasang: sudo bash server/pasang.sh
 klien.go         bicara dengan proses yang sedang berjalan

@@ -49,6 +49,9 @@ type Konfigurasi struct {
 	CatatProgram          bool       `json:"catat_program"`          // catat hash program yang berjalan, hanya di komputer ini
 	Statistik             string     `json:"statistik"`              // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
 	StatistikID           string     `json:"statistik_id,omitempty"` // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
+	Ransomware            bool       `json:"ransomware"`             // perisai ransomware: pantau berkas umpan
+	Umpan                 []string   `json:"umpan,omitempty"`        // berkas umpan yang dipasang
+	Jadwal                Jadwal     `json:"jadwal"`                 // pindai cepat terjadwal
 	VersiGagal            string     `json:"versi_gagal,omitempty"`
 }
 
@@ -78,6 +81,7 @@ func konfigurasiBawaan() Konfigurasi {
 		PerbaruiAplikasi:    true,
 		PindaiUSB:           true,
 		CatatProgram:        true,
+		Jadwal:              Jadwal{Jam: 12, Hari: 5},
 		Sumber: []Sumber{
 			{Nama: "tanda-hanyajasa", Jenis: "tanda", Aktif: true,
 				URL: URLTanda},
@@ -142,6 +146,7 @@ func (p *Penyimpan) Ambil() Konfigurasi {
 	k.DomainDiizinkan = append([]string(nil), p.k.DomainDiizinkan...)
 	k.Sumber = append([]Sumber(nil), p.k.Sumber...)
 	k.AturanFirewall = append([]AturanFW(nil), p.k.AturanFirewall...)
+	k.Umpan = append([]string(nil), p.k.Umpan...)
 	return k
 }
 

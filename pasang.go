@@ -212,6 +212,9 @@ func copot(dir string) error {
 		}
 	}
 	l.terapkanIP(false)
+	if _, err := l.aturRansomware(false); err != nil { // cabut berkas umpan
+		g = append(g, err)
+	}
 	for _, a := range l.kfg.Ambil().AturanFirewall {
 		if err := l.hapusAturan(a.Nama); err != nil {
 			g = append(g, err)
