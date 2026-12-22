@@ -52,4 +52,8 @@ func HapusDiriNanti(string) error                       { return errWindows }
 func TugasTerpasang() bool                              { return false }
 func JalankanTugas() error                              { return errWindows }
 func buatTugas(exe, pengguna string, nyala bool) error  { return errWindows }
+func regBaca(string) ([]NilaiReg, error)                { return nil, errWindows }
+func regTelusuri(string, func(NilaiReg)) error          { return errWindows }
+func regAda(string) bool                                { return false }
+func regHapusNilai(kunci, nama string) error            { return errWindows }
 func autostartRegistri() bool                           { return false }

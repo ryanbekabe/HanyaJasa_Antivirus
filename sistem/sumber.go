@@ -114,26 +114,6 @@ func (s Sasaran) Cocok(teks string) (kena, persis bool) {
 	return s.Folder != "" && strings.Contains(t, s.Folder), false
 }
 
-// NilaiReg adalah satu nilai registri.
-type NilaiReg struct{ Kunci, Nama, Tipe, Data string }
-
-var reNilai = regexp.MustCompile(`^    (.*?)    (REG_[A-Z_]+)(?:    (.*))?$`)
-
-// BacaRegDalam mengurai keluaran "reg query <kunci> /s".
-func BacaRegDalam(out string) []NilaiReg {
-	var o []NilaiReg
-	kunci := ""
-	for _, b := range strings.Split(out, "\n") {
-		b = strings.TrimRight(b, "\r")
-		if strings.HasPrefix(b, "HKEY_") {
-			kunci = b
-		} else if m := reNilai.FindStringSubmatch(b); m != nil && kunci != "" {
-			o = append(o, NilaiReg{kunci, m[1], m[2], strings.TrimSpace(m[3])})
-		}
-	}
-	return o
-}
-
 // TugasJadwal adalah satu tugas Task Scheduler.
 type TugasJadwal struct {
 	Nama, Perintah string
@@ -154,7 +134,7 @@ var (
 		"Event": "saat peristiwa tertentu", "Idle": "saat komputer menganggur", "SessionStateChange": "saat layar dikunci/dibuka", "Registration": "saat tugas dibuat"}
 )
 
-// BacaTugas mengurai keluaran "schtasks /query /xml ONE" (sama di semua bahasa Windows).
+// BacaTugas mengurai keluaran xmlTugas: "<!-- \nama -->" diikuti definisi XML-nya.
 func BacaTugas(out string) []TugasJadwal {
 	var o []TugasJadwal
 	for _, m := range reTugas.FindAllStringSubmatch(out, -1) {
@@ -209,6 +189,24 @@ func keluaran(nama string, arg ...string) (string, error) {
 	defer t.Stop()
 	err := c.Wait()
 	return teksKeluaran(o.Bytes()), err
+}
+
+const skripTugas = `[Console]::OutputEncoding=New-Object Text.UTF8Encoding $false;$ErrorActionPreference='Stop';` +
+	`$s=New-Object -ComObject Schedule.Service;$s.Connect();$o=New-Object Text.StringBuilder;` +
+	`function T($f){foreach($t in $f.GetTasks(1)){try{[void]$o.AppendLine('<!-- '+[Security.SecurityElement]::Escape($t.Path)+' -->').AppendLine($t.Xml)}catch{}};` +
+	`foreach($g in $f.GetFolders(0)){try{T $g}catch{}}};T $s.GetFolder('\');[Console]::Out.Write($o.ToString())`
+
+// xmlTugas mengambil definisi semua tugas terjadwal. schtasks.exe mengubah huruf non-Latin menjadi "?",
+// jadi hanya dipakai sebagai cadangan bila PowerShell dibatasi.
+func xmlTugas() (string, error) {
+	if out, err := keluaran("powershell", "-NoProfile", "-NonInteractive", "-Command", skripTugas); err == nil && strings.Contains(out, "<Task") {
+		return out, nil
+	}
+	out, err := keluaran("schtasks", "/query", "/xml", "ONE")
+	if out != "" {
+		err = nil
+	}
+	return out, err
 }
 
 type barisProses struct {
@@ -310,11 +308,8 @@ func CariSumber(program string) (HasilSumber, error) {
 		`HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run`, `HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce`,
 		`HKCU\` + cv + `\Policies\Explorer\Run`, `HKLM\` + cv + `\Policies\Explorer\Run`,
 		`HKCU\` + cvNT + `\Windows`, `HKLM\` + cvNT + `\Windows`, `HKCU\` + cvNT + `\Winlogon`, `HKLM\` + cvNT + `\Winlogon`, `HKCU\Environment`} {
-		out, err := keluaran("reg", "query", k)
-		if err != nil {
-			continue // kunci tidak ada
-		}
-		for _, v := range BacaRegDalam(out) {
+		nilai, _ := regBaca(k) // kunci boleh tidak ada
+		for _, v := range nilai {
 			if strings.EqualFold(k, `HKCU\Environment`) && !strings.EqualFold(v.Nama, "UserInitMprLogonScript") {
 				continue
 			}
@@ -331,23 +326,8 @@ func CariSumber(program string) (HasilSumber, error) {
 		}
 	}
 
-	// 2. Registry luas: reg.exe yang menyaring agar cepat
-	cari := []string{s.Berkas}
-	if s.Folder != "" {
-		cari = append(cari, strings.TrimSuffix(s.Folder, `\`))
-	}
-	luas := func(k string, f func(v NilaiReg)) {
-		sudah := map[NilaiReg]bool{}
-		for _, c := range cari {
-			out, _ := keluaran("reg", "query", k, "/s", "/d", "/f", c) // kode 1 = tidak ditemukan
-			for _, v := range BacaRegDalam(out) {
-				if !sudah[v] {
-					sudah[v] = true
-					f(v)
-				}
-			}
-		}
-	}
+	// 2. Registry luas
+	luas := func(k string, f func(v NilaiReg)) { regTelusuri(k, f) }
 	for _, k := range []string{`HKLM\Software\Microsoft\Active Setup\Installed Components`, `HKLM\Software\WOW6432Node\Microsoft\Active Setup\Installed Components`} {
 		luas(k, func(v NilaiReg) {
 			if strings.EqualFold(v.Nama, "StubPath") {
@@ -382,7 +362,7 @@ func CariSumber(program string) (HasilSumber, error) {
 	})
 
 	// 4. Task Scheduler
-	if out, err := keluaran("schtasks", "/query", "/xml", "ONE"); err != nil && out == "" {
+	if out, err := xmlTugas(); err != nil {
 		h.Galat = append(h.Galat, "Task Scheduler tidak bisa dibaca: "+err.Error())
 	} else {
 		for _, j := range BacaTugas(out) {
@@ -401,7 +381,7 @@ func CariSumber(program string) (HasilSumber, error) {
 			teks := `\` + x.Name()
 			if st, err := x.Info(); err == nil && st.Size() < 1<<20 {
 				b, _ := os.ReadFile(j)
-				teks += " " + strings.ReplaceAll(string(b), "\x00", "")
+				teks += " " + teksPintasan(b)
 			}
 			t := Temuan{Jenis: JenisFolder, Lokasi: d, Nama: x.Name(), Perintah: j, Status: "aktif saat login", Aktif: true, Bisa: true, Menghapus: true}
 			if dimatikan(d, x.Name()) {
@@ -433,16 +413,18 @@ func CariSumber(program string) (HasilSumber, error) {
 const statusManual = "manual (bisa dinyalakan program lain)"
 
 func statusService(kunci string) (string, bool) {
-	out, _ := keluaran("reg", "query", kunci, "/v", "Start")
 	mulai := int64(-1)
-	for _, v := range BacaRegDalam(out) {
-		mulai, _ = strconv.ParseInt(v.Data, 0, 32)
+	nilai, _ := regBaca(kunci)
+	for _, v := range nilai {
+		if strings.EqualFold(v.Nama, "Start") {
+			mulai, _ = strconv.ParseInt(v.Data, 0, 32)
+		}
 	}
 	switch mulai {
 	case 0, 1, 2:
 		return "otomatis saat Windows menyala", true
 	case 3:
-		if _, err := keluaran("reg", "query", kunci+`\TriggerInfo`); err == nil {
+		if regAda(kunci + `\TriggerInfo`) {
 			return "manual, tetapi dipicu peristiwa Windows", true
 		}
 		return statusManual, true
@@ -467,12 +449,9 @@ func dimatikan(sumber, nama string) bool {
 			sub = "Run32"
 		}
 	}
-	out, err := keluaran("reg", "query", akar+`\`+cv+`\Explorer\StartupApproved\`+sub, "/v", nama)
-	if err != nil {
-		return false
-	}
-	for _, v := range BacaRegDalam(out) {
-		if len(v.Data) >= 2 {
+	nilai, _ := regBaca(akar + `\` + cv + `\Explorer\StartupApproved\` + sub)
+	for _, v := range nilai {
+		if strings.EqualFold(v.Nama, nama) && len(v.Data) >= 2 {
 			b, err := strconv.ParseUint(v.Data[:2], 16, 8)
 			return err == nil && b&1 == 1
 		}

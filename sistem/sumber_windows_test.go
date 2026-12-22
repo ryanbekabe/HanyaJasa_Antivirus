@@ -16,8 +16,15 @@ func TestCariSumberWindows(t *testing.T) {
 	if os.Getenv("GITHUB_ACTIONS") == "" {
 		t.Skip("mengubah registri & service; hanya dijalankan di GitHub Actions")
 	}
-	nama := fmt.Sprintf("hjavuji%d", os.Getpid())
-	d := filepath.Join(os.Getenv("LOCALAPPDATA"), "HanyaJasaUji", "Aplikasi Uji", "1.2.3")
+	for _, akhir := range []string{"", "ПускД日本ꦲ"} {
+		t.Run("nama"+akhir, func(t *testing.T) {
+			ujiCariSumber(t, fmt.Sprintf("hjavuji%d%s", os.Getpid(), akhir), "Aplikasi Uji"+akhir)
+		})
+	}
+}
+
+func ujiCariSumber(t *testing.T, nama, folder string) {
+	d := filepath.Join(os.Getenv("LOCALAPPDATA"), "HanyaJasaUji", folder, "1.2.3")
 	os.MkdirAll(d, 0o755)
 	exe := filepath.Join(d, nama+".exe")
 	cmd, err := os.ReadFile(filepath.Join(os.Getenv("SystemRoot"), "System32", "ping.exe"))
@@ -72,8 +79,8 @@ func TestCariSumberWindows(t *testing.T) {
 		}
 	}
 	skrip := nama + "skrip"
-	bat := `C:\UjiSkrip\service.bat` // di luar folder aplikasi agar tidak ikut terjaring cari()
-	jalan("schtasks", "/create", "/tn", skrip, "/tr", "powershell.exe "+bat, "/sc", "ONLOGON", "/f")
+	bat := `C:\UjiSkrip\` + folder + `\service.bat` // di luar folder aplikasi agar tidak ikut terjaring cari()
+	jalan("schtasks", "/create", "/tn", skrip, "/tr", "powershell.exe '"+bat+"'", "/sc", "ONLOGON", "/f")
 	t.Cleanup(func() { exec.Command("schtasks", "/delete", "/tn", skrip, "/f").Run() })
 	daftar, galat := DaftarOtomatis()
 	if len(galat) > 0 {
@@ -83,6 +90,13 @@ func TestCariSumberWindows(t *testing.T) {
 	for _, x := range daftar {
 		if strings.Contains(x.Nama, nama) {
 			ada[x.Jenis+x.Nama] = x.Aktif && x.Bisa
+			if x.Jenis == JenisRegistri || x.Jenis == JenisService {
+				if p, _ := ProgramDituju(x.Perintah); !strings.EqualFold(p, exe) {
+					t.Errorf("%s: jalur program rusak: %q, mau %q", x.Jenis, p, exe)
+				} else if _, err := os.Stat(p); err != nil {
+					t.Error(err)
+				}
+			}
 		}
 		if p, s := ProgramDituju(x.Perintah); strings.Contains(x.Nama, skrip) && (!s || !strings.EqualFold(p, bat)) {
 			t.Errorf("tujuan skrip salah: %q %v", p, s)

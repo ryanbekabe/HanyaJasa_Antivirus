@@ -111,8 +111,11 @@ func JalankanTugas() error { return jalan("schtasks", "/run", "/tn", NamaTugas) 
 var rePemicuMati = regexp.MustCompile(`(?s)<LogonTrigger>.*?<Enabled>\s*false\s*</Enabled>.*?</LogonTrigger>`)
 
 func autostartRegistri() bool {
-	if Perintah("reg", "query", kunciAuto, "/v", namaAuto).Run() == nil {
-		return true
+	nilai, _ := regBaca(kunciAuto)
+	for _, v := range nilai {
+		if strings.EqualFold(v.Nama, namaAuto) {
+			return true
+		}
 	}
 	o, err := Perintah("schtasks", "/query", "/tn", NamaTugas, "/xml").Output()
 	return err == nil && strings.Contains(string(o), "<LogonTrigger>") && !rePemicuMati.Match(o)

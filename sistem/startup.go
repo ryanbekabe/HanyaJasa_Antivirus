@@ -28,24 +28,6 @@ type EntriStartup struct {
 	Program  string `json:"program"`
 }
 
-// BacaRegQuery mengurai keluaran "reg query <kunci>".
-func BacaRegQuery(kunci, out string) []EntriStartup {
-	var e []EntriStartup
-	for _, b := range strings.Split(out, "\n") {
-		b = strings.TrimRight(b, "\r")
-		if !strings.HasPrefix(b, "    ") {
-			continue
-		}
-		f := strings.SplitN(strings.TrimSpace(b), "    ", 3)
-		if len(f) != 3 || !strings.HasPrefix(f[1], "REG_") {
-			continue
-		}
-		v := strings.TrimSpace(f[2])
-		e = append(e, EntriStartup{Sumber: kunci, Nama: f[0], Perintah: v, Program: JalurProgram(v)})
-	}
-	return e
-}
-
 // DaftarStartup mengumpulkan program startup dari registri dan folder Startup.
 func DaftarStartup() []EntriStartup {
 	if runtime.GOOS != "windows" {
@@ -53,9 +35,11 @@ func DaftarStartup() []EntriStartup {
 	}
 	var semua []EntriStartup
 	for _, k := range KunciRun {
-		out, err := Perintah("reg", "query", k).Output()
-		if err == nil {
-			semua = append(semua, BacaRegQuery(k, string(out))...)
+		nilai, _ := regBaca(k) // kunci boleh tidak ada
+		for _, v := range nilai {
+			if v.Data != "" {
+				semua = append(semua, EntriStartup{Sumber: k, Nama: v.Nama, Perintah: v.Data, Program: JalurProgram(v.Data)})
+			}
 		}
 	}
 	for _, d := range FolderPenting()[4:] {
@@ -75,11 +59,7 @@ func DaftarStartup() []EntriStartup {
 func HapusStartup(sumber, nama string) error {
 	for _, k := range KunciRun {
 		if k == sumber {
-			out, err := Perintah("reg", "delete", k, "/v", nama, "/f").CombinedOutput()
-			if err != nil {
-				return fmt.Errorf("gagal: %s", strings.TrimSpace(string(out)))
-			}
-			return nil
+			return regHapusNilai(k, nama)
 		}
 	}
 	for _, d := range FolderPenting()[4:] {
