@@ -52,6 +52,7 @@ type Konfigurasi struct {
 	Ransomware            bool       `json:"ransomware"`                // perisai ransomware: pantau berkas umpan
 	Umpan                 []string   `json:"umpan,omitempty"`           // berkas umpan yang dipasang
 	Jadwal                Jadwal     `json:"jadwal"`                    // pindai cepat terjadwal
+	StatistikOS           bool       `json:"statistik_os"`              // persetujuan itu sudah mencakup versi Windows (sejak v0.5.1)
 	Buronan               string     `json:"buronan"`                   // sampel yang diminta HanyaJasa: "" tanya tiap berkas | ya | tidak
 	BuronanDijawab        []string   `json:"buronan_dijawab,omitempty"` // SHA-256 yang sudah dikirim atau ditolak
 	VersiGagal            string     `json:"versi_gagal,omitempty"`

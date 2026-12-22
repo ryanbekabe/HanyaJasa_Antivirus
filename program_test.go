@@ -158,6 +158,10 @@ func TestStatistikServer(t *testing.T) {
 	php := phpUji(t)
 	d := t.TempDir()
 	db := filepath.Join(d, "program.db")
+	osUji := []string{"Windows 11 24H2 (build 26100) x64", "Windows 10 22H2 (build 19045) x86"}
+	osAsli, osKini := versiOS, ""
+	versiOS = func() string { return osKini }
+	defer func() { versiOS = osAsli }()
 	sql, _ := os.ReadFile("server/program.sql")
 	kueri := func(q string) string {
 		t.Helper()
@@ -192,7 +196,8 @@ func TestStatistikServer(t *testing.T) {
 
 	var p []*Layanan
 	bersama := tulis(t, filepath.Join(d, "bersama.exe"), "sama")
-	for _, n := range []string{"satu", "dua"} {
+	for i, n := range []string{"satu", "dua"} {
+		osKini = osUji[i]
 		l := layananUji(t)
 		milik := tulis(t, filepath.Join(d, "Счёт "+n+".exe"), n)
 		l.catatProgram(context.Background(), []string{bersama, milik}, 0)
@@ -213,6 +218,32 @@ func TestStatistikServer(t *testing.T) {
 	}
 	if s := kueri("SELECT nama,(SELECT COUNT(*) FROM terlihat t WHERE t.sha=program.sha) FROM program ORDER BY nama"); s != "bersama.exe|2\nСчёт dua.exe|1\nСчёт satu.exe|1" {
 		t.Errorf("isi server:\n%s", s)
+	}
+
+	if s := kueri("SELECT DISTINCT os FROM terlihat ORDER BY os"); s != osUji[1]+"\n"+osUji[0] {
+		t.Errorf("OS: %s", s)
+	}
+	// Persetujuan dari sebelum v0.5.1 belum mencakup OS: tidak dikirim sampai disetujui lagi, lalu dilengkapi
+	kueri("DELETE FROM terlihat")
+	for _, l := range p {
+		l.kfg.Ubah(func(k *Konfigurasi) { k.StatistikOS = false })
+		l.belumDikirim()
+		if err := l.urusStatistik(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s := kueri("SELECT COUNT(*), SUM(os <> '') FROM terlihat"); s != "4|0" {
+		t.Errorf("OS terkirim tanpa persetujuan: %s", s)
+	}
+	for i, l := range p {
+		osKini = osUji[i]
+		l.aturStatistik(true)
+		if err := l.urusStatistik(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s := kueri("SELECT COUNT(*), SUM(os <> '') FROM terlihat"); s != "4|4" {
+		t.Errorf("OS tidak dilengkapi: %s", s)
 	}
 
 	// Pencocokan dengan layanan tiruan
@@ -268,7 +299,7 @@ func TestStatistikServer(t *testing.T) {
 	kueri("UPDATE program SET dicek = 0")
 	cocok("--kabari")
 	if len(pesan) != 1 || !strings.HasPrefix(pesan[0], "/botRHS/sendMessage -123 ") || !strings.Contains(pesan[0], "2 temuan baru") ||
-		!strings.Contains(pesan[0], "Terlihat di 2 komputer") || !strings.Contains(pesan[0], sah) {
+		!strings.Contains(pesan[0], "Terlihat di 2 komputer (Windows 1") || !strings.Contains(pesan[0], sah) {
 		t.Errorf("pemberitahuan: %q", pesan)
 	}
 	cocok("--kabari") // tidak ada yang baru: diam

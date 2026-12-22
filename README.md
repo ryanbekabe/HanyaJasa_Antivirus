@@ -29,7 +29,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
 | | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
 | | Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
-| | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
+| | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
 | | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
 | | Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
 | | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |

@@ -15,6 +15,10 @@ php7.4 -l www.hanyajasa.com/api/program.php
 D=/var/lib/hanyajasa-program
 install -d -o www-data -g www-data -m 700 "$D"
 sudo -u www-data php7.4 -r 'umask(0077); $d = new PDO("sqlite:" . $argv[1]); $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $d->exec(stream_get_contents(STDIN));' "$D/program.db" < program.sql
+# Basis data dari sebelum v0.5.1 belum punya kolom versi Windows
+sudo -u www-data php7.4 -r '$d = new PDO("sqlite:" . $argv[1]); $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  $k = array_column($d->query("PRAGMA table_info(terlihat)")->fetchAll(PDO::FETCH_ASSOC), "name");
+  if (!in_array("os", $k, true)) $d->exec("ALTER TABLE terlihat ADD COLUMN os TEXT NOT NULL DEFAULT " . $d->quote(""));' "$D/program.db"
 # sampel.php memakai tabel buronan, jadi dipasang setelah basis datanya siap
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/sampel.php "$SITUS/api/sampel.php"
 echo "Terpasang: https://www.hanyajasa.com/api/sampel.php"

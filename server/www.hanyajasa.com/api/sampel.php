@@ -129,6 +129,7 @@ $teks = ($buronan === null ? "🧪 Sampel virus dari HanyaJasa Antivirus\n"
     . 'Deteksi: ' . (kepala('X_ANCAMAN', 150) ?: 'tidak terdeteksi') . "\n"
     . 'Ukuran: ' . number_format((int) $s['size'], 0, ',', '.') . " bita\n"
     . "SHA-256: $sha\n"
+    . 'OS: ' . (kepala('X_OS', 80) ?: 'tidak diketahui') . "\n"
     . 'Catatan: ' . (kepala('X_CATATAN', 300) ?: '-') . "\n"
     . 'Aplikasi: ' . (kepala('X_VERSI', 20) ?: '?') . " · IP: $ip\n"
     . "⚠️ Kata sandi ZIP: infected. Jangan dibuka di komputer kerja.";

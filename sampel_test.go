@@ -98,7 +98,7 @@ func TestKirimSampel(t *testing.T) {
 		t.Fatalf("%v\n%s", err, logPHP())
 	}
 	bersih()
-	for _, x := range []string{"Счёт 日本.exe", "EICAR-Test-File", "baris satu baris dua", "infected", Versi} {
+	for _, x := range []string{"Счёт 日本.exe", "EICAR-Test-File", "baris satu baris dua", "infected", Versi, "OS: " + versiOS()} {
 		if !strings.Contains(caption, x) {
 			t.Errorf("caption tanpa %q:\n%s", x, caption)
 		}

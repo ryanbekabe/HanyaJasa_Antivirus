@@ -1,7 +1,7 @@
 <?php
 /**
  * Penerima statistik hash program dari HanyaJasa Antivirus (hanya dikirim setelah pengguna setuju):
- *   POST /api/program.php  {"aksi":"kirim","id":"<32 heks>","versi":"0.4.0","program":[{sha256,nama,ukuran,tingkat}]}
+ *   POST /api/program.php  {"aksi":"kirim","id":"<32 heks>","versi":"0.5.1","os":"Windows 11 24H2 (build 26100) x64","program":[{sha256,nama,ukuran,tingkat}]}
  *   POST /api/program.php  {"aksi":"hapus","id":"<32 heks>"}   persetujuan dicabut
  * Isinya kiriman anonim yang bisa dipalsukan: jangan dipakai untuk menyatakan berkas aman atau berbahaya
  * tanpa pencocokan (server/cocokkan.php). Basis data dibuat oleh server/pasang.sh. Mandiri, PHP 7.4 + pdo_sqlite.
@@ -75,7 +75,10 @@ try {
         jawab(429, 'Batas statistik tercapai.');
     }
     $p = $db->prepare('INSERT OR IGNORE INTO program (sha, nama, ukuran, tingkat, pertama) VALUES (?, ?, ?, ?, ?)');
-    $t = $db->prepare('INSERT OR IGNORE INTO terlihat (sha, pemasang, waktu) VALUES (?, ?, ?)');
+    // Kosong untuk aplikasi sebelum v0.5.1 atau yang persetujuannya belum mencakup versi Windows
+    $os = is_string($q['os'] ?? null) && preg_match('/^[A-Za-z0-9 .()_-]{1,80}$/D', $q['os']) ? $q['os'] : '';
+    $t = $db->prepare("INSERT INTO terlihat (sha, pemasang, waktu, os) VALUES (?, ?, ?, ?)
+        ON CONFLICT (sha, pemasang) DO UPDATE SET os = excluded.os WHERE excluded.os <> ''");
     $n = 0;
     foreach ($item as $x) {
         if (!is_array($x) || !is_string($x['sha256'] ?? null) || !preg_match('/^[0-9a-f]{64}$/D', $x['sha256'])) continue;
@@ -84,7 +87,7 @@ try {
         $nama = (string) preg_replace('/^.*[\\\\\/]/su', '', (string) preg_replace('/\p{C}+/u', ' ', $nama));
         $tingkat = in_array($x['tingkat'] ?? '', ['Bersih', 'Mencurigakan', 'Berbahaya'], true) ? $x['tingkat'] : 'Dilewati';
         $p->execute([$x['sha256'], mb_substr(trim($nama), 0, 160), max(0, is_int($x['ukuran'] ?? null) ? $x['ukuran'] : 0), $tingkat, $kini]);
-        $t->execute([$x['sha256'], $pemasang, $kini]);
+        $t->execute([$x['sha256'], $pemasang, $kini, $os]);
         $n++;
     }
     $db->commit();
