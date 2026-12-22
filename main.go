@@ -19,7 +19,7 @@ import (
 
 // Versi aplikasi (tag rilis harus v<Versi>).
 // Variabel agar uji pembaruan bisa mengompilasi versi lain lewat -ldflags -X.
-var Versi = "0.2.0"
+var Versi = "0.2.1"
 
 var bantuan = `HanyaJasa Antivirus ` + Versi + `
 

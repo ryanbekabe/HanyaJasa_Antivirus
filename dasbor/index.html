@@ -28,7 +28,9 @@ button.tbl:disabled{opacity:.5;cursor:default}
 .saklar i{position:absolute;inset:0;background:#cbd5e1;border-radius:24px;cursor:pointer;transition:.2s}
 .saklar i:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .saklar input:checked+i{background:var(--hijau)}.saklar input:checked+i:before{transform:translateX(20px)}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--garis);vertical-align:top;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--garis);vertical-align:top;overflow-wrap:anywhere}
+/* Kolom pendek tidak dipatahkan; teks panjang (jalur berkas) yang mengalah. */
+th,.pas,td button{white-space:nowrap}
 th{color:var(--redup);font-weight:600}
 .t-Berbahaya,.t-ancaman{color:var(--merah);font-weight:600}.t-Mencurigakan{color:var(--kuning);font-weight:600}.t-Bersih{color:var(--hijau)}.t-galat{color:var(--kuning)}
 input[type=text],textarea{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
@@ -148,7 +150,7 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
  const t=st.tugas;$('#btnBatal').disabled=!(t&&t.berjalan);
  if(t){$('#tugas').innerHTML=(t.berjalan?'<progress></progress>⏳ Memindai… ':'✔ Selesai '+esc(t.selesai)+' · ')+'<b>'+t.diperiksa+'</b> berkas diperiksa, '+t.dilewati+' dilewati, <b class="'+(t.ancaman.length?'t-Berbahaya':'')+'">'+t.ancaman.length+' ancaman</b><br><span class="redup">'+esc(t.sekarang)+'</span>';
   $('#tugasAncaman').innerHTML=tabel(['Tingkat','Berkas','Ancaman','Tindakan'],t.ancaman.map(h=>{const k=(h.alasan||[]).find(a=>a.startsWith('karantina:'));
-   return '<tr><td class="t-'+h.tingkat+'">'+h.tingkat+'</td><td>'+esc(h.jalur)+'</td><td>'+esc(h.ancaman)+'<br><span class="redup">'+esc((h.alasan||[]).filter(a=>!a.startsWith('karantina:')).join('; '))+'</span></td><td>'+(k?'Dikarantina':'<button class="tbl abu" data-k="'+esc(h.jalur)+'">Karantina</button>')+'</td></tr>'}));}
+   return '<tr><td class="pas t-'+h.tingkat+'">'+h.tingkat+'</td><td>'+esc(h.jalur)+'</td><td>'+esc(h.ancaman)+'<br><span class="redup">'+esc((h.alasan||[]).filter(a=>!a.startsWith('karantina:')).join('; '))+'</span></td><td>'+(k?'Dikarantina':'<button class="tbl abu" data-k="'+esc(h.jalur)+'">Karantina</button>')+'</td></tr>'}));}
 }
 $('#tugasAncaman').onclick=async e=>{const j=e.target.dataset.k;if(!j)return;try{await post('/api/karantina/masukkan',{jalur:j});e.target.replaceWith('Dikarantina');pesan('Dikarantina');}catch(x){pesan(x.message)}};
 $$('input[data-fitur]').forEach(i=>i.onchange=async()=>{i.dataset.sibuk=1;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=true);
@@ -161,14 +163,14 @@ $('#btnApp').onclick=async()=>{try{if(st.app?.tersedia){await post('/api/aplikas
 $('#btnPasang').onclick=async()=>{pesan('Setujui permintaan Administrator dari Windows…');try{await post('/api/pasang',{});pesan('Memasang. Dasbor tersambung lagi dalam beberapa detik.');}catch(e){pesan(e.message)}};
 async function pindai(j){try{await post('/api/pindai',{jenis:j,jalur:j=='jalur'?[$('#jalur').value]:[]});buka('pindai');muatStatus();}catch(e){pesan(e.message)}}
 
-async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td>'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>'));}
+async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td class="pas">'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>'));}
 $('#tblKarantina').onclick=async e=>{const p=e.target.dataset.p,h=e.target.dataset.h;if(!p&&!h)return;
  if(p&&!confirm('Pulihkan berkas ini dan tandai sebagai aman? Lakukan hanya bila Anda yakin berkas ini tidak berbahaya.'))return;
  if(h&&!confirm('Hapus permanen berkas ini?'))return;
  try{const r=await post('/api/karantina/'+(p?'pulihkan':'hapus'),{id:p||h});pesan(p?'Dipulihkan ke '+r.ok:'Dihapus');}catch(x){pesan(x.message)}muatKarantina();muatStatus();};
 async function karantinaManual(){try{await post('/api/karantina/masukkan',{jalur:$('#jalurK').value.trim().replace(/^"|"$/g,'')});pesan('Dikarantina');$('#jalurK').value='';muatKarantina();}catch(e){pesan(e.message)}}
 
-async function muatFW(){const d=await api('/api/firewall');$('#tblFW').innerHTML=tabel(['Aturan','Target','Dibuat',''],d.filter(a=>a.jenis=='program').map(a=>'<tr><td>'+esc(a.nama)+'</td><td>'+esc(a.target)+'</td><td>'+esc(a.waktu)+'</td><td><button class="tbl abu" data-n="'+esc(a.nama)+'">Hapus</button></td></tr>'));}
+async function muatFW(){const d=await api('/api/firewall');$('#tblFW').innerHTML=tabel(['Aturan','Target','Dibuat',''],d.filter(a=>a.jenis=='program').map(a=>'<tr><td>'+esc(a.nama)+'</td><td>'+esc(a.target)+'</td><td class="pas">'+esc(a.waktu)+'</td><td><button class="tbl abu" data-n="'+esc(a.nama)+'">Hapus</button></td></tr>'));}
 $('#tblFW').onclick=async e=>{const n=e.target.dataset.n;if(!n)return;try{await post('/api/firewall/hapus',{nama:n});}catch(x){pesan(x.message)}muatFW();};
 async function blokirProgram(){try{await post('/api/firewall/blokir',{program:$('#prog').value});pesan('Program diblokir');$('#prog').value='';muatFW();}catch(e){pesan(e.message)}}
 async function muatKoneksi(){try{const d=await api('/api/koneksi');d.sort((a,b)=>(b.bahaya?1:0)-(a.bahaya?1:0));
@@ -179,7 +181,7 @@ async function muatStartup(){const d=$('#tblStartup');d.innerHTML='<progress></p
  ds=r.daftar.sort((a,b)=>nilai(a)-nilai(b));
  d.innerHTML=(r.admin?'':'<p class="peringatan">Tanpa Administrator, sebagian tugas terjadwal tidak terlihat dan Service tidak bisa dimatikan.</p>')+(r.galat||[]).map(g=>'<p class="t-galat">'+esc(g)+'</p>').join('')
  +'<p><b>'+ds.filter(x=>x.aktif).length+' aktif</b>, '+ds.filter(x=>!x.aktif).length+' nonaktif</p>'
- +tabel(['Jenis','Nama','Program','Kapan berjalan','Hasil pindai',''],ds.map((x,i)=>'<tr'+(x.aktif?'':' style="opacity:.55"')+'><td><b>'+esc(x.jenis)+'</b></td><td>'+esc(x.nama)+'<br><span class="redup">'+esc(x.lokasi)+'</span></td><td>'+esc(x.perintah)+(x.skrip?'<br><b class="t-Mencurigakan">Menjalankan skrip'+(x.program?': '+esc(x.program):'')+'. Pastikan Anda mengenalinya.</b>':'')+'</td><td>'+esc(x.status)+'</td><td class="t-'+esc(x.hasil.tingkat)+'">'+esc(x.hasil.tingkat)+' '+esc(x.hasil.ancaman||(x.hasil.galat?'(berkas tidak terbaca)':''))+'</td><td>'+(x.bisa?'<button class="tbl abu" data-i="'+i+'">'+(x.menghapus?'Hapus':'Nonaktifkan')+'</button>':'')+'</td></tr>'));
+ +tabel(['Jenis','Nama','Program','Kapan berjalan','Hasil pindai',''],ds.map((x,i)=>'<tr'+(x.aktif?'':' style="opacity:.55"')+'><td class="pas"><b>'+esc(x.jenis)+'</b></td><td>'+esc(x.nama)+'<br><span class="redup">'+esc(x.lokasi)+'</span></td><td>'+esc(x.perintah)+(x.skrip?'<br><b class="t-Mencurigakan">Menjalankan skrip'+(x.program?': '+esc(x.program):'')+'. Pastikan Anda mengenalinya.</b>':'')+'</td><td>'+esc(x.status)+'</td><td class="t-'+esc(x.hasil.tingkat)+'">'+esc(x.hasil.tingkat)+' '+esc(x.hasil.ancaman||(x.hasil.galat?'(berkas tidak terbaca)':''))+'</td><td>'+(x.bisa?'<button class="tbl abu" data-i="'+i+'">'+(x.menghapus?'Hapus':'Nonaktifkan')+'</button>':'')+'</td></tr>'));
  }catch(e){d.innerHTML='<p class="t-galat">'+esc(e.message)+'</p>'}}
 async function matikanSumber(t,muat){if(!t)return;
  if(!confirm((t.menghapus?'Hapus entri startup "':'Nonaktifkan '+t.jenis+' "')+t.nama+'"?\n\n'+t.perintah+'\n\n'+(t.menghapus?'Entri ini dihapus permanen; programnya sendiri tidak dihapus.':'Bisa dinyalakan lagi nanti. Fitur aplikasi terkait mungkin berhenti bekerja.')))return;
@@ -192,11 +194,11 @@ async function cariSumber(){const b=$('#btnCari'),d=$('#hasilSumber');b.disabled
  d.innerHTML=(hs.admin?'':'<p class="peringatan">Tanpa Administrator, sebagian tugas terjadwal tidak terlihat dan Service tidak bisa dimatikan.</p>')+(hs.galat||[]).map(g=>'<p class="t-galat">'+esc(g)+'</p>').join('')
  +'<h2>Sedang berjalan</h2>'+(hs.proses.length?tabel(['PID','Program','Dinyalakan oleh'],hs.proses.map(p=>'<tr><td>'+p.pid+'</td><td>'+esc(p.jalur||p.nama)+'<br><span class="redup">sejak '+esc(p.mulai)+'</span></td><td><b>'+esc(p.petunjuk)+'</b><br><span class="redup">'+esc(p.rantai.join(' ← '))+'</span></td></tr>')):'<p class="redup">Program ini tidak sedang berjalan.</p>')
  +'<h2>Sumber ditemukan: '+hs.temuan.length+' ('+n+' aktif)</h2>'+(hs.folder?'<p class="redup">Folder aplikasi yang ikut dicari: '+esc(hs.folder)+'</p>':'')
- +tabel(['Jenis','Nama & lokasi','Perintah','Status',''],hs.temuan.map((t,i)=>'<tr><td><b>'+esc(t.jenis)+'</b></td><td>'+esc(t.nama)+'<br><span class="redup">'+esc(t.lokasi)+'</span></td><td>'+esc(t.perintah)+(t.persis?'':'<br><span class="redup">program lain dari aplikasi yang sama</span>')+'</td><td>'+esc(t.status)+'</td><td>'+(t.bisa?'<button class="tbl abu" data-i="'+i+'">'+(t.menghapus?'Hapus':'Nonaktifkan')+'</button>':'')+'</td></tr>'));
+ +tabel(['Jenis','Nama & lokasi','Perintah','Status',''],hs.temuan.map((t,i)=>'<tr><td class="pas"><b>'+esc(t.jenis)+'</b></td><td>'+esc(t.nama)+'<br><span class="redup">'+esc(t.lokasi)+'</span></td><td>'+esc(t.perintah)+(t.persis?'':'<br><span class="redup">program lain dari aplikasi yang sama</span>')+'</td><td>'+esc(t.status)+'</td><td>'+(t.bisa?'<button class="tbl abu" data-i="'+i+'">'+(t.menghapus?'Hapus':'Nonaktifkan')+'</button>':'')+'</td></tr>'));
  }catch(e){d.innerHTML='<p class="t-galat">'+esc(e.message)+'</p>'}b.disabled=false;}
 $('#btnCari').onclick=cariSumber;
 $('#hasilSumber').onclick=e=>matikanSumber(hs?.temuan[e.target.dataset.i],cariSumber);
-async function muatPeristiwa(){const d=await api('/api/peristiwa');$('#tblPeristiwa').innerHTML=tabel(['Waktu','Jenis','Keterangan'],d.map(p=>'<tr><td style="white-space:nowrap">'+esc(p.waktu)+'</td><td class="t-'+esc(p.jenis)+'">'+esc(p.jenis)+'</td><td>'+esc(p.pesan)+'</td></tr>'));}
+async function muatPeristiwa(){const d=await api('/api/peristiwa');$('#tblPeristiwa').innerHTML=tabel(['Waktu','Jenis','Keterangan'],d.map(p=>'<tr><td class="pas">'+esc(p.waktu)+'</td><td class="pas t-'+esc(p.jenis)+'">'+esc(p.jenis)+'</td><td>'+esc(p.pesan)+'</td></tr>'));}
 let kfg={};
 async function muatAtur(){kfg=await api('/api/konfigurasi');$('#aKO').checked=kfg.karantina_otomatis;$('#aKM').checked=kfg.karantina_mencurigakan;
  $('#aFolder').value=(kfg.folder_pantau||[]).join('\n');$('#aKecuali').value=(kfg.pengecualian||[]).join('\n');$('#aDomain').value=(kfg.domain_diizinkan||[]).join('\n');
