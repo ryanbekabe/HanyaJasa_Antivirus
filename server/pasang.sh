@@ -45,6 +45,14 @@ printf '#!/bin/sh\nexec sudo -u www-data php7.4 /usr/local/lib/hanyajasa-antivir
 chmod 755 /usr/local/sbin/hanyajasa-antivirus-buronan
 echo "Terpasang: https://www.hanyajasa.com/api/buronan.php dan perintah hanyajasa-antivirus-buronan"
 
+# Database virus: tanda.txt rilis + tambahan dari admin/tanda.php. Menunya ada di admin/partials/layout.php (repo situs)
+for f in tanda_inti.php www.hanyajasa.com/api/tanda.php www.hanyajasa.com/admin/tanda.php; do php7.4 -l "$f"; done
+install -o root -g root -m 644 tanda_inti.php /usr/local/lib/hanyajasa-antivirus/tanda_inti.php
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/tanda.php "$SITUS/admin/tanda.php"
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/tanda.php "$SITUS/api/tanda.php"
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/unduh/antivirus/.htaccess "$SITUS/unduh/antivirus/.htaccess"
+echo "Terpasang: https://www.hanyajasa.com/admin/tanda.php"
+
 # Pencocokan hash harian. Salinan di /usr/local/lib agar tidak ikut berubah saat repo berpindah cabang.
 php7.4 -l cocokkan.php
 install -D -o root -g root -m 644 cocokkan.php /usr/local/lib/hanyajasa-antivirus/cocokkan.php

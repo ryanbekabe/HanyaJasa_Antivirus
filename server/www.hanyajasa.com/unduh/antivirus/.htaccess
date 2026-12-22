@@ -1,0 +1,7 @@
+# Dipasang oleh server/pasang.sh (repo HanyaJasa_Antivirus).
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Aturan rewrite folder induk tidak berlaku di sini, jadi blokir berkas berawalan titik diulang
+  RewriteRule (^|/)\. - [F,L]
+  RewriteRule ^tanda\.txt$ /api/tanda.php [L]
+</IfModule>
