@@ -5,6 +5,8 @@ package sistem
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -17,21 +19,33 @@ func Perintah(nama string, arg ...string) *exec.Cmd {
 }
 
 // Admin mengembalikan true bila program berjalan dengan hak Administrator.
-func Admin() bool {
+func Admin() bool { return admin() }
+
+var admin = sync.OnceValue(func() bool {
 	f, err := os.Open(`\\.\PHYSICALDRIVE0`)
 	if err != nil {
 		return false
 	}
 	f.Close()
 	return true
-}
+})
+
+// FolderPintasan adalah folder data tempat BukaURL menaruh pintasan sementara.
+var FolderPintasan string
 
 // BukaURL membuka alamat di peramban bawaan.
 func BukaURL(u string) error {
+	// Dari proses berhak admin, titipkan ke Explorer agar peramban tidak ikut berjalan sebagai admin.
+	if Admin() && FolderPintasan != "" {
+		j := filepath.Join(FolderPintasan, "dasbor.url")
+		if os.WriteFile(j, []byte("[InternetShortcut]\r\nURL="+u+"\r\n"), 0o600) == nil {
+			return exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), j).Start()
+		}
+	}
 	return Perintah("rundll32", "url.dll,FileProtocolHandler", u).Start()
 }
 
-var kotakPesan = syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
+var kotakPesan = user32.NewProc("MessageBoxW")
 
 // Peringatan menampilkan kotak pesan Windows di depan semua jendela (tidak memblokir).
 func Peringatan(judul, pesan string) {

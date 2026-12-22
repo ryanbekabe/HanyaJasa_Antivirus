@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"time"
 
 	"hanyajasa/antivirus/dasbor"
 	"hanyajasa/antivirus/internet"
@@ -74,13 +75,19 @@ func bacaJSON(r *http.Request, v any) error {
 func (l *Layanan) rute() *http.ServeMux {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		l.ancamanBaru.Store(false) // pengguna sudah melihat dasbor: ikon tidak merah lagi
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write([]byte(dasbor.HTML))
 	})
 
 	m.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
 		k := l.kfg.Ambil()
+		jeda := ""
+		if t := l.jedaHingga(); !t.IsZero() {
+			jeda = t.Format("15:04")
+		}
 		kirimJSON(w, map[string]any{
+			"exe": l.exe, "terpasang": sistem.Terpasang(l.exe), "bisa_pasang": sistem.FolderPasang(), "usb": k.PindaiUSB, "jeda": jeda,
 			"versi": Versi, "os": runtime.GOOS + "/" + runtime.GOARCH, "admin": sistem.Admin(),
 			"pantau": l.pantauJalan(), "folder_pantau": mesin.FolderAda(k.FolderPantau),
 			"tanda": l.pemindai.Basis().Jumlah(), "karantina": len(l.karantina.Daftar()),
@@ -95,14 +102,15 @@ func (l *Layanan) rute() *http.ServeMux {
 
 	m.HandleFunc("POST /api/pindai", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
-			Jenis string   `json:"jenis"`
-			Jalur []string `json:"jalur"`
+			Jenis  string   `json:"jenis"`
+			Jalur  []string `json:"jalur"`
+			Kabari bool     `json:"kabari"`
 		}
 		if bacaJSON(r, &q) != nil {
 			kirimGalat(w, 400, "permintaan salah")
 			return
 		}
-		if err := l.mulaiPindai(q.Jenis, q.Jalur); err != nil {
+		if err := l.mulaiPindai(q.Jenis, q.Jalur, q.Kabari); err != nil {
 			kirimGalat(w, 409, err.Error())
 			return
 		}
@@ -186,6 +194,12 @@ func (l *Layanan) rute() *http.ServeMux {
 			if q.Aktif {
 				pesan = "Pembaruan aplikasi otomatis AKTIF"
 			}
+		case "usb":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.PindaiUSB = q.Aktif })
+			pesan = "Pindai flashdisk otomatis DIMATIKAN"
+			if q.Aktif {
+				pesan = "Pindai flashdisk otomatis AKTIF"
+			}
 		case "autostart":
 			pesan = "ok"
 			if err := sistem.Autostart(q.Aktif); err != nil {
@@ -201,6 +215,18 @@ func (l *Layanan) rute() *http.ServeMux {
 
 	m.HandleFunc("POST /api/perbarui", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.perbarui()) })
 
+	m.HandleFunc("POST /api/keluar", func(w http.ResponseWriter, r *http.Request) {
+		kirimJSON(w, map[string]bool{"ok": true})
+		time.AfterFunc(300*time.Millisecond, l.keluar)
+	})
+	// Pemasangan berjalan di proses lain (UAC), yang lalu menghentikan proses ini.
+	m.HandleFunc("POST /api/pasang", func(w http.ResponseWriter, r *http.Request) {
+		if err := mintaPasang(l.dir); err != nil {
+			kirimGalat(w, 409, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
 	m.HandleFunc("POST /api/aplikasi/cek", func(w http.ResponseWriter, r *http.Request) {
 		if _, _, err := l.cekAplikasi(); err != nil {
 			kirimGalat(w, 502, "cek versi gagal: "+err.Error())

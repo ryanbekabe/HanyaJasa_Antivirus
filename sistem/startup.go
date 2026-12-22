@@ -3,9 +3,12 @@ package sistem
 import (
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"time"
 )
 
 // Kunci registri program yang otomatis berjalan saat Windows menyala.
@@ -87,19 +90,39 @@ func HapusStartup(sumber, nama string) error {
 	return fmt.Errorf("sumber startup tidak dikenal")
 }
 
-const kunciAuto = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+const (
+	kunciAuto = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+	namaAuto  = "HanyaJasaAV"
+)
 
-// Autostart memasang/melepas HanyaJasa Antivirus agar berjalan saat login.
+// Terpasang memeriksa apakah program berada di folder pemasangan resmi.
+func Terpasang(exe string) bool {
+	d := FolderPasang()
+	return d != "" && strings.EqualFold(filepath.Clean(filepath.Dir(exe)), d)
+}
+
+// Autostart memasang/melepas HanyaJasa Antivirus agar berjalan saat login. Aplikasi terpasang memakai
+// Task Scheduler (berhak admin); aplikasi portabel memakai registri Run (tanpa hak admin).
 func Autostart(nyala bool) error {
-	var c []string
-	if nyala {
-		exe, err := os.Executable()
+	defer lupakanAutostart()
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if Terpasang(exe) {
+		u, err := user.Current()
 		if err != nil {
 			return err
 		}
-		c = []string{"add", kunciAuto, "/v", "HanyaJasaAV", "/t", "REG_SZ", "/d", `"` + exe + `" latar`, "/f"}
-	} else {
-		c = []string{"delete", kunciAuto, "/v", "HanyaJasaAV", "/f"}
+		if err := buatTugas(filepath.Join(FolderPasang(), "HanyaJasaAV.exe"), u.Username, nyala); err != nil {
+			return err
+		}
+		HapusAutostartLama()
+		return nil
+	}
+	c := []string{"delete", kunciAuto, "/v", namaAuto, "/f"}
+	if nyala {
+		c = []string{"add", kunciAuto, "/v", namaAuto, "/t", "REG_SZ", "/d", `"` + exe + `" latar`, "/f"}
 	}
 	out, err := Perintah("reg", c...).CombinedOutput()
 	if err != nil {
@@ -108,10 +131,32 @@ func Autostart(nyala bool) error {
 	return nil
 }
 
-// AutostartAktif memeriksa apakah autostart terpasang.
-func AutostartAktif() bool {
-	if runtime.GOOS != "windows" {
-		return false
+// HapusAutostartLama membuang entri registri milik versi portabel agar tidak ada dua penyala.
+func HapusAutostartLama() {
+	if runtime.GOOS == "windows" {
+		Perintah("reg", "delete", kunciAuto, "/v", namaAuto, "/f").Run()
 	}
-	return Perintah("reg", "query", kunciAuto, "/v", "HanyaJasaAV").Run() == nil
+}
+
+var ingatanAuto struct {
+	sync.Mutex
+	kapan time.Time
+	aktif bool
+}
+
+func lupakanAutostart() {
+	ingatanAuto.Lock()
+	ingatanAuto.kapan = time.Time{}
+	ingatanAuto.Unlock()
+}
+
+// AutostartAktif memeriksa apakah autostart terpasang. Hasilnya diingat 5 menit: dasbor bertanya
+// tiap 2 detik dan setiap pemeriksaan menjalankan reg.exe/schtasks.exe.
+func AutostartAktif() bool {
+	ingatanAuto.Lock()
+	defer ingatanAuto.Unlock()
+	if ingatanAuto.kapan.IsZero() || time.Since(ingatanAuto.kapan) > 5*time.Minute {
+		ingatanAuto.aktif, ingatanAuto.kapan = autostartRegistri(), time.Now()
+	}
+	return ingatanAuto.aktif
 }

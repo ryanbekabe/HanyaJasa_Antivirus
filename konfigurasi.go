@@ -45,6 +45,7 @@ type Konfigurasi struct {
 	AturanFirewall        []AturanFW `json:"aturan_firewall"`
 	PembaruanTerakhir     string     `json:"pembaruan_terakhir"`
 	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"` // pasang versi baru aplikasi otomatis
+	PindaiUSB             bool       `json:"pindai_usb"`        // pindai flashdisk saat dicolok
 	VersiGagal            string     `json:"versi_gagal,omitempty"`
 }
 
@@ -72,6 +73,7 @@ func konfigurasiBawaan() Konfigurasi {
 		MaksUkuranMB:        200,
 		PerbaruiOtomatisJam: 24,
 		PerbaruiAplikasi:    true,
+		PindaiUSB:           true,
 		Sumber: []Sumber{
 			{Nama: "tanda-hanyajasa", Jenis: "tanda", Aktif: true,
 				URL: URLTanda},

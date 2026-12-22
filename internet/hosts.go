@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"time"
 )
 
 const (
@@ -94,7 +96,17 @@ func LepasHosts(jalur string) error {
 }
 
 // HitungHosts menghitung domain yang sedang diblokir oleh HanyaJasa.
+// Hasilnya diingat selama berkas tidak berubah (dasbor bertanya tiap 2 detik).
 func HitungHosts(jalur string) int {
+	st, err := os.Stat(jalur)
+	if err != nil {
+		return 0
+	}
+	ingatan.Lock()
+	defer ingatan.Unlock()
+	if ingatan.jalur == jalur && ingatan.waktu.Equal(st.ModTime()) && ingatan.ukuran == st.Size() {
+		return ingatan.n
+	}
 	b, err := os.ReadFile(jalur)
 	if err != nil {
 		return 0
@@ -111,5 +123,14 @@ func HitungHosts(jalur string) int {
 			n++
 		}
 	}
+	ingatan.jalur, ingatan.waktu, ingatan.ukuran, ingatan.n = jalur, st.ModTime(), st.Size(), n
 	return n
+}
+
+var ingatan struct {
+	sync.Mutex
+	jalur  string
+	waktu  time.Time
+	ukuran int64
+	n      int
 }

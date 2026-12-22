@@ -14,6 +14,9 @@ func Perintah(nama string, arg ...string) *exec.Cmd { return exec.Command(nama, 
 // Admin mengembalikan true bila berjalan sebagai root.
 func Admin() bool { return os.Geteuid() == 0 }
 
+// FolderPintasan hanya dipakai di Windows.
+var FolderPintasan string
+
 // BukaURL membuka alamat di peramban (bila ada).
 func BukaURL(u string) error { return exec.Command("xdg-open", u).Start() }
 

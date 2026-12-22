@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -42,6 +43,12 @@ type Tugas struct {
 	batal     context.CancelFunc
 }
 
+type antrePindai struct {
+	jenis  string
+	target []string
+	kabari bool
+}
+
 // Layanan menyatukan semua bagian antivirus.
 type Layanan struct {
 	dir       string
@@ -50,16 +57,20 @@ type Layanan struct {
 	karantina *mesin.Karantina
 	exe       string
 
-	mu         sync.Mutex
-	peristiwa  []Peristiwa
-	tugas      *Tugas
-	pantauStop context.CancelFunc
-	aplikasi   KeadaanAplikasi
-	temuan     map[[3]string]sistem.Temuan // sumber startup yang sudah ditampilkan (jenis, lokasi, nama)
-	pendengar  net.Listener
-	beralih    atomic.Bool // port sedang diserahkan ke versi baru
-	ipBahaya   *internet.DaftarIP
-	sibuk      sync.Mutex // satu pembaruan/penerapan dalam satu waktu
+	mu          sync.Mutex
+	peristiwa   []Peristiwa
+	tugas       *Tugas
+	pantauStop  context.CancelFunc
+	aplikasi    KeadaanAplikasi
+	antrean     []antrePindai
+	jedaSampai  time.Time // nol = tidak dijeda
+	jedaTimer   *time.Timer
+	ancamanBaru atomic.Bool                 // ada ancaman sejak dasbor terakhir dibuka
+	temuan      map[[3]string]sistem.Temuan // sumber startup yang sudah ditampilkan (jenis, lokasi, nama)
+	pendengar   net.Listener
+	beralih     atomic.Bool // port sedang diserahkan ke versi baru
+	ipBahaya    *internet.DaftarIP
+	sibuk       sync.Mutex // satu pembaruan/penerapan dalam satu waktu
 }
 
 func layananBaru(dir string) (*Layanan, error) {
@@ -206,9 +217,10 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 		}
 	}
 	l.catat("ancaman", "[%s] %s %s: %s — %s", sumber, h.Tingkat, h.Ancaman, h.Jalur, tindakan)
+	l.ancamanBaru.Store(true)
 	if munculkan {
-		sistem.Peringatan("HanyaJasa Antivirus - Ancaman "+h.Tingkat,
-			fmt.Sprintf("%s\n\nBerkas: %s\nTindakan: %s", h.Ancaman, h.Jalur, tindakan))
+		sistem.Notifikasi("Ancaman "+h.Tingkat+" ditemukan",
+			fmt.Sprintf("%s\n%s\n%s", h.Ancaman, filepath.Base(h.Jalur), tindakan), true)
 	}
 }
 
@@ -219,6 +231,11 @@ func (l *Layanan) aturPantau(aktif bool) {
 	if l.pantauStop != nil {
 		l.pantauStop()
 		l.pantauStop = nil
+	}
+	l.jedaSampai = time.Time{}
+	if l.jedaTimer != nil {
+		l.jedaTimer.Stop()
+		l.jedaTimer = nil
 	}
 	if !aktif {
 		l.mu.Unlock()
@@ -245,14 +262,16 @@ func (l *Layanan) pantauJalan() bool {
 
 // ---------- Pemindaian sesuai permintaan ----------
 
-func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
+// mulaiPindai memulai pemindaian; kabari = tampilkan notifikasi hasil walau tidak ada ancaman.
+// Berkas/folder dan flashdisk mengantre bila pemindaian lain masih berjalan.
+func (l *Layanan) mulaiPindai(jenis string, jalur []string, kabari bool) error {
 	var target []string
 	switch jenis {
 	case "cepat":
 		target = sistem.FolderCepat()
 	case "penuh":
 		target = sistem.SemuaDrive()
-	case "jalur":
+	case "jalur", "flashdisk":
 		for _, j := range jalur {
 			if j = strings.Trim(strings.TrimSpace(j), `"`); j != "" {
 				target = append(target, j)
@@ -268,8 +287,15 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
 	t := &Tugas{Jenis: jenis, Target: target, Mulai: time.Now().Format("2006-01-02 15:04:05"), Berjalan: true, batal: batal, Ancaman: []mesin.Hasil{}}
 	l.mu.Lock()
 	if l.tugas != nil && l.tugas.Berjalan {
+		antre := jenis != "cepat" && jenis != "penuh" && len(l.antrean) < 100
+		if antre {
+			l.antrean = append(l.antrean, antrePindai{jenis, target, kabari})
+		}
 		l.mu.Unlock()
 		batal()
+		if antre {
+			return nil
+		}
 		return fmt.Errorf("masih ada pemindaian berjalan")
 	}
 	l.tugas = t
@@ -287,7 +313,13 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
 			}
 		}
 		for _, akar := range target {
-			if _, err := os.Stat(akar); err != nil || sudah[akar] {
+			if sudah[akar] {
+				continue
+			}
+			if _, err := os.Stat(akar); err != nil {
+				if jenis == "jalur" {
+					l.catat("galat", "Tidak bisa dipindai: %v", err)
+				}
 				continue
 			}
 			sudah[akar] = true
@@ -310,6 +342,11 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
 		t.Berjalan, t.Sekarang, t.Selesai = false, "", time.Now().Format("2006-01-02 15:04:05")
 		dibatal := ctx.Err() != nil
 		n, a := t.Diperiksa, len(t.Ancaman)
+		var berikut *antrePindai
+		if len(l.antrean) > 0 {
+			berikut = &l.antrean[0]
+			l.antrean = l.antrean[1:]
+		}
 		l.mu.Unlock()
 		batal()
 		status := "selesai"
@@ -317,8 +354,24 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string) error {
 			status = "dibatalkan"
 		}
 		l.catat("info", "Pemindaian %s %s: %d berkas diperiksa, %d ancaman", jenis, status, n, a)
+		pulih := ""
+		if jenis == "flashdisk" && !dibatal {
+			pulih = l.pulihkanFlashdisk(target[0])
+		}
+		nama := "Pemindaian " + jenis
+		if jenis != "cepat" && jenis != "penuh" {
+			nama = target[0]
+		}
 		if a > 0 {
-			sistem.Peringatan("HanyaJasa Antivirus", fmt.Sprintf("Pemindaian %s menemukan %d ancaman. Buka dasbor untuk rinciannya.", jenis, a))
+			sistem.Notifikasi("Ancaman ditemukan", fmt.Sprintf("%s: %d ancaman dari %d berkas. Klik untuk melihat rinciannya.%s", nama, a, n, pulih), true)
+		} else if n == 0 && kabari && !dibatal {
+			sistem.Notifikasi(judul, nama+": tidak ada berkas yang bisa dipindai."+pulih, false)
+		} else if kabari && !dibatal || pulih != "" {
+			sistem.Notifikasi(judul, fmt.Sprintf("%s: %d berkas diperiksa, tidak ada ancaman.%s", nama, n, pulih), pulih != "")
+		}
+		debug.FreeOSMemory() // kembalikan memori bekas pemindaian ke Windows
+		if berikut != nil {
+			l.mulaiPindai(berikut.jenis, berikut.target, berikut.kabari)
 		}
 	}()
 	return nil
@@ -338,6 +391,7 @@ func (l *Layanan) ingatTemuan(d []sistem.Temuan) {
 func (l *Layanan) batalPindai() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.antrean = nil
 	if l.tugas != nil && l.tugas.batal != nil {
 		l.tugas.batal()
 	}
