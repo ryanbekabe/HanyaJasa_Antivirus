@@ -65,7 +65,7 @@ function kabarkan(string $galat = ''): bool
     if ($temuan) {
         $teks .= count($temuan) . " temuan baru:\n\n" . implode("\n\n", array_slice($temuan, 0, 8));
         if (count($temuan) > 8) $teks .= "\n\n… dan " . (count($temuan) - 8) . ' lagi, lihat laporan di server.';
-        $teks .= "\n\nPeriksa dulu sebelum menambahkannya ke tanda.txt.";
+        $teks .= "\n\nBila sudah dipastikan berbahaya, masukkan ke database virus: https://www.hanyajasa.com/admin/tanda.php";
     }
     if ($galat !== '') $teks .= ($temuan ? "\n\n" : '') . "⚠️ Jadwal gagal: $galat";
     $temuan = [];

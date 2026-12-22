@@ -2,7 +2,7 @@
 /** Admin: daftar buronan sampel HanyaJasa Antivirus. Sumber: repo HanyaJasa_Antivirus, dipasang server/pasang.sh. */
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require __DIR__ . '/partials/layout.php';
-require getenv('HJ_BURONAN_INTI') ?: '/usr/local/lib/hanyajasa-antivirus/buronan_inti.php';
+require (getenv('HJ_ANTIVIRUS_INTI') ?: '/usr/local/lib/hanyajasa-antivirus') . '/buronan_inti.php';
 require_login();
 $self = url('admin/buronan.php');
 
@@ -29,13 +29,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $galat = $marak = '';
+$virus = [];
 $daftar = $temuan = [];
 try {
     $db = buronan_db();
     $daftar = buronan_daftar($db);
+    $virus = $db->query('SELECT sha, nama FROM tanda')->fetchAll(PDO::FETCH_KEY_PAIR);
     $temuan = $db->query("SELECT sha, nama, ukuran, hasil, rincian, tingkat, (SELECT COUNT(*) FROM terlihat t WHERE t.sha = program.sha) AS n FROM program
         WHERE (hasil IN ('berbahaya', 'mencurigakan') OR (hasil IN ('', 'tak-dikenal') AND tingkat IN ('Berbahaya', 'Mencurigakan')))
-          AND sha NOT IN (SELECT sha FROM buronan) ORDER BY n DESC, pertama DESC LIMIT 30")->fetchAll();
+          AND sha NOT IN (SELECT sha FROM buronan) AND sha NOT IN (SELECT sha FROM tanda) ORDER BY n DESC, pertama DESC LIMIT 30")->fetchAll();
     foreach ($temuan as $i => $r) $temuan[$i]['os'] = buronan_os($db, 'sha = ?', [$r['sha']]);
     $marak = buronan_os($db, "hasil IN ('berbahaya', 'mencurigakan')");
 } catch (Throwable $e) {
@@ -68,6 +70,8 @@ admin_header('Buronan Antivirus', 'buronan');
     <div class="br-kartu"><div>
       <b><?= e($r['catatan'] ?: '(tanpa catatan)') ?></b> · <?= $selesai ? '<span style="color:var(--ok)">selesai, ' . (int) $r['terkirim'] . ' sampel</span>' : 'dicari' ?>
       <div class="br-kecil"><?= e($r['sha']) ?><br>Ditambahkan <?= e($waktu($r['dibuat'])) ?><?= $selesai ? ' · sampel terakhir ' . e($waktu($r['terakhir'])) : '' ?></div></div>
+      <?php if (isset($virus[$r['sha']])): ?><span class="br-kecil">Di database virus: <?= e($virus[$r['sha']]) ?></span>
+      <?php elseif ($selesai): ?><a class="btn" href="<?= e(url('admin/tanda.php') . '?sha=' . $r['sha']) ?>">Masukkan ke database virus</a><?php endif; ?>
       <form method="post" data-confirm="<?= $selesai ? 'Hapus riwayat ini? Hash-nya bisa dicari lagi setelahnya.' : 'Berhenti mencari berkas ini?' ?>"><?= csrf_field() ?><input type="hidden" name="op" value="hapus"><input type="hidden" name="sha" value="<?= e($r['sha']) ?>"><button class="btn btn-danger" type="submit">Hapus</button></form>
     </div>
   <?php endforeach; ?>
@@ -81,6 +85,7 @@ admin_header('Buronan Antivirus', 'buronan');
     <div class="br-kartu"><div>
       <b><?= e($r['nama'] ?: '(tanpa nama)') ?></b> · <?= e(in_array($r['hasil'], ['berbahaya', 'mencurigakan'], true) ? $r['hasil'] . ': ' . $r['rincian'] : 'dinilai ' . $r['tingkat'] . ' oleh aplikasi') ?>
       <div class="br-kecil"><?= e($r['sha']) ?><br><?= (int) $r['n'] ?> komputer (<?= e($r['os']) ?>) · <?= number_format(ceil($r['ukuran'] / 1024), 0, ',', '.') ?> KB</div></div>
+      <a class="btn" href="<?= e(url('admin/tanda.php') . '?sha=' . $r['sha']) ?>">Masukkan ke database virus</a>
       <?php if ($besar): ?><span class="br-kecil">Lebih dari 20 MB, tidak bisa diminta</span><?php else: ?>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="op" value="tambah"><input type="hidden" name="sha" value="<?= e($r['sha']) ?>"><button class="btn" type="submit">Minta sampel</button></form><?php endif; ?>
     </div>

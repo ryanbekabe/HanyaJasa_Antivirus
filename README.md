@@ -27,7 +27,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Pemantau koneksi | daftar koneksi aktif per program; tujuan yang masuk daftar IP berbahaya ditandai merah |
 | Sistem | Pemeriksaan Keamanan | antivirus utama, firewall, versi & pembaruan Windows, UAC, SmartScreen, Remote Desktop, SMB1, login otomatis, proxy, ekstensi berkas; hanya membaca |
 | | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
-| | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
+| | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam; tanda HanyaJasa diperiksa tiap 30 menit |
 | | Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
 | | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
 | | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
@@ -137,6 +137,12 @@ Dari HP atau komputer lain: https://www.hanyajasa.com/admin/buronan.php (menu **
 Begitu satu sampel diterima, hash itu otomatis hilang dari daftar aplikasi. Kiriman lain yang telanjur
 berjalan masih diterima sampai 3 sampel per hash; sisanya ditolak (HTTP 410). Server memastikan isi ZIP sesuai
 SHA-256 yang diminta, lalu menghapus ZIP-nya. Berkas di atas 20 MB tidak bisa dikirim.
+
+## Menambah database virus
+
+Buka https://www.hanyajasa.com/admin/tanda.php (menu **Database Virus**). Hash diperiksa dulu di MalwareBazaar dan CIRCL;
+berkas yang dikenal sah ditolak. Tambahannya disimpan di basis data server dan digabungkan dengan `tanda.txt` rilis saat
+aplikasi mengunduh `/unduh/antivirus/tanda.txt`, jadi tidak hilang ketika versi baru diterbitkan. Pola tetap ditambahkan lewat `tanda/tanda.txt`.
 
 ## Kompilasi
 
