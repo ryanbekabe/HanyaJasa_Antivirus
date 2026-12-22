@@ -19,7 +19,7 @@ import (
 
 // Versi aplikasi (tag rilis harus v<Versi>).
 // Variabel agar uji pembaruan bisa mengompilasi versi lain lewat -ldflags -X.
-var Versi = "0.3.0"
+var Versi = "0.4.0"
 
 var bantuan = `HanyaJasa Antivirus ` + Versi + `
 
@@ -169,6 +169,7 @@ func layani(dir string, ln net.Listener, buka bool) {
 	go l.perbaruiBerkala(context.Background())
 	go l.aplikasiBerkala(context.Background())
 	go pembaruan.Bersihkan(l.exe)
+	go l.programBerkala(context.Background())
 	go l.jagaTray()
 	go l.jagaUSB(context.Background())
 	if buka {

@@ -44,8 +44,11 @@ type Konfigurasi struct {
 	Sumber                []Sumber   `json:"sumber"`
 	AturanFirewall        []AturanFW `json:"aturan_firewall"`
 	PembaruanTerakhir     string     `json:"pembaruan_terakhir"`
-	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"` // pasang versi baru aplikasi otomatis
-	PindaiUSB             bool       `json:"pindai_usb"`        // pindai flashdisk saat dicolok
+	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"`      // pasang versi baru aplikasi otomatis
+	PindaiUSB             bool       `json:"pindai_usb"`             // pindai flashdisk saat dicolok
+	CatatProgram          bool       `json:"catat_program"`          // catat hash program yang berjalan, hanya di komputer ini
+	Statistik             string     `json:"statistik"`              // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
+	StatistikID           string     `json:"statistik_id,omitempty"` // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
 	VersiGagal            string     `json:"versi_gagal,omitempty"`
 }
 
@@ -74,6 +77,7 @@ func konfigurasiBawaan() Konfigurasi {
 		PerbaruiOtomatisJam: 24,
 		PerbaruiAplikasi:    true,
 		PindaiUSB:           true,
+		CatatProgram:        true,
 		Sumber: []Sumber{
 			{Nama: "tanda-hanyajasa", Jenis: "tanda", Aktif: true,
 				URL: URLTanda},

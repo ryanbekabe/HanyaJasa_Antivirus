@@ -33,7 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 th,.pas,td button{white-space:nowrap}
 th{color:var(--redup);font-weight:600}
 .t-Berbahaya,.t-ancaman{color:var(--merah);font-weight:600}.t-Mencurigakan{color:var(--kuning);font-weight:600}.t-Bersih{color:var(--hijau)}.t-galat{color:var(--kuning)}
-input[type=text],textarea{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
+input[type=text],textarea,select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
 textarea{min-height:90px;font-family:Consolas,monospace;font-size:13px}
 .baris{display:flex;gap:8px;margin:8px 0}.baris input{flex:1}
 .redup{color:var(--redup);font-size:13px}.peringatan{background:#fef3c7;border:1px solid #fcd34d;padding:10px 14px;border-radius:8px;margin-bottom:16px}
@@ -44,7 +44,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
 <header><h1>🛡️ HanyaJasa Antivirus</h1><small id="versi"></small></header>
 <nav id="nav">
  <button data-h="ringkasan" class="aktif">Ringkasan</button><button data-h="pindai">Pindai</button>
- <button data-h="karantina">Karantina</button><button data-h="internet">Internet Security</button>
+ <button data-h="karantina">Karantina</button><button data-h="tandasaya">Tanda Saya</button><button data-h="program">Program Berjalan</button><button data-h="internet">Internet Security</button>
  <button data-h="startup">Program Startup</button><button data-h="peristiwa">Riwayat</button><button data-h="atur">Pengaturan</button>
 </nav>
 <main>
@@ -53,6 +53,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
 
 <section id="ringkasan" class="aktif">
  <div class="peringatan" id="belumPasang" style="display:none">Aplikasi berjalan dari <b id="lokasiExe"></b>. Pasang ke <b id="lokasiPasang"></b> agar menyala otomatis dengan hak Administrator dan muncul di menu klik kanan Explorer. <button class="tbl" id="btnPasang">Pasang sekarang</button></div>
+ <div class="peringatan" id="tanyaStatistik" style="display:none"><b>Bolehkah aplikasi mengirim statistik program ke HanyaJasa?</b><br>Hash program yang berjalan di komputer ini akan dicocokkan dengan basis data malware (misalnya VirusTotal dan MalwareBazaar) untuk menemukan ancaman baru.<br><b>Dikirim:</b> SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi, dan pengenal acak. Server juga melihat alamat IP Anda, tetapi tidak menyimpannya bersama statistik.<br><b>Tidak dikirim:</b> isi berkas, lokasi folder, nama pengguna, dan nama komputer.<br><span class="redup">Tidak wajib; semua perlindungan tetap bekerja bila ditolak. Bisa diubah kapan saja di menu Program Berjalan.</span><br><button class="tbl" onclick="jawabStatistik(true)">Setuju</button> <button class="tbl" onclick="jawabStatistik(false)">Tidak setuju</button> <button class="tbl abu" onclick="pratinjau()">Lihat data yang akan dikirim</button></div>
  <div class="kartu status"><div class="lencana" id="lencana">✓</div><div><b id="statusJudul" style="font-size:18px">Memuat…</b><div class="redup" id="statusRinci"></div></div></div>
  <div class="grid">
   <div class="item"><div><b>Perlindungan waktu-nyata</b><span id="rPantau"></span></div><label class="saklar"><input type="checkbox" data-fitur="pantau"><i></i></label></div>
@@ -84,6 +85,28 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <p class="redup">Bantu memperbaiki deteksi: kirim berkas yang Anda curigai (maks. 20 MB), atau tekan <b>Kirim sampel</b> pada daftar karantina di atas. Berkas dibungkus ZIP berkata sandi, dikirim ke server HanyaJasa, diteruskan ke Telegram tim HanyaJasa, lalu langsung dihapus dari server. Nama berkas, hasil deteksi, catatan, dan alamat IP Anda ikut terkirim. <b>Jangan mengirim dokumen pribadi.</b> Aplikasi tidak pernah mengirim berkas sendiri.</p>
  <div class="baris"><input type="text" id="jalurS" placeholder="Jalur lengkap berkas, mis. C:\Users\Nama\Downloads\aneh.exe"></div>
  <div class="baris"><input type="text" id="catatanS" maxlength="300" placeholder="Catatan (boleh kosong), mis. didapat dari lampiran email"><button class="tbl" id="btnSampel">Kirim sampel</button></div></div></section>
+
+<section id="tandasaya"><div class="kartu"><h2>Tandai sebuah berkas</h2>
+ <p class="redup">Berkas dengan isi yang persis sama akan dianggap <b>Berbahaya</b> dan dikarantina otomatis bila ditemukan. Tanda di halaman ini hanya berlaku di komputer ini.</p>
+ <div class="baris"><input type="text" id="tJalur" placeholder="Jalur berkas, mis. C:\Users\Nama\Downloads\aneh.exe"><button class="tbl abu" id="btnHash">Ambil hash</button></div>
+ <div class="baris"><input type="text" id="tHash" maxlength="64" placeholder="atau tempel SHA-256 (64 karakter)"><input type="text" id="tNama" maxlength="100" placeholder="Nama ancaman, mis. Trojan.Contoh.A"><button class="tbl" id="btnTHash">Tambah</button></div></div>
+ <div class="kartu"><h2>Buat pola</h2>
+ <p class="redup">Pola mengenali potongan teks atau byte, jadi varian berkas yang sedikit berbeda tetap terdeteksi. <b>Semua</b> syarat harus ada di dalam berkas. Tulis satu syarat per baris; awali dengan <code>hex:</code> untuk byte.</p>
+ <div class="baris"><input type="text" id="pNama" maxlength="100" placeholder="Nama ancaman, mis. Script.Contoh.Pencuri"><input type="text" id="pExt" placeholder="Ekstensi, mis. vbs,js,ps1 (kosong = semua)"></div>
+ <textarea id="pSyarat" placeholder="Teks khas yang hanya ada di malware itu&#10;hex:4D5A90000300"></textarea>
+ <div class="baris"><select id="pBobot"><option value="70">Laporkan saja (Mencurigakan)</option><option value="100">Karantina otomatis (Berbahaya)</option></select><button class="tbl" id="btnPola">Tambah pola</button></div></div>
+ <div class="kartu"><h2>Impor daftar</h2><p class="redup">Satu tanda per baris: SHA-256 saja, <code>sha256|hash|nama</code>, atau <code>pola|nama|bobot|ekstensi|syarat</code>. Maksimum 1 MB. Aturan YARA (.yar) belum didukung.</p>
+ <textarea id="tImpor"></textarea><p><button class="tbl" id="btnImpor">Impor</button></p></div>
+ <div class="kartu"><h2>Daftar Tanda Saya</h2><div id="tTolak"></div><div id="tblTanda"></div><p class="redup" id="tBerkas"></p></div></section>
+
+<section id="program"><div class="kartu"><h2>Pencatatan & statistik</h2><div class="grid">
+  <div class="item"><div><b>Catat program yang berjalan</b><span>diperiksa tiap menit, disimpan hanya di komputer ini</span></div><label class="saklar"><input type="checkbox" data-fitur="catat_program"><i></i></label></div>
+  <div class="item"><div><b>Kirim statistik ke HanyaJasa</b><span id="rStatistik"></span></div><label class="saklar"><input type="checkbox" id="sStatistik"><i></i></label></div></div>
+ <p class="redup">Statistik berisi SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi, dan pengenal acak; tanpa isi berkas, lokasi folder, nama pengguna, atau nama komputer. Bila dimatikan, data yang pernah dikirim dari komputer ini dihapus dari server. <a href="#" id="aPratinjau">Lihat data yang akan dikirim</a></p></div>
+ <div class="kartu" id="kPratinjau" style="display:none"><h2>Data yang akan dikirim</h2><textarea id="tPratinjau" readonly style="min-height:200px"></textarea></div>
+ <div class="kartu"><h2>Program yang pernah berjalan <button class="tbl abu" style="float:right" id="btnKosong">Kosongkan catatan</button></h2>
+ <p class="redup">Program yang hanya berjalan beberapa detik bisa terlewat. Tautan VirusTotal membuka situsnya dan mengirim hash program itu ke sana.</p>
+ <div class="baris"><input type="text" id="cariP" placeholder="Saring nama, lokasi, atau hash"></div><div id="tblProgram"></div></div></section>
 
 <section id="internet">
  <div class="kartu"><h2>Perlindungan Web</h2><p class="redup">Domain malware & phishing diarahkan ke 0.0.0.0 lewat berkas <code>hosts</code> Windows, sehingga semua peramban & program tidak bisa membukanya.</p>
@@ -132,7 +155,7 @@ async function api(u,o={}){const r=await fetch(u,{...o,headers:{'X-Token':tok,'C
 const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b)});
 function pesan(t){const p=$('#pesan');p.textContent=t;p.style.display='block';clearTimeout(p.t);p.t=setTimeout(()=>p.style.display='none',5000);}
 function buka(h){$$('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.h==h));$$('section').forEach(s=>s.classList.toggle('aktif',s.id==h));
- ({karantina:muatKarantina,internet:()=>{muatFW();muatKoneksi()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
+ ({karantina:muatKarantina,tandasaya:muatTanda,program:muatProgram,internet:()=>{muatFW();muatKoneksi()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
 $$('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.h));
 function tabel(kolom,baris){if(!baris.length)return '<p class="redup">Kosong.</p>';return '<table><tr>'+kolom.map(k=>'<th>'+k+'</th>').join('')+'</tr>'+baris.join('')+'</table>';}
 
@@ -142,6 +165,8 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
  $('#versi').textContent='v'+st.versi+' · '+st.os;$('#bukanAdmin').style.display=st.admin?'none':'block';
  $('#belumPasang').style.display=!st.terpasang&&st.bisa_pasang?'block':'none';$('#lokasiExe').textContent=st.exe;$('#lokasiPasang').textContent=st.bisa_pasang;
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
+
+ $('#tanyaStatistik').style.display=st.statistik?'none':'block';
  const aman=st.pantau&&st.web&&st.ip;$('#lencana').style.background=aman?'var(--hijau)':(st.pantau?'var(--kuning)':'var(--merah)');$('#lencana').textContent=aman?'✓':'!';
  $('#statusJudul').textContent=aman?'Komputer terlindungi':(st.pantau?'Sebagian perlindungan mati':'Perlindungan waktu-nyata MATI');
  $('#statusRinci').textContent='Pembaruan terakhir: '+(st.pembaruan||'belum pernah');
@@ -158,7 +183,7 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
 }
 $('#tugasAncaman').onclick=async e=>{const j=e.target.dataset.k;if(!j)return;try{await post('/api/karantina/masukkan',{jalur:j});e.target.replaceWith('Dikarantina');pesan('Dikarantina');}catch(x){pesan(x.message)}};
 $$('input[data-fitur]').forEach(i=>i.onchange=async()=>{i.dataset.sibuk=1;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=true);
- if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi'&&i.dataset.fitur!='usb')pesan('Memproses… (bisa beberapa detik)');
+ if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi'&&i.dataset.fitur!='usb'&&i.dataset.fitur!='catat_program')pesan('Memproses… (bisa beberapa detik)');
  try{const r=await post('/api/atur',{fitur:i.dataset.fitur,aktif:i.checked});pesan(r.pesan);}catch(e){pesan(e.message)}
  delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();});
 $('#btnPerbarui').onclick=async e=>{e.target.disabled=true;pesan('Mengunduh pembaruan…');try{const r=await api('/api/perbarui',{method:'POST',body:'{}'});pesan(r.join('\n'));}catch(x){pesan(x.message)}e.target.disabled=false;muatStatus();};
@@ -209,6 +234,37 @@ async function cariSumber(){const b=$('#btnCari'),d=$('#hasilSumber');b.disabled
 $('#btnCari').onclick=cariSumber;
 $('#hasilSumber').onclick=e=>matikanSumber(hs?.temuan[e.target.dataset.i],cariSumber);
 async function muatPeristiwa(){const d=await api('/api/peristiwa');$('#tblPeristiwa').innerHTML=tabel(['Waktu','Jenis','Keterangan'],d.map(p=>'<tr><td class="pas">'+esc(p.waktu)+'</td><td class="pas t-'+esc(p.jenis)+'">'+esc(p.jenis)+'</td><td>'+esc(p.pesan)+'</td></tr>'));}
+// ---- Tanda Saya ----
+let dt=[];
+async function muatTanda(){try{const r=await api('/api/tanda-saya');dt=r.daftar;$('#tBerkas').textContent='Tersimpan di '+r.berkas;}catch(e){pesan(e.message);return}
+ $('#tblTanda').innerHTML=(dt.length>500?'<p class="redup">Menampilkan 500 terakhir dari '+dt.length.toLocaleString('id')+' tanda.</p>':'')+tabel(['Jenis','Nama','Isi',''],dt.map((t,i)=>{const b=t.split('|'),h=b[0]=='sha256';
+  return '<tr><td class="pas">'+(h?'Hash':'Pola, bobot '+esc(b[2]))+'</td><td>'+esc(h?b[2]:b[1])+'</td><td>'+esc(h?b[1]:(b[3]&&b[3]!='*'?b[3]+': ':'')+b.slice(4).join(' + '))+'</td><td><button class="tbl merah" data-i="'+i+'">Hapus</button></td></tr>'}).slice(-500).reverse());}
+async function tambahTanda(baris){try{const r=await post('/api/tanda-saya/tambah',{baris});const x=r.tolak||[];
+  $('#tTolak').innerHTML=x.length?'<div class="peringatan"><b>'+x.length+' baris ditolak</b><br>'+x.slice(0,20).map(esc).join('<br>')+(x.length>20?'<br>…':'')+'</div>':'';
+  pesan(r.masuk?r.masuk+' tanda ditambahkan. Pindai ulang untuk mencari berkasnya.':'Tidak ada tanda yang ditambahkan'+(x.length==1?': '+x[0]:''));await muatTanda();muatStatus();return r.masuk;}catch(e){pesan(e.message);return 0}}
+$('#tblTanda').onclick=async e=>{const t=dt[e.target.dataset.i];if(!t||!confirm('Hapus tanda ini?\n\n'+t))return;try{await post('/api/tanda-saya/hapus',{baris:[t]});pesan('Tanda dihapus');}catch(x){pesan(x.message)}muatTanda();muatStatus();};
+$('#btnHash').onclick=async e=>{e.target.disabled=true;try{const j=$('#tJalur').value;$('#tHash').value=(await post('/api/tanda-saya/hash',{jalur:j})).sha256;if(!$('#tNama').value)$('#tNama').focus();}catch(x){pesan(x.message)}e.target.disabled=false;};
+$('#btnTHash').onclick=async()=>{if(await tambahTanda(['sha256|'+$('#tHash').value.trim()+'|'+$('#tNama').value.trim()]))$('#tHash').value=$('#tNama').value=$('#tJalur').value='';};
+$('#btnPola').onclick=async()=>{const s=$('#pSyarat').value.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(!s.length||s.some(x=>x.includes('|'))){pesan(s.length?'Tanda | tidak boleh dipakai di syarat; gunakan hex:7C':'Isi minimal satu syarat');return}
+ if(await tambahTanda([['pola',$('#pNama').value.trim(),$('#pBobot').value,$('#pExt').value.replace(/\s/g,'')||'*',...s.map(x=>/^(hex|teks):/.test(x)?x:'teks:'+x)].join('|')]))$('#pNama').value=$('#pExt').value=$('#pSyarat').value='';};
+$('#btnImpor').onclick=async()=>{if(await tambahTanda($('#tImpor').value.split('\n')))$('#tImpor').value='';};
+// ---- Program Berjalan ----
+let dp=[];
+async function muatProgram(){try{const r=await api('/api/program');dp=r.daftar;$('#sStatistik').checked=r.statistik=='ya';
+  const n=dp.filter(x=>x.dikirim).length;$('#rStatistik').textContent=(r.statistik=='ya'?n+' hash sudah dikirim':r.menunggu_hapus?'mati; data di server sedang dihapus':'mati; tidak ada yang dikirim')+(r.galat?' · '+r.galat:'');tampilProgram();}catch(e){pesan(e.message)}}
+function tampilProgram(){const c=$('#cariP').value.toLowerCase(),u={Berbahaya:0,Mencurigakan:1};
+ const d=dp.filter(x=>(x.nama+x.jalur+x.sha256).toLowerCase().includes(c)).sort((a,b)=>(u[a.tingkat]??2)-(u[b.tingkat]??2)||b.berjalan-a.berjalan);
+ $('#tblProgram').innerHTML='<p><b>'+dp.filter(x=>x.berjalan).length+' sedang berjalan</b>, '+dp.length+' tercatat'+(d.length>300?' (menampilkan 300)':'')+'</p>'+tabel(['Program','SHA-256','Terakhir terlihat','Hasil pindai',''],d.slice(0,300).map(x=>
+  '<tr><td><b>'+esc(x.nama)+'</b><br><span class="redup">'+esc(x.jalur)+'</span></td><td>'+esc(x.sha256)+'<br><a href="https://www.virustotal.com/gui/file/'+esc(x.sha256)+'" target="_blank" rel="noopener noreferrer">Cek di VirusTotal</a></td><td class="pas">'+(x.berjalan?'sedang berjalan':esc(x.terakhir.slice(0,16)))+'</td><td class="t-'+esc(x.tingkat)+'">'+esc(x.tingkat)+' '+esc(x.ancaman||'')+'</td><td><button class="tbl abu" data-t="'+esc(x.sha256)+'">Tandai berbahaya</button></td></tr>'));}
+$('#cariP').oninput=tampilProgram;
+$('#tblProgram').onclick=async e=>{const x=dp.find(p=>p.sha256==e.target.dataset.t);if(!x||!confirm('Tandai program ini sebagai Berbahaya di komputer ini?\n\n'+x.jalur+'\n\nBerkasnya akan dikarantina bila ditemukan saat pemindaian.'))return;
+ await tambahTanda(['sha256|'+x.sha256+'|Saya.'+x.nama.replace(/[|\s]+/g,'_').slice(0,90)]);};
+$('#btnKosong').onclick=async()=>{if(!confirm('Kosongkan catatan program di komputer ini?'))return;try{await post('/api/program/kosongkan',{});pesan('Catatan dikosongkan');}catch(e){pesan(e.message)}muatProgram();};
+async function jawabStatistik(s){try{await post('/api/program/statistik',{setuju:s});pesan(s?'Terima kasih. Statistik akan dikirim berkala.':'Baik, tidak ada yang dikirim.');}catch(e){pesan(e.message)}muatStatus();if($('#program').classList.contains('aktif'))setTimeout(muatProgram,1500);}
+$('#sStatistik').onchange=e=>jawabStatistik(e.target.checked);
+async function pratinjau(){try{const k=await api('/api/program/pratinjau');k.id=k.id||'(dibuat acak setelah Anda setuju)';buka('program');$('#kPratinjau').style.display='block';$('#tPratinjau').value=JSON.stringify(k,null,1);$('#kPratinjau').scrollIntoView();}catch(e){pesan(e.message)}}
+$('#aPratinjau').onclick=e=>{e.preventDefault();pratinjau();};
 let kfg={};
 async function muatAtur(){kfg=await api('/api/konfigurasi');$('#aKO').checked=kfg.karantina_otomatis;$('#aKM').checked=kfg.karantina_mencurigakan;
  $('#aFolder').value=(kfg.folder_pantau||[]).join('\n');$('#aKecuali').value=(kfg.pengecualian||[]).join('\n');$('#aDomain').value=(kfg.domain_diizinkan||[]).join('\n');

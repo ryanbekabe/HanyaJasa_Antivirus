@@ -174,6 +174,43 @@ func ekstensi(nama string) string {
 	return strings.TrimPrefix(strings.ToLower(filepath.Ext(nama)), ".")
 }
 
+func (pl *Pola) cocok(data, kecil []byte) bool {
+	for _, s := range pl.Syarat {
+		if s.Teks {
+			if !bytes.Contains(kecil, s.Byte) && !bytes.Contains(kecil, s.u16) {
+				return false
+			}
+		} else if !bytes.Contains(data, s.Byte) {
+			return false
+		}
+	}
+	return true
+}
+
+// CocokTanda mengembalikan kunci tanda (hash, atau baris pola huruf kecil) yang mengenai sebuah berkas,
+// tanpa melihat ekstensinya. Dipakai menguji tanda baru terhadap berkas sehat.
+func (p *Pemindai) CocokTanda(jalur string) (o []string) {
+	b := p.Basis()
+	if h, err := HashBerkas(jalur); err != nil {
+		return nil
+	} else if b.Hash[h] != "" {
+		o = append(o, h)
+	}
+	f, err := os.Open(JalurMentah(jalur))
+	if err != nil {
+		return o
+	}
+	defer f.Close()
+	data, _ := io.ReadAll(io.LimitReader(f, p.MaksPola))
+	kecil := huruKecilASCII(data)
+	for i := range b.Pola {
+		if b.Pola[i].cocok(data, kecil) {
+			o = append(o, "pola|"+b.Pola[i].kunci)
+		}
+	}
+	return o
+}
+
 // analisis menilai isi berkas: tanda hash, pola, lalu heuristik.
 func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 	b := p.Basis()
@@ -199,19 +236,7 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 		if sudah[pl.Nama] || (pl.Ekstensi != nil && !pl.Ekstensi[ext]) {
 			continue
 		}
-		cocok := true
-		for _, s := range pl.Syarat {
-			if s.Teks {
-				if !bytes.Contains(kecil, s.Byte) && !bytes.Contains(kecil, s.u16) {
-					cocok = false
-					break
-				}
-			} else if !bytes.Contains(data, s.Byte) {
-				cocok = false
-				break
-			}
-		}
-		if cocok {
+		if pl.cocok(data, kecil) {
 			sudah[pl.Nama] = true
 			tambah(pl.Bobot, pl.Nama, "pola "+pl.Nama)
 		}
