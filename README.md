@@ -29,6 +29,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
 | | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
 | | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
+| | Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke Telegram, lalu dihapus dari server |
 | | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
 
 Tingkat hasil: skor ≥ 100 **Berbahaya** (dikarantina otomatis), skor ≥ 60 **Mencurigakan** (dilaporkan;
@@ -120,6 +121,8 @@ layanan.go       penghubung semua fitur, pembaruan, Internet Security
 api.go           API JSON dasbor (token + cek Host, hanya 127.0.0.1)
 pasang.go        pasang/copot, menu Explorer, menghentikan versi yang berjalan
 tray.go          warna & menu ikon tray, jeda, flashdisk
+sampel.go        kirim sampel virus atas permintaan pengguna
+server/          penerima sampel di www.hanyajasa.com (PHP), pasang: sudo bash server/pasang.sh
 klien.go         bicara dengan proses yang sedang berjalan
 aplikasi.go      pembaruan aplikasi: pasang, mulai ulang, kembali bila gagal
 pembaruan/       manifes bertanda tangan, unduh, tukar .exe

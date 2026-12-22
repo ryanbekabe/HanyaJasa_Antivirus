@@ -47,6 +47,7 @@ func PulihkanTersembunyi(string) []string               { return nil }
 func FolderPasang() string                              { return "" }
 func JalankanAdmin(string, ...string) error             { return errWindows }
 func PasangIntegrasi(exe, pengguna, versi string) error { return errWindows }
+func SelaraskanVersi(string)                            {}
 func LepasIntegrasi() []error                           { return nil }
 func HapusDiriNanti(string) error                       { return errWindows }
 func TugasTerpasang() bool                              { return false }

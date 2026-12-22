@@ -159,6 +159,13 @@ func PasangIntegrasi(exe, pengguna, versi string) error {
 	return nil
 }
 
+// SelaraskanVersi memperbaiki versi di Settings → Apps setelah aplikasi memperbarui dirinya.
+func SelaraskanVersi(versi string) {
+	if Admin() && Perintah("reg", "query", kunciCopot, "/v", "DisplayVersion").Run() == nil {
+		regIsi(kunciCopot, "DisplayVersion", "REG_SZ", versi)
+	}
+}
+
 // LepasIntegrasi membatalkan PasangIntegrasi.
 func LepasIntegrasi() []error {
 	var g []error

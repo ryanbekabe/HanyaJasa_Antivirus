@@ -169,6 +169,26 @@ func (l *Layanan) rute() *http.ServeMux {
 		kirimJSON(w, map[string]string{"ok": pesan})
 	})
 
+	m.HandleFunc("POST /api/sampel", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			ID      string `json:"id"`
+			Jalur   string `json:"jalur"`
+			Catatan string `json:"catatan"`
+			Setuju  bool   `json:"setuju"`
+		}
+		if bacaJSON(r, &q) != nil || !q.Setuju {
+			kirimGalat(w, 400, "pengiriman sampel harus disetujui dulu")
+			return
+		}
+		pesan, err := l.kirimSampel(q.ID, q.Jalur, q.Catatan)
+		if err != nil {
+			l.catat("galat", "Kirim sampel: %v", err)
+			kirimGalat(w, 502, "Sampel gagal dikirim: "+err.Error())
+			return
+		}
+		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
+
 	m.HandleFunc("POST /api/atur", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
 			Fitur string `json:"fitur"`

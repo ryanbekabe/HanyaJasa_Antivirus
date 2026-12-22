@@ -84,6 +84,14 @@ func TestPasangCopot(t *testing.T) {
 		t.Fatalf("pasang ulang gagal, %d proses", jumlah())
 	}
 
+	// Settings → Apps harus mengikuti versi setelah aplikasi memperbarui diri.
+	kunci := `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\HanyaJasaAV`
+	jalan("reg", "add", kunci, "/v", "DisplayVersion", "/d", "0.0.1", "/f")
+	sistem.SelaraskanVersi(Versi)
+	if o, _ := exec.Command("reg", "query", kunci, "/v", "DisplayVersion").Output(); !strings.Contains(string(o), Versi) {
+		t.Fatalf("versi di Settings tidak selaras: %s", o)
+	}
+
 	f := filepath.Join(d, "berkas uji.txt")
 	os.WriteFile(f, []byte("aman"), 0o644)
 	jalan(exeTerpasang(), "menu", f)
