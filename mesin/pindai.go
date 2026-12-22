@@ -76,7 +76,7 @@ func (p *Pemindai) PindaiBerkas(jalur string) Hasil {
 		h.Galat = "dikecualikan"
 		return h
 	}
-	f, err := os.Open(jalur)
+	f, err := os.Open(JalurMentah(jalur))
 	if err != nil {
 		h.Galat = err.Error()
 		return h
@@ -219,10 +219,10 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 
 	// Heuristik nama & isi
 	pe := len(data) >= 2 && data[0] == 'M' && data[1] == 'Z'
-	if strings.ContainsRune(nama, '\u202e') {
-		tambah(60, "Heur.NamaTerbalik", "nama memakai karakter pembalik arah (RLO) untuk menyamarkan ekstensi")
+	if strings.ContainsAny(nama, "\u202d\u202e\u2066\u2067\u2068") {
+		tambah(60, "Heur.NamaTerbalik", "nama memakai karakter pembalik arah (RLO dan sejenisnya) untuk menyamarkan ekstensi")
 	}
-	if reGanda.MatchString(nama) {
+	if reGanda.MatchString(tanpaSpasiSamar(nama)) {
 		tambah(45, "Heur.EkstensiGanda", "ekstensi ganda menyamar sebagai dokumen ("+nama+")")
 	}
 	if pe && extDokumen[ext] {
@@ -276,7 +276,7 @@ type Kemajuan func(h Hasil)
 
 // PindaiJalur memindai berkas atau folder (rekursif). Berhenti bila ctx dibatalkan.
 func (p *Pemindai) PindaiJalur(ctx context.Context, akar string, lapor Kemajuan) error {
-	st, err := os.Stat(akar)
+	st, err := os.Stat(JalurMentah(akar))
 	if err != nil {
 		return err
 	}
@@ -284,7 +284,8 @@ func (p *Pemindai) PindaiJalur(ctx context.Context, akar string, lapor Kemajuan)
 		lapor(p.PindaiBerkas(akar))
 		return nil
 	}
-	return filepath.WalkDir(akar, func(j string, d fs.DirEntry, err error) error {
+	return filepath.WalkDir(JalurMentah(akar), func(j string, d fs.DirEntry, err error) error {
+		j = jalurBiasa(j)
 		if e := ctx.Err(); e != nil {
 			return e
 		}

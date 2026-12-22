@@ -31,7 +31,8 @@ func (p *Pemantau) potret() map[string]jejak {
 	for _, akar := range p.Folder {
 		akar = filepath.Clean(akar)
 		dasar := strings.Count(akar, string(filepath.Separator))
-		filepath.WalkDir(akar, func(j string, d fs.DirEntry, err error) error {
+		filepath.WalkDir(JalurMentah(akar), func(j string, d fs.DirEntry, err error) error {
+			j = jalurBiasa(j)
 			if err != nil {
 				if d != nil && d.IsDir() && j != akar {
 					return fs.SkipDir

@@ -316,7 +316,7 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string, kabari bool) error {
 			if sudah[akar] {
 				continue
 			}
-			if _, err := os.Stat(akar); err != nil {
+			if _, err := os.Stat(mesin.JalurMentah(akar)); err != nil {
 				if jenis == "jalur" {
 					l.catat("galat", "Tidak bisa dipindai: %v", err)
 				}
