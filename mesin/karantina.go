@@ -64,8 +64,11 @@ func (k *Karantina) Masukkan(jalur, ancaman, sha string) (ItemKarantina, error) 
 	if err := os.MkdirAll(k.Dir, 0o700); err != nil {
 		return ItemKarantina{}, err
 	}
-	abs, _ := filepath.Abs(jalur)
-	src, err := os.Open(abs)
+	abs := jalur
+	if !filepath.IsAbs(abs) { // Abs di Windows membuang titik/spasi di akhir nama
+		abs, _ = filepath.Abs(jalur)
+	}
+	src, err := os.Open(JalurMentah(abs))
 	if err != nil {
 		return ItemKarantina{}, err
 	}
@@ -81,7 +84,7 @@ func (k *Karantina) Masukkan(jalur, ancaman, sha string) (ItemKarantina, error) 
 		err = e
 	}
 	if err == nil {
-		err = os.Remove(abs)
+		err = os.Remove(JalurMentah(abs))
 	}
 	if err != nil {
 		os.Remove(filepath.Join(k.Dir, it.ID+".bin"))
@@ -125,11 +128,11 @@ func (k *Karantina) Pulihkan(id string) (string, error) {
 		return "", err
 	}
 	tujuan := it.Asal
-	if _, err := os.Stat(tujuan); err == nil {
+	if _, err := os.Stat(JalurMentah(tujuan)); err == nil {
 		ext := filepath.Ext(tujuan)
 		tujuan = strings.TrimSuffix(tujuan, ext) + " (dipulihkan)" + ext
 	}
-	if err := os.MkdirAll(filepath.Dir(tujuan), 0o755); err != nil {
+	if err := os.MkdirAll(JalurMentah(filepath.Dir(tujuan)), 0o755); err != nil {
 		return "", err
 	}
 	src, err := os.Open(filepath.Join(k.Dir, id+".bin"))
@@ -137,7 +140,7 @@ func (k *Karantina) Pulihkan(id string) (string, error) {
 		return "", err
 	}
 	defer src.Close()
-	dst, err := os.OpenFile(tujuan, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o644)
+	dst, err := os.OpenFile(JalurMentah(tujuan), os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o644)
 	if err != nil {
 		return "", err
 	}
@@ -146,7 +149,7 @@ func (k *Karantina) Pulihkan(id string) (string, error) {
 		err = e
 	}
 	if err != nil {
-		os.Remove(tujuan)
+		os.Remove(JalurMentah(tujuan))
 		return "", err
 	}
 	src.Close()

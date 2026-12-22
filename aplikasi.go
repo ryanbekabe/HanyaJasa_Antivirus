@@ -140,6 +140,8 @@ func (l *Layanan) alihkan(versi string, mundur func() error) error {
 	if l.pendengar != nil {
 		l.pendengar.Close()
 	}
+	sistem.TutupTray()
+	sistem.LepasKunci() // versi baru yang memegang kunci satu-proses
 	anak := sistem.Perintah(l.exe, "lanjut", strconv.Itoa(port))
 	err := anak.Start()
 	if err == nil {
@@ -214,7 +216,11 @@ func lanjutkan(dir string, arg []string) {
 	if len(arg) > 0 {
 		port, _ = strconv.Atoi(arg[0])
 	}
-	for i := 0; i < 120; i++ {
+	for terkunci, i := false, 0; i < 120; i++ {
+		if terkunci = terkunci || sistem.KunciTunggal(dir); !terkunci {
+			time.Sleep(250 * time.Millisecond)
+			continue
+		}
 		if ln, err := dengarkan(port); err == nil {
 			layani(dir, ln, false)
 			return

@@ -50,12 +50,14 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
 <div id="bukanAdmin" class="peringatan" style="display:none">⚠️ Berjalan <b>tanpa hak Administrator</b>. Pemindaian & perlindungan waktu-nyata tetap jalan, tetapi Perlindungan Web, Blokir IP, dan Firewall butuh: tutup aplikasi → klik kanan <b>HanyaJasaAV.exe</b> → <b>Run as administrator</b>.</div>
 
 <section id="ringkasan" class="aktif">
+ <div class="peringatan" id="belumPasang" style="display:none">Aplikasi berjalan dari <b id="lokasiExe"></b>. Pasang ke <b id="lokasiPasang"></b> agar menyala otomatis dengan hak Administrator dan muncul di menu klik kanan Explorer. <button class="tbl" id="btnPasang">Pasang sekarang</button></div>
  <div class="kartu status"><div class="lencana" id="lencana">✓</div><div><b id="statusJudul" style="font-size:18px">Memuat…</b><div class="redup" id="statusRinci"></div></div></div>
  <div class="grid">
   <div class="item"><div><b>Perlindungan waktu-nyata</b><span id="rPantau"></span></div><label class="saklar"><input type="checkbox" data-fitur="pantau"><i></i></label></div>
   <div class="item"><div><b>Perlindungan web</b><span id="rWeb"></span></div><label class="saklar"><input type="checkbox" data-fitur="web"><i></i></label></div>
   <div class="item"><div><b>Blokir IP berbahaya</b><span id="rIP"></span></div><label class="saklar"><input type="checkbox" data-fitur="ip"><i></i></label></div>
   <div class="item"><div><b>Jalan saat Windows menyala</b><span>autostart saat login</span></div><label class="saklar"><input type="checkbox" data-fitur="autostart"><i></i></label></div>
+  <div class="item"><div><b>Pindai flashdisk otomatis</b><span>saat dicolok, termasuk memulihkan folder yang disembunyikan virus shortcut</span></div><label class="saklar"><input type="checkbox" data-fitur="usb"><i></i></label></div>
   <div class="item"><div><b>Basis tanda</b><span id="rTanda"></span></div><button class="tbl abu" id="btnPerbarui">Perbarui</button></div>
   <div class="item"><div><b>Karantina</b><span id="rKarantina"></span></div><button class="tbl abu" onclick="buka('karantina')">Lihat</button></div>
   <div class="item"><div><b>Versi aplikasi</b><span id="rApp"></span></div><button class="tbl abu" id="btnApp">Cek versi baru</button></div>
@@ -132,11 +134,12 @@ let st={},versiAwal;
 async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#statusJudul').textContent='Tidak terhubung: '+e.message;return;}
  versiAwal??=st.versi;if(st.versi!==versiAwal){location.reload();return;} // aplikasi baru saja diperbarui
  $('#versi').textContent='v'+st.versi+' · '+st.os;$('#bukanAdmin').style.display=st.admin?'none':'block';
+ $('#belumPasang').style.display=!st.terpasang&&st.bisa_pasang?'block':'none';$('#lokasiExe').textContent=st.exe;$('#lokasiPasang').textContent=st.bisa_pasang;
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
  const aman=st.pantau&&st.web&&st.ip;$('#lencana').style.background=aman?'var(--hijau)':(st.pantau?'var(--kuning)':'var(--merah)');$('#lencana').textContent=aman?'✓':'!';
  $('#statusJudul').textContent=aman?'Komputer terlindungi':(st.pantau?'Sebagian perlindungan mati':'Perlindungan waktu-nyata MATI');
  $('#statusRinci').textContent='Pembaruan terakhir: '+(st.pembaruan||'belum pernah');
- $('#rPantau').textContent=st.pantau?st.folder_pantau.length+' folder dipantau':'mati';
+ $('#rPantau').textContent=st.pantau?st.folder_pantau.length+' folder dipantau':st.jeda?'dijeda sampai '+st.jeda:'mati';
  $('#rWeb').textContent=$('#iWeb').textContent=st.domain_diblokir?st.domain_diblokir.toLocaleString('id')+' domain diblokir':'mati';
  $('#rIP').textContent=st.ip_daftar.toLocaleString('id')+' alamat di daftar'+(st.ip?'':' (belum diterapkan)');
  $('#rTanda').textContent=st.tanda.toLocaleString('id')+' tanda';$('#rKarantina').textContent=st.karantina+' berkas';
@@ -149,12 +152,13 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
 }
 $('#tugasAncaman').onclick=async e=>{const j=e.target.dataset.k;if(!j)return;try{await post('/api/karantina/masukkan',{jalur:j});e.target.replaceWith('Dikarantina');pesan('Dikarantina');}catch(x){pesan(x.message)}};
 $$('input[data-fitur]').forEach(i=>i.onchange=async()=>{i.dataset.sibuk=1;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=true);
- if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi')pesan('Memproses… (bisa beberapa detik)');
+ if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi'&&i.dataset.fitur!='usb')pesan('Memproses… (bisa beberapa detik)');
  try{const r=await post('/api/atur',{fitur:i.dataset.fitur,aktif:i.checked});pesan(r.pesan);}catch(e){pesan(e.message)}
  delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();});
 $('#btnPerbarui').onclick=async e=>{e.target.disabled=true;pesan('Mengunduh pembaruan…');try{const r=await api('/api/perbarui',{method:'POST',body:'{}'});pesan(r.join('\n'));}catch(x){pesan(x.message)}e.target.disabled=false;muatStatus();};
 $('#btnApp').onclick=async()=>{try{if(st.app?.tersedia){await post('/api/aplikasi/pasang',{});pesan('Mengunduh & memasang versi baru. Aplikasi akan memulai ulang sendiri.');}
  else{const a=await post('/api/aplikasi/cek',{});pesan(a.tersedia?'Versi baru tersedia: v'+a.tersedia:'Aplikasi sudah versi terbaru');}}catch(e){pesan(e.message)}muatStatus();};
+$('#btnPasang').onclick=async()=>{pesan('Setujui permintaan Administrator dari Windows…');try{await post('/api/pasang',{});pesan('Memasang. Dasbor tersambung lagi dalam beberapa detik.');}catch(e){pesan(e.message)}};
 async function pindai(j){try{await post('/api/pindai',{jenis:j,jalur:j=='jalur'?[$('#jalur').value]:[]});buka('pindai');muatStatus();}catch(e){pesan(e.message)}}
 
 async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td>'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>'));}

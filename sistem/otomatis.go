@@ -99,7 +99,7 @@ func DaftarOtomatis() (semua []Temuan, galat []string) {
 		return nil, nil
 	}
 	for _, e := range DaftarStartup() {
-		t := Temuan{Jenis: JenisFolder, Lokasi: e.Sumber, Nama: e.Nama, Perintah: e.Perintah, Status: "saat login", Aktif: true, Bisa: true, Menghapus: true}
+		t := Temuan{Jenis: JenisFolder, Lokasi: e.Sumber, Nama: e.Nama, Perintah: e.Perintah, Pintasan: e.Pintasan, Status: "saat login", Aktif: true, Bisa: true, Menghapus: true}
 		if strings.HasPrefix(e.Sumber, "HK") {
 			t.Jenis, t.ButuhHak = JenisRegistri, strings.HasPrefix(e.Sumber, "HKLM")
 		}
@@ -109,7 +109,7 @@ func DaftarOtomatis() (semua []Temuan, galat []string) {
 		semua = append(semua, t)
 	}
 
-	if out, err := keluaran("schtasks", "/query", "/xml", "ONE"); err != nil && out == "" {
+	if out, err := xmlTugas(); err != nil {
 		galat = append(galat, "Task Scheduler tidak bisa dibaca: "+err.Error())
 	} else {
 		for _, j := range BacaTugas(out) {
@@ -121,19 +121,21 @@ func DaftarOtomatis() (semua []Temuan, galat []string) {
 	}
 
 	driver := map[string]bool{}
-	out, err := keluaran("reg", "query", kunciS, "/s", "/v", "Type")
-	if err != nil && out == "" {
+	jalur := map[string][]NilaiReg{}
+	if err := regTelusuri(kunciS, func(v NilaiReg) {
+		n, sisa := namaService(v.Kunci)
+		switch l := strings.ToLower(v.Nama); {
+		case l == "type" && sisa == "" && (v.Data == "0x1" || v.Data == "0x2" || v.Data == "0x8"):
+			driver[n] = true
+		case l == "imagepath" || l == "servicedll":
+			jalur[l] = append(jalur[l], v)
+		}
+	}); err != nil {
 		galat = append(galat, "Daftar service tidak bisa dibaca: "+err.Error())
 	}
-	for _, v := range BacaRegDalam(out) {
-		if n, sisa := namaService(v.Kunci); sisa == "" && (v.Data == "0x1" || v.Data == "0x2" || v.Data == "0x8") {
-			driver[n] = true
-		}
-	}
 	sudah := map[string]bool{}
-	for _, nilai := range []string{"ImagePath", "ServiceDll"} {
-		out, _ := keluaran("reg", "query", kunciS, "/s", "/v", nilai)
-		for _, v := range BacaRegDalam(out) {
+	for _, nilai := range []string{"imagepath", "servicedll"} {
+		for _, v := range jalur[nilai] {
 			n, _ := namaService(v.Kunci)
 			if n == "" || driver[n] || sudah[n] || v.Data == "" || serviceWindows(v.Data) {
 				continue

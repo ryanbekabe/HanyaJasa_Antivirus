@@ -1,0 +1,60 @@
+//go:build !windows
+
+package sistem
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"syscall"
+)
+
+var kunciTunggal *os.File
+
+// KunciTunggal memastikan hanya satu perlindungan berjalan per folder data.
+func KunciTunggal(dir string) bool {
+	f, err := os.OpenFile(filepath.Join(dir, "kunci"), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return false
+	}
+	if syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil {
+		f.Close()
+		return false
+	}
+	kunciTunggal = f
+	return true
+}
+
+// LepasKunci menyerahkan kunci (saat digantikan versi baru).
+func LepasKunci() {
+	if kunciTunggal != nil {
+		kunciTunggal.Close()
+		kunciTunggal = nil
+	}
+}
+
+var errWindows = errors.New("hanya tersedia di Windows")
+
+func PrioritasRendah()                                  {}
+func MulaiTray(Tray) error                              { return errWindows }
+func AturTray(Warna, string)                            {}
+func TutupTray()                                        {}
+func Notifikasi(judul, pesan string, _ bool)            { Peringatan(judul, pesan) }
+func Tanya(judul, pesan string) bool                    { return false }
+func PesanTunggu(judul, pesan string)                   { Peringatan(judul, pesan) }
+func DriveLepas() []string                              { return nil }
+func PulihkanTersembunyi(string) []string               { return nil }
+func FolderPasang() string                              { return "" }
+func JalankanAdmin(string, ...string) error             { return errWindows }
+func PasangIntegrasi(exe, pengguna, versi string) error { return errWindows }
+func LepasIntegrasi() []error                           { return nil }
+func HapusDiriNanti(string) error                       { return errWindows }
+func TugasTerpasang() bool                              { return false }
+func JalankanTugas() error                              { return errWindows }
+func buatTugas(exe, pengguna string, nyala bool) error  { return errWindows }
+func regBaca(string) ([]NilaiReg, error)                { return nil, errWindows }
+func regTelusuri(string, func(NilaiReg)) error          { return errWindows }
+func teksANSI(b []byte) string                          { return string(b) }
+func regAda(string) bool                                { return false }
+func regHapusNilai(kunci, nama string) error            { return errWindows }
+func autostartRegistri() bool                           { return false }

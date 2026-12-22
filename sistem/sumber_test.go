@@ -3,6 +3,7 @@ package sistem
 import (
 	"strings"
 	"testing"
+	"unicode/utf16"
 )
 
 const jalurWPS = `C:\Users\a\AppData\Local\Kingsoft\WPS Office\12.1.0.30319\office6\wpscloudsvr.exe`
@@ -42,10 +43,35 @@ func TestSasaran(t *testing.T) {
 	}
 }
 
-func TestBacaRegDalam(t *testing.T) {
-	v := BacaRegDalam("\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\wpscloudsvr\r\n    ImagePath    REG_EXPAND_SZ    \"C:\\a b\\wpscloudsvr.exe\" LocalService\r\n    Start    REG_DWORD    0x3\r\n    Kosong    REG_SZ    \r\n\r\nEnd of search: 1 match(es) found.\r\n")
-	if len(v) != 3 || v[0].Nama != "ImagePath" || !strings.HasSuffix(v[0].Kunci, "wpscloudsvr") || v[1].Data != "0x3" || v[2].Data != "" {
-		t.Fatalf("%+v", v)
+func u16(s string) []byte {
+	var b []byte
+	for _, u := range utf16.Encode([]rune(s)) {
+		b = append(b, byte(u), byte(u>>8))
+	}
+	return b
+}
+
+func TestNilaiReg(t *testing.T) {
+	for _, k := range []struct {
+		tipe uint32
+		data []byte
+		mau  string
+	}{
+		{2, u16(`"C:\Пользователи\日本\a.exe" -x` + "\x00sisa"), `"C:\Пользователи\日本\a.exe" -x`},
+		{1, nil, ""}, {4, []byte{3, 0, 0, 0}, "0x3"}, {3, []byte{3, 0xab}, "03AB"}, {7, u16("a\x00b\x00\x00"), `a\0b`},
+	} {
+		if v := nilaiReg("K", "", k.tipe, k.data); v.Data != k.mau || v.Nama != "(Default)" {
+			t.Errorf("%+v, mau %q", v, k.mau)
+		}
+	}
+	for _, awal := range []string{"", "x"} { // UTF-16 di posisi genap maupun ganjil
+		if !strings.Contains(teksPintasan(append([]byte(awal), u16(`D:\программа\я.exe`)...)), `D:\программа\я.exe`) {
+			t.Errorf("pintasan awal %q tidak terbaca", awal)
+		}
+	}
+	s, _ := BuatSasaran(`C:\Users\Иван\AppData\Local\Программа\ПУСК.exe`)
+	if kena, persis := s.Cocok(`"c:\users\иван\appdata\local\программа\пуск.exe" /x`); !kena || !persis {
+		t.Error("jalur Kiril tidak cocok", s)
 	}
 }
 

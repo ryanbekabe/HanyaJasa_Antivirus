@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -18,7 +19,7 @@ import (
 
 // Versi aplikasi (tag rilis harus v<Versi>).
 // Variabel agar uji pembaruan bisa mengompilasi versi lain lewat -ldflags -X.
-var Versi = "0.1.4"
+var Versi = "0.2.0"
 
 var bantuan = `HanyaJasa Antivirus ` + Versi + `
 
@@ -32,7 +33,11 @@ Pemakaian:
   hjav.exe sumber <program>       cari apa yang membuat program berjalan otomatis (Registry, Service, dll.)
   hjav.exe startup                daftar semua program yang berjalan otomatis
   hjav.exe autostart nyala|mati   jalankan otomatis saat login Windows
+  HanyaJasaAV.exe pasang          pasang ke C:\Program Files\HanyaJasa Antivirus (meminta hak admin)
+  HanyaJasaAV.exe copot           copot aplikasi terpasang
   hjav.exe versi
+
+Hanya satu HanyaJasa Antivirus yang berjalan; membukanya lagi hanya menampilkan dasbor.
 
 Fitur Perlindungan Web (hosts) dan Firewall memerlukan "Run as administrator".
 `
@@ -42,6 +47,7 @@ func main() {
 	if err != nil {
 		gagal(err)
 	}
+	sistem.FolderPintasan = dir
 	arg := os.Args[1:]
 	perintah := ""
 	if len(arg) > 0 {
@@ -52,6 +58,12 @@ func main() {
 		jalankan(dir, perintah == "")
 	case "lanjut": // dipakai pembaruan aplikasi
 		lanjutkan(dir, arg[1:])
+	case "pasang":
+		perintahPasang(dir, arg[1:])
+	case "copot":
+		perintahCopot(dir, arg[1:])
+	case "menu": // menu klik kanan Explorer
+		perintahMenu(dir, arg[1:])
 	case "pindai":
 		os.Exit(cliPindai(dir, arg[1:]))
 	case "perbarui":
@@ -96,19 +108,39 @@ func buatLayanan(dir string) *Layanan {
 	return l
 }
 
+// jalankan menyalakan perlindungan. Hanya satu proses yang boleh berjalan di komputer ini:
+// proses kedua cukup membuka dasbor milik yang pertama lalu berakhir.
 func jalankan(dir string, buka bool) {
-	k, err := bukaKonfigurasi(dir)
-	if err != nil {
-		gagal(fmt.Errorf("konfigurasi rusak: %w", err))
-	}
-	port := k.Ambil().Port
-	ln, err := dengarkan(port)
-	if err != nil {
-		// sudah berjalan: cukup buka dasbornya
-		if buka {
-			sistem.BukaURL(alamatDasbor(port, tokenDasbor(dir)))
-		}
+	if buka && arahkan(dir) {
 		return
+	}
+	c, err := klienDari(dir)
+	if err != nil {
+		gagal(err)
+	}
+	if !sistem.KunciTunggal(dir) {
+		if !buka {
+			return
+		}
+		if c.tunggu(15*time.Second, apaSaja) {
+			sistem.BukaURL(alamatDasbor(c.port, c.token))
+			return
+		}
+		gagalTampil(fmt.Errorf("HanyaJasa Antivirus sudah berjalan, mungkin di akun Windows lain; dasbornya tidak bisa dibuka dari akun ini"))
+	}
+	ln, err := dengarkan(c.port)
+	if err != nil {
+		if _, e := c.status(); e == nil { // v0.1.x berjalan (belum memakai kunci)
+			if buka {
+				sistem.BukaURL(alamatDasbor(c.port, c.token))
+			}
+			return
+		}
+		err = fmt.Errorf("port %d dipakai program lain; ubah \"port\" di %s", c.port, filepath.Join(dir, "konfigurasi.json"))
+		if buka {
+			gagalTampil(err)
+		}
+		gagal(err)
 	}
 	layani(dir, ln, buka)
 }
@@ -120,6 +152,10 @@ func alamatDasbor(port int, token string) string {
 func layani(dir string, ln net.Listener, buka bool) {
 	l := buatLayanan(dir)
 	l.pendengar = ln
+	sistem.PrioritasRendah()
+	if sistem.Terpasang(l.exe) {
+		go sistem.HapusAutostartLama()
+	}
 	k := l.kfg.Ambil()
 	token := tokenDasbor(dir)
 	url := alamatDasbor(k.Port, token)
@@ -130,6 +166,8 @@ func layani(dir string, ln net.Listener, buka bool) {
 	go l.perbaruiBerkala(context.Background())
 	go l.aplikasiBerkala(context.Background())
 	go pembaruan.Bersihkan(l.exe)
+	go l.jagaTray()
+	go l.jagaUSB(context.Background())
 	if buka {
 		go func() { time.Sleep(300 * time.Millisecond); sistem.BukaURL(url) }()
 	}

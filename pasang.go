@@ -1,0 +1,309 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/user"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"hanyajasa/antivirus/internet"
+	"hanyajasa/antivirus/pembaruan"
+	"hanyajasa/antivirus/sistem"
+)
+
+const judul = "HanyaJasa Antivirus"
+
+func exeTerpasang() string { return filepath.Join(sistem.FolderPasang(), "HanyaJasaAV.exe") }
+
+// versiTerpasang menanyakan versi program di folder pemasangan; kosong bila belum terpasang.
+func versiTerpasang() string {
+	if _, err := os.Stat(exeTerpasang()); err != nil {
+		return ""
+	}
+	o, err := sistem.Perintah(exeTerpasang(), "versi").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimPrefix(strings.TrimSpace(string(o)), judul+" ")
+}
+
+// arahkan memastikan yang berjalan adalah aplikasi di folder pemasangan. True berarti
+// proses ini sudah selesai tugasnya dan harus berakhir.
+func arahkan(dir string) bool {
+	if sistem.FolderPasang() == "" || os.Getenv("HJAV_DATA") != "" {
+		return false
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	if sistem.Terpasang(exe) {
+		c, err := klienDari(dir)
+		if err != nil {
+			return false
+		}
+		if _, err := c.status(); err != nil {
+			// belum berjalan: nyalakan lewat tugas agar berhak admin tanpa UAC
+			if sistem.Admin() || sistem.JalankanTugas() != nil || !c.tunggu(20*time.Second, apaSaja) {
+				return false
+			}
+		}
+		sistem.BukaURL(alamatDasbor(c.port, c.token))
+		return true
+	}
+	ada := versiTerpasang()
+	tanya := fmt.Sprintf("Pasang HanyaJasa Antivirus %s ke\n%s?\n\nAntivirus akan menyala otomatis saat login, dan salinan lama yang masih berjalan dihentikan."+
+		"\n\nPilih Tidak untuk menjalankannya sekali ini saja tanpa dipasang.", Versi, sistem.FolderPasang())
+	if ada != "" {
+		tanya = fmt.Sprintf("HanyaJasa Antivirus %s sudah terpasang. Perbarui ke versi %s?", ada, Versi)
+	}
+	if (ada == "" || pembaruan.LebihBaru(Versi, ada)) && sistem.Tanya(judul, tanya) {
+		if err := mintaPasang(dir); err != nil {
+			sistem.PesanTunggu(judul, "Pemasangan dibatalkan: "+err.Error())
+			return true
+		}
+		if c, err := klienDari(dir); err == nil && c.tunggu(90*time.Second, func(s statusKlien) bool {
+			return s.Versi == Versi && samaJalur(s.Exe, exeTerpasang())
+		}) {
+			sistem.BukaURL(alamatDasbor(c.port, c.token))
+		}
+		return true
+	}
+	if ada != "" {
+		return sistem.Perintah(exeTerpasang()).Start() == nil
+	}
+	return false
+}
+
+// mintaPasang menjalankan pemasangan di proses berhak admin. Folder data & nama pengguna ikut
+// dikirim karena UAC bisa memakai akun admin yang berbeda.
+func mintaPasang(dir string) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	u, err := user.Current()
+	if err != nil {
+		return err
+	}
+	return sistem.JalankanAdmin(exe, "pasang", dir, u.Username)
+}
+
+// hentikan mengakhiri antivirus yang sedang berjalan (versi mana pun, dari folder mana pun).
+func hentikan(dir string) error {
+	c, err := klienDari(dir)
+	if err != nil {
+		return err
+	}
+	s, err := c.status()
+	if err != nil {
+		return nil // tidak berjalan
+	}
+	mati := func(lama time.Duration) bool {
+		for batas := time.Now().Add(lama); time.Now().Before(batas); time.Sleep(200 * time.Millisecond) {
+			if _, err := c.status(); err != nil {
+				return true
+			}
+		}
+		return false
+	}
+	if c.panggil("POST", "/api/keluar", struct{}{}, nil) == nil && mati(10*time.Second) {
+		return nil
+	}
+	// v0.1.x belum mengenal /api/keluar. PID didapat dari API bertoken, jadi pasti proses kita.
+	p, err := os.FindProcess(s.PID)
+	if err != nil || s.PID <= 0 || s.PID == os.Getpid() {
+		return fmt.Errorf("versi yang berjalan tidak bisa dihentikan")
+	}
+	if err := p.Kill(); err != nil {
+		return fmt.Errorf("versi yang berjalan tidak bisa dihentikan: %w", err)
+	}
+	if !mati(10 * time.Second) {
+		return fmt.Errorf("versi yang berjalan tidak mau berhenti")
+	}
+	return nil
+}
+
+// salinProgram memasang satu .exe walau berkas lamanya masih terkunci (dipindah ke .lama).
+func salinProgram(dari, ke string) error {
+	b, err := os.ReadFile(dari)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(ke+".baru", b, 0o755); err != nil {
+		return err
+	}
+	os.Remove(ke + ".lama")
+	if _, err := os.Stat(ke); err == nil {
+		if err := os.Rename(ke, ke+".lama"); err != nil {
+			return err
+		}
+	}
+	for i := 0; ; i++ { // antivirus lain kadang mengunci .exe yang baru ditulis
+		if err = os.Rename(ke+".baru", ke); err == nil || i >= 20 {
+			break
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	if err != nil {
+		os.Rename(ke+".lama", ke)
+	}
+	return err
+}
+
+// pasang menyalin aplikasi ke Program Files dan mendaftarkannya ke Windows (butuh admin).
+func pasang(dir, pengguna string) error {
+	if sistem.FolderPasang() == "" {
+		return fmt.Errorf("pemasangan hanya tersedia di Windows")
+	}
+	if !sistem.Admin() {
+		return fmt.Errorf("pemasangan membutuhkan hak Administrator")
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if err := hentikan(dir); err != nil {
+		return err
+	}
+	if !sistem.Terpasang(exe) {
+		if err := os.MkdirAll(sistem.FolderPasang(), 0o755); err != nil {
+			return err
+		}
+		for _, j := range pembaruan.Berpasangan(exe) {
+			n := "HanyaJasaAV.exe"
+			if j != exe {
+				n = "hjav.exe"
+			}
+			if err := salinProgram(j, filepath.Join(sistem.FolderPasang(), n)); err != nil {
+				return err
+			}
+		}
+	}
+	if err := sistem.PasangIntegrasi(exeTerpasang(), pengguna, Versi); err != nil {
+		return err
+	}
+	c, err := klienDari(dir)
+	if err != nil {
+		return err
+	}
+	if sistem.JalankanTugas() == nil && c.tunggu(20*time.Second, apaSaja) {
+		return nil
+	}
+	return sistem.Perintah(exeTerpasang(), "latar").Start()
+}
+
+// copot mengembalikan komputer seperti sebelum dipasang. Folder data (karantina, log) disimpan.
+func copot(dir string) error {
+	if err := hentikan(dir); err != nil {
+		return err
+	}
+	l, err := layananBaru(dir)
+	if err != nil {
+		return err
+	}
+	var g []error
+	if internet.HitungHosts(internet.JalurHosts()) > 0 {
+		if p := l.terapkanWeb(false); l.kfg.Ambil().WebAktif {
+			g = append(g, errors.New(p))
+		}
+	}
+	l.terapkanIP(false)
+	for _, a := range l.kfg.Ambil().AturanFirewall {
+		if err := l.hapusAturan(a.Nama); err != nil {
+			g = append(g, err)
+		}
+	}
+	g = append(g, sistem.LepasIntegrasi()...)
+	for _, n := range []string{"hjav.exe", "ikon.ico", "HanyaJasaAV.exe.lama", "hjav.exe.lama"} {
+		if err := os.Remove(filepath.Join(sistem.FolderPasang(), n)); err != nil && !os.IsNotExist(err) {
+			g = append(g, err)
+		}
+	}
+	return errors.Join(append(g, sistem.HapusDiriNanti(exeTerpasang()))...)
+}
+
+func perintahPasang(dir string, arg []string) {
+	u, err := user.Current()
+	if err != nil {
+		gagalTampil(err)
+	}
+	pengguna := u.Username
+	if len(arg) == 2 {
+		dir, pengguna = arg[0], arg[1]
+	} else if !sistem.Admin() {
+		if err := mintaPasang(dir); err != nil {
+			gagalTampil(err)
+		}
+		return
+	}
+	if err := pasang(dir, pengguna); err != nil {
+		gagalTampil(fmt.Errorf("pemasangan gagal: %w", err))
+	}
+	fmt.Println("Terpasang di", sistem.FolderPasang())
+}
+
+// perintahCopot: copot [folder data] [--yakin]
+func perintahCopot(dir string, arg []string) {
+	yakin := false
+	for _, a := range arg {
+		if a == "--yakin" {
+			yakin = true
+		} else {
+			dir = a
+		}
+	}
+	exe, _ := os.Executable()
+	if !sistem.Terpasang(exe) {
+		gagalTampil(fmt.Errorf("jalankan copot dari %s", exeTerpasang()))
+	}
+	if !yakin && !sistem.Tanya(judul, "Copot HanyaJasa Antivirus dari komputer ini?\n\nBlokir domain, IP, dan program yang dipasangnya ikut dilepas. Isi karantina tetap disimpan.") {
+		return
+	}
+	if !sistem.Admin() {
+		if err := sistem.JalankanAdmin(exe, "copot", dir, "--yakin"); err != nil {
+			gagalTampil(err)
+		}
+		return
+	}
+	if err := copot(dir); err != nil {
+		gagalTampil(fmt.Errorf("sebagian gagal dicopot: %w", err))
+	}
+	fmt.Println("HanyaJasa Antivirus sudah dicopot.")
+}
+
+// perintahMenu dipanggil menu klik kanan Explorer: titipkan pemindaian ke proses yang sudah berjalan.
+func perintahMenu(dir string, arg []string) {
+	j := strings.Trim(strings.Join(arg, " "), `"`)
+	if strings.HasSuffix(j, ":") {
+		j += `\` // Explorer mengirim "D:\" yang terbaca sebagai D:"
+	}
+	if j == "" {
+		return
+	}
+	c, err := klienDari(dir)
+	if err != nil {
+		gagalTampil(err)
+	}
+	if _, err := c.status(); err != nil {
+		exe, _ := os.Executable()
+		if sistem.JalankanTugas() != nil || !c.tunggu(20*time.Second, apaSaja) {
+			sistem.Perintah(exe, "latar").Start()
+			c.tunggu(20*time.Second, apaSaja)
+		}
+	}
+	if err := c.panggil("POST", "/api/pindai", map[string]any{"jenis": "jalur", "jalur": []string{j}, "kabari": true}, nil); err != nil {
+		gagalTampil(fmt.Errorf("pemindaian gagal dimulai: %w", err))
+	}
+}
+
+func gagalTampil(err error) {
+	fmt.Fprintln(os.Stderr, "Galat:", err)
+	if os.Getenv("HJAV_DIAM") == "" {
+		sistem.PesanTunggu(judul, err.Error())
+	}
+	os.Exit(2)
+}

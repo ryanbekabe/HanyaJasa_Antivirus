@@ -24,7 +24,11 @@ jobs:
           Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP -ErrorAction SilentlyContinue
           Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -timeout 4m ./...
+      - name: Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)
+        env:
+          HJAV_UJI_PASANG: "1"
+        run: go test -count=1 -v -run "TestPasangCopot|TestTrayWindows" . ./sistem
       - name: Contoh daftar program otomatis di Windows sungguhan
         run: go run . startup
 

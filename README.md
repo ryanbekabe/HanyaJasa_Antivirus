@@ -1,7 +1,7 @@
 # HanyaJasa Antivirus (versi sederhana)
 
 Antivirus + **Internet Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
-Satu berkas `.exe` (±6 MB), tanpa instalasi; antarmukanya berupa dasbor di peramban
+Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa dasbor di peramban
 (`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
 
 > ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
@@ -24,7 +24,12 @@ Satu berkas `.exe` (±6 MB), tanpa instalasi; antarmukanya berupa dasbor di pera
 | | Pemantau koneksi | daftar koneksi aktif per program; tujuan yang masuk daftar IP berbahaya ditandai merah |
 | Sistem | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
 | | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
-| | Autostart | jalan otomatis (tanpa jendela) saat login |
+| | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
+| | Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
+| | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
+| | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
+| | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
+| | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
 
 Tingkat hasil: skor ≥ 100 **Berbahaya** (dikarantina otomatis), skor ≥ 60 **Mencurigakan** (dilaporkan;
 bisa diatur ikut dikarantina).
@@ -32,10 +37,12 @@ bisa diatur ikut dikarantina).
 ## Cara memakai
 
 1. Unduh `HanyaJasaAV-<versi>-windows-amd64.zip` dari **Releases** (atau tab **Actions → Artifacts**), ekstrak.
-2. Klik kanan **HanyaJasaAV.exe → Run as administrator** (hak admin diperlukan untuk Perlindungan Web,
-   Blokir IP, dan Firewall; pemindaian & waktu-nyata tetap jalan tanpa admin).
-3. Dasbor terbuka di peramban (pertama kali harus dari aplikasi; sesudahnya
-   http://127.0.0.1:47110/ bisa dibuka langsung). Klik **Perbarui**, lalu nyalakan saklar yang diinginkan.
+2. Klik dua kali **HanyaJasaAV.exe**, pilih **Ya** untuk memasang, lalu setujui permintaan Administrator.
+   Aplikasi dipasang di `C:\Program Files\HanyaJasa Antivirus`; folder unduhan boleh dihapus.
+   (Pilih **Tidak** untuk menjalankannya tanpa dipasang.)
+3. Dasbor terbuka di peramban. Klik **Perbarui**, lalu nyalakan saklar yang diinginkan. Selanjutnya buka
+   dari ikon di dekat jam atau menu Start. Windows 11 menyembunyikan ikon baru di balik tanda **^**;
+   seret ke dekat jam agar selalu terlihat.
 4. Uji dengan berkas EICAR (berkas uji standar, bukan virus): https://www.eicar.org/download-anti-malware-testfile/
 
 Windows SmartScreen mungkin memperingatkan karena `.exe` belum bertanda tangan digital:
@@ -50,7 +57,11 @@ hjav.exe perbarui
 hjav.exe sumber C:\...\wpscloudsvr.exe     (apa yang membuat program ini berjalan otomatis)
 hjav.exe karantina daftar | pulihkan <id> | hapus <id>
 hjav.exe autostart nyala | mati
+HanyaJasaAV.exe pasang | copot
 ```
+
+Mencopot: **Settings → Apps → HanyaJasa Antivirus → Uninstall**. Blokir hosts dan firewall ikut dilepas;
+folder data (termasuk karantina) disimpan.
 
 Data (konfigurasi, karantina, log, daftar unduhan) disimpan di `%APPDATA%\HanyaJasaAV`.
 Mematikan Perlindungan Web mengembalikan berkas `hosts` seperti semula; mematikan Blokir IP
@@ -107,12 +118,15 @@ Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.
 main.go          perintah CLI & server dasbor
 layanan.go       penghubung semua fitur, pembaruan, Internet Security
 api.go           API JSON dasbor (token + cek Host, hanya 127.0.0.1)
+pasang.go        pasang/copot, menu Explorer, menghentikan versi yang berjalan
+tray.go          warna & menu ikon tray, jeda, flashdisk
+klien.go         bicara dengan proses yang sedang berjalan
 aplikasi.go      pembaruan aplikasi: pasang, mulai ulang, kembali bila gagal
 pembaruan/       manifes bertanda tangan, unduh, tukar .exe
 alat/manifes/    alat penerbit: kunci & versi.json
 mesin/           pemindai, heuristik, ZIP, karantina, pemantau waktu-nyata
 internet/        hosts, firewall (netsh), koneksi (netstat/tasklist), daftar domain & IP
-sistem/          proses tanpa jendela, admin, startup, autostart, kotak peringatan
+sistem/          proses tanpa jendela, admin, startup, autostart, ikon tray, satu proses, pemasangan, flashdisk
 dasbor/          antarmuka HTML
 tanda/tanda.txt  basis tanda bawaan (tertanam di .exe sebagai tanda.gz)
 tanda/aman.txt   SHA-256 rilis resmi lama yang tidak dianggap ancaman
@@ -123,5 +137,8 @@ tanda/aman.txt   SHA-256 rilis resmi lama yang tidak dianggap ancaman
 - Waktu-nyata memakai polling, belum mencegat berkas **sebelum** dijalankan (antivirus komersial memakai
   driver kernel minifilter yang wajib bertanda tangan Microsoft).
 - Belum ada pemindaian memori/proses, emulasi, atau kecerdasan mesin; deteksi bergantung pada tanda & pola.
-- Belum ada ikon baki (tray) dan penanda tangan kode (code signing).
+- Belum ada penanda tangan kode (code signing).
+- Terpasang untuk satu akun Windows (yang memasang); akun lain tidak punya ikon dan autostart sendiri.
+- Folder data tetap di `%APPDATA%` milik pengguna walau aplikasi berhak admin, jadi program jahat yang sudah
+  berjalan di akun yang sama masih bisa mengubah pengaturannya.
 - Pemantau koneksi belum bisa memutus koneksi secara langsung (gunakan Firewall per program).
