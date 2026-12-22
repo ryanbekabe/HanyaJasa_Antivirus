@@ -14,6 +14,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | Antivirus | Pemindaian tanda (signature) | SHA-256 berkas dicocokkan dengan basis tanda |
 | | Pola gaya YARA | potongan teks/byte khas malware (skrip pengunduh PowerShell/VBS, perusak cadangan ransomware, autorun.inf, …), juga dalam teks UTF-16 (berkas `.lnk`) |
 | | Heuristik | ekstensi ganda `Faktur.pdf.exe`, karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
+| | Tanda Saya | pengguna menambah hash/pola sendiri dari dasbor (ambil hash berkas, buat pola, impor daftar); tersimpan di `tanda-saya.txt` di folder data. Tanda yang mengenai berkas Windows atau aplikasi ini ditolak |
 | | Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
 | | Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
 | | Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
@@ -24,6 +25,8 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Pemantau koneksi | daftar koneksi aktif per program; tujuan yang masuk daftar IP berbahaya ditandai merah |
 | Sistem | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
 | | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
+| | Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
+| | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
 | | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
 | | Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
 | | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
@@ -99,6 +102,20 @@ alamat GitHub lama dipindahkan otomatis ke alamat ini.
 Basis hash besar seperti MalwareBazaar kini memerlukan **Auth-Key gratis** dari https://auth.abuse.ch/ —
 isi `url` dan `header_nilai` pada sumber `malwarebazaar` di Pengaturan, lalu ubah `aktif` menjadi `true`.
 
+## Mencocokkan statistik program
+
+Penerima dan basis datanya dipasang oleh `sudo bash server/pasang.sh`. Pencocokan dijalankan di server, bukan di aplikasi:
+
+```
+sudo -u www-data php7.4 server/cocokkan.php 100       # cocokkan 100 hash
+sudo -u www-data php7.4 server/cocokkan.php laporan   # hasil + baris siap tempel ke tanda/tanda.txt
+```
+
+CIRCL hashlookup dipakai tanpa kunci. Kunci MalwareBazaar (`ABUSECH_KEY`) dan VirusTotal (`VIRUSTOTAL_KEY`) diisi di
+`/etc/hanyajasa-notif/program.conf` (root:www-data 0640, komentar memakai `;`). **API gratis VirusTotal tidak boleh dipakai
+dalam produk atau layanan komersial**; untuk itu perlu API Premium. Syarat pemakaian komersial abuse.ch juga perlu diperiksa.
+Kiriman bersifat anonim dan bisa dipalsukan, jadi periksa dulu sebelum menambahkan tanda untuk semua pengguna.
+
 ## Kompilasi
 
 GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Linux dan mengompilasi
@@ -121,8 +138,10 @@ layanan.go       penghubung semua fitur, pembaruan, Internet Security
 api.go           API JSON dasbor (token + cek Host, hanya 127.0.0.1)
 pasang.go        pasang/copot, menu Explorer, menghentikan versi yang berjalan
 tray.go          warna & menu ikon tray, jeda, flashdisk
+tandasaya.go     tanda buatan pengguna
+program.go       catatan program berjalan & statistik dengan persetujuan
 sampel.go        kirim sampel virus atas permintaan pengguna
-server/          penerima sampel di www.hanyajasa.com (PHP), pasang: sudo bash server/pasang.sh
+server/          penerima sampel & statistik di www.hanyajasa.com (PHP), pasang: sudo bash server/pasang.sh
 klien.go         bicara dengan proses yang sedang berjalan
 aplikasi.go      pembaruan aplikasi: pasang, mulai ulang, kembali bila gagal
 pembaruan/       manifes bertanda tangan, unduh, tukar .exe

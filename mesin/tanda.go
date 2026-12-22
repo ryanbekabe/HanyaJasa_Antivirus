@@ -24,6 +24,7 @@ type Pola struct {
 	Bobot    int
 	Ekstensi map[string]bool // nil = semua ekstensi
 	Syarat   []Syarat
+	kunci    string // baris asal tanpa awalan "pola|", huruf kecil
 }
 
 // Basis adalah kumpulan tanda yang dipakai pemindai.
@@ -92,6 +93,7 @@ func (b *Basis) Baca(r io.Reader, sumber string) (masuk, rusak int, err error) {
 				}
 				if !b.kunci[k] {
 					b.kunci[k] = true
+					p.kunci = k
 					b.Pola = append(b.Pola, p)
 				}
 				masuk++

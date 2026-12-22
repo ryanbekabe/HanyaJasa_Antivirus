@@ -70,6 +70,8 @@ type Layanan struct {
 	pendengar   net.Listener
 	beralih     atomic.Bool // port sedang diserahkan ke versi baru
 	ipBahaya    *internet.DaftarIP
+	program     catatanProgram
+	kunciTanda  sync.Mutex // satu perubahan tanda-saya.txt dalam satu waktu
 	sibuk       sync.Mutex // satu pembaruan/penerapan dalam satu waktu
 }
 
@@ -167,6 +169,10 @@ func (l *Layanan) muatBasis() int {
 			b.Baca(f, s.Nama)
 			f.Close()
 		}
+	}
+	if f, err := os.Open(l.berkasTandaSaya()); err == nil {
+		b.Baca(f, "saya")
+		f.Close()
 	}
 	l.pemindai.GantiBasis(b)
 	l.pemindai.MaksUkuran = int64(l.kfg.Ambil().MaksUkuranMB) << 20

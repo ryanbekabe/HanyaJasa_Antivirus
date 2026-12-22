@@ -1,0 +1,95 @@
+<?php
+/**
+ * Penerima statistik hash program dari HanyaJasa Antivirus (hanya dikirim setelah pengguna setuju):
+ *   POST /api/program.php  {"aksi":"kirim","id":"<32 heks>","versi":"0.4.0","program":[{sha256,nama,ukuran,tingkat}]}
+ *   POST /api/program.php  {"aksi":"hapus","id":"<32 heks>"}   persetujuan dicabut
+ * Isinya kiriman anonim yang bisa dipalsukan: jangan dipakai untuk menyatakan berkas aman atau berbahaya
+ * tanpa pencocokan (server/cocokkan.php). Basis data dibuat oleh server/pasang.sh. Mandiri, PHP 7.4 + pdo_sqlite.
+ */
+declare(strict_types=1);
+
+const MAKS_BITA = 262144;
+const MAKS_ITEM = 500;
+const BATAS_IP_JAM = 30;
+const MAKS_PER_PEMASANG = 20000;
+const MAKS_PROGRAM = 1000000;
+
+$dir = getenv('HJ_PROGRAM_DIR') ?: '/var/lib/hanyajasa-program';
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+function jawab(int $kode, string $pesan): void
+{
+    http_response_code($kode);
+    echo json_encode($kode === 200 ? ['ok' => true, 'pesan' => $pesan] : ['ok' => false, 'galat' => $pesan], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') jawab(405, 'Gunakan metode POST.');
+if (($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json') jawab(415, 'Harus application/json.');
+$b = (string) file_get_contents('php://input', false, null, 0, MAKS_BITA + 1);
+if (strlen($b) > MAKS_BITA) jawab(413, 'Kiriman terlalu besar.');
+$q = json_decode($b, true, 8);
+$id = is_array($q) && is_string($q['id'] ?? null) ? $q['id'] : '';
+$aksi = is_array($q) ? ($q['aksi'] ?? '') : '';
+if (!preg_match('/^[0-9a-f]{32}$/D', $id) || !in_array($aksi, ['kirim', 'hapus'], true)) jawab(400, 'Permintaan salah.');
+if (!is_file("$dir/program.db")) jawab(503, 'Statistik sedang tidak diterima.');
+
+try {
+    $db = new PDO("sqlite:$dir/program.db", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]);
+    $kini = time();
+    $db->beginTransaction();
+    // Batas per IP: hanya hash IP, dibuang setelah satu jam
+    $ip = hash('sha256', 'hj-program|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $db->prepare('DELETE FROM batas WHERE waktu < ?')->execute([$kini - 3600]);
+    $s = $db->prepare('SELECT COUNT(*) FROM batas WHERE ip = ?');
+    $s->execute([$ip]);
+    if ((int) $s->fetchColumn() >= BATAS_IP_JAM) {
+        $db->rollBack();
+        jawab(429, 'Terlalu banyak kiriman. Coba lagi nanti.');
+    }
+    $db->prepare('INSERT INTO batas (ip, waktu) VALUES (?, ?)')->execute([$ip, $kini]);
+
+    // Pengenal acak pun disimpan sebagai hash: hanya komputer asalnya yang bisa meminta penghapusan
+    $pemasang = hash('sha256', $id);
+    if ($aksi === 'hapus') {
+        $db->prepare('DELETE FROM terlihat WHERE pemasang = ?')->execute([$pemasang]);
+        $db->exec('DELETE FROM program WHERE NOT EXISTS (SELECT 1 FROM terlihat t WHERE t.sha = program.sha)');
+        $db->commit();
+        jawab(200, 'Data dihapus.');
+    }
+
+    $item = $q['program'] ?? null;
+    if (!is_array($item) || count($item) > MAKS_ITEM) {
+        $db->rollBack();
+        jawab(400, 'Daftar program salah.');
+    }
+    $s = $db->prepare('SELECT COUNT(*) FROM terlihat WHERE pemasang = ?');
+    $s->execute([$pemasang]);
+    $punya = (int) $s->fetchColumn();
+    $semua = (int) $db->query('SELECT COUNT(*) FROM program')->fetchColumn();
+    if ($punya + count($item) > MAKS_PER_PEMASANG || $semua + count($item) > MAKS_PROGRAM) {
+        $db->rollBack();
+        jawab(429, 'Batas statistik tercapai.');
+    }
+    $p = $db->prepare('INSERT OR IGNORE INTO program (sha, nama, ukuran, tingkat, pertama) VALUES (?, ?, ?, ?, ?)');
+    $t = $db->prepare('INSERT OR IGNORE INTO terlihat (sha, pemasang, waktu) VALUES (?, ?, ?)');
+    $n = 0;
+    foreach ($item as $x) {
+        if (!is_array($x) || !is_string($x['sha256'] ?? null) || !preg_match('/^[0-9a-f]{64}$/D', $x['sha256'])) continue;
+        $nama = is_string($x['nama'] ?? null) && mb_check_encoding($x['nama'], 'UTF-8') ? $x['nama'] : '';
+        // hanya nama berkas, tanpa folder dan karakter kendali
+        $nama = (string) preg_replace('/^.*[\\\\\/]/su', '', (string) preg_replace('/\p{C}+/u', ' ', $nama));
+        $tingkat = in_array($x['tingkat'] ?? '', ['Bersih', 'Mencurigakan', 'Berbahaya'], true) ? $x['tingkat'] : 'Dilewati';
+        $p->execute([$x['sha256'], mb_substr(trim($nama), 0, 160), max(0, is_int($x['ukuran'] ?? null) ? $x['ukuran'] : 0), $tingkat, $kini]);
+        $t->execute([$x['sha256'], $pemasang, $kini]);
+        $n++;
+    }
+    $db->commit();
+} catch (Throwable $e) {
+    error_log('program: ' . $e->getMessage());
+    jawab(500, 'Statistik gagal disimpan.');
+}
+jawab(200, "$n program diterima.");

@@ -95,6 +95,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"ip": k.IPAktif, "ip_daftar": l.daftarIP().Jumlah(),
 			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
 			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
+			"catat_program": k.CatatProgram, "statistik": k.Statistik,
 			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
 		})
 	})
@@ -169,6 +170,90 @@ func (l *Layanan) rute() *http.ServeMux {
 		kirimJSON(w, map[string]string{"ok": pesan})
 	})
 
+	m.HandleFunc("GET /api/tanda-saya", func(w http.ResponseWriter, r *http.Request) {
+		d, err := l.tandaSaya()
+		if err != nil {
+			kirimGalat(w, 500, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]any{"daftar": d, "berkas": l.berkasTandaSaya()})
+	})
+	m.HandleFunc("POST /api/tanda-saya/{aksi}", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Baris []string `json:"baris"`
+			Jalur string   `json:"jalur"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah atau lebih dari 1 MB")
+			return
+		}
+		switch r.PathValue("aksi") {
+		case "tambah":
+			n, tolak, err := l.tambahTandaSaya(q.Baris)
+			if err != nil {
+				kirimGalat(w, 500, err.Error())
+				return
+			}
+			kirimJSON(w, map[string]any{"masuk": n, "tolak": tolak})
+		case "hapus":
+			if len(q.Baris) != 1 {
+				kirimGalat(w, 400, "permintaan salah")
+				return
+			}
+			if err := l.hapusTandaSaya(q.Baris[0]); err != nil {
+				kirimGalat(w, 400, err.Error())
+				return
+			}
+			kirimJSON(w, map[string]bool{"ok": true})
+		case "hash":
+			h, err := mesin.HashBerkas(strings.Trim(strings.TrimSpace(q.Jalur), `"`))
+			if err != nil {
+				kirimGalat(w, 400, "berkas tidak bisa dibaca: "+err.Error())
+				return
+			}
+			kirimJSON(w, map[string]string{"sha256": h})
+		default:
+			kirimGalat(w, 404, "aksi tidak dikenal")
+		}
+	})
+
+	m.HandleFunc("GET /api/program", func(w http.ResponseWriter, r *http.Request) {
+		k := l.kfg.Ambil()
+		d := l.daftarProgram()
+		l.program.mu.Lock()
+		galat := l.program.galat
+		l.program.mu.Unlock()
+		kirimJSON(w, map[string]any{"daftar": d, "statistik": k.Statistik, "galat": galat,
+			"menunggu_hapus": k.Statistik == statistikTak && k.StatistikID != ""})
+	})
+	m.HandleFunc("GET /api/program/pratinjau", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.calonStatistik()) })
+	m.HandleFunc("POST /api/program/{aksi}", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Setuju *bool `json:"setuju"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		var err error
+		switch aksi := r.PathValue("aksi"); {
+		case aksi == "statistik" && q.Setuju != nil:
+			if err = l.aturStatistik(*q.Setuju); err == nil {
+				go l.urusStatistik()
+			}
+		case aksi == "kosongkan":
+			err = l.kosongkanProgram()
+		default:
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		if err != nil {
+			kirimGalat(w, 500, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
+
 	m.HandleFunc("POST /api/sampel", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
 			ID      string `json:"id"`
@@ -219,6 +304,12 @@ func (l *Layanan) rute() *http.ServeMux {
 			pesan = "Pindai flashdisk otomatis DIMATIKAN"
 			if q.Aktif {
 				pesan = "Pindai flashdisk otomatis AKTIF"
+			}
+		case "catat_program":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.CatatProgram = q.Aktif })
+			pesan = "Pencatatan program berjalan DIMATIKAN"
+			if q.Aktif {
+				pesan = "Pencatatan program berjalan AKTIF"
 			}
 		case "autostart":
 			pesan = "ok"
