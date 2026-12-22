@@ -1,53 +1,94 @@
 # HanyaJasa Antivirus (versi sederhana)
 
 Antivirus + **Internet Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
-Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa dasbor di peramban
+Unduhan ZIP ±6 MB; aplikasinya memasang dirinya sendiri dan antarmukanya berupa dasbor di peramban
 (`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
+Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.6.0**
+([riwayat versi](#riwayat-versi)).
 
 > ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
 > HanyaJasa Antivirus bisa berjalan berdampingan sebagai lapisan tambahan.
 
 ## Fitur
 
-| Bagian | Fitur | Cara kerja |
-|---|---|---|
-| Antivirus | Pemindaian tanda (signature) | SHA-256 berkas dicocokkan dengan basis tanda |
-| | Pola gaya YARA | potongan teks/byte khas malware (skrip pengunduh PowerShell/VBS, perusak cadangan ransomware, autorun.inf, …), juga dalam teks UTF-16 (berkas `.lnk`) |
-| | Heuristik | ekstensi ganda `Faktur.pdf.exe`, karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
-| | Tanda Saya | pengguna menambah hash/pola sendiri dari dasbor (ambil hash berkas, buat pola, impor daftar); tersimpan di `tanda-saya.txt` di folder data. Tanda yang mengenai berkas Windows atau aplikasi ini ditolak |
-| | Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
-| | Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
-| | Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
-| | Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
-| | Perisai Ransomware | **bawaan mati**; dua berkas umpan (satu terlihat, satu tersembunyi) di Desktop, Documents, Pictures, dan Downloads diperiksa tiap detik. Bila isinya diubah, namanya ditambahi ekstensi, atau hilang di dua folder, muncul peringatan |
-| | Pelacak pelaku | selama perisai aktif, audit Windows (event 4663) mencatat program yang mengubah umpan. Program itu langsung **dibekukan** dan ditampilkan beserta lokasi, PID, baris perintah, dan induknya; pengguna memilih **Matikan & karantina** atau **Lanjutkan**. Butuh Administrator. Berkas yang terkunci sebelum umpan tersentuh tidak bisa diselamatkan |
-| | Laporan darurat | **otomatis hanya bila pengguna setuju**, atau lewat tombol: rincian pelaku, berkas programnya, ekstensi baru, catatan tebusan, dan kontak pengguna dikirim ke `www.hanyajasa.com/api/darurat.php`, lalu diteruskan ke tim HanyaJasa |
-| | Data OS | laporan darurat dan sampel memuat versi Windows (rilis, build, x86/x64/ARM64), tagar seperti `#Windows11`, dan rekap 30 hari per versi. Server hanya menyimpan jumlahnya (`rekap-os.json`, 90 hari) |
-| | Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
-| Internet Security | Perlindungan web | domain malware & phishing (±18.000) diarahkan ke `0.0.0.0` lewat berkas `hosts` — berlaku untuk semua peramban & program |
-| | Blokir IP berbahaya | server kendali botnet (Feodo Tracker) & jaringan jahat (Spamhaus DROP) diblokir lewat Windows Firewall (masuk & keluar) |
-| | Firewall per program | blokir akses internet sebuah `.exe` |
-| | Pemantau koneksi | daftar koneksi aktif per program; tujuan yang masuk daftar IP berbahaya ditandai merah |
-| Sistem | Pemeriksaan Keamanan | antivirus utama, firewall, versi & pembaruan Windows, UAC, SmartScreen, Remote Desktop, SMB1, login otomatis, proxy, ekstensi berkas; hanya membaca |
-| | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
-| | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam; tanda HanyaJasa diperiksa tiap 30 menit |
-| | Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
-| | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
-| | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
-| | Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
-| | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
-| | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
-| | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
-| | Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke tim HanyaJasa untuk diperiksa dan dapat disimpan sebagai sampel; salinan di server langsung dihapus |
-| | Sampel buronan | daftar SHA-256 dari `www.hanyajasa.com/api/buronan.php` dicocokkan **di komputer pengguna** tiap jam dengan program yang pernah berjalan & isi karantina. Bila cocok, pengguna ditanya; pilihan lain: kirim otomatis (hanya berkas program) atau jangan pernah |
-| | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
+### Antivirus
+
+| Fitur | Cara kerja |
+|---|---|
+| Pemindaian tanda (signature) | SHA-256 berkas dicocokkan dengan basis tanda |
+| Pola gaya YARA | potongan teks/byte khas malware (skrip pengunduh PowerShell/VBS, perusak cadangan ransomware, autorun.inf, …), juga dalam teks UTF-16 (berkas `.lnk`) |
+| Heuristik | ekstensi ganda `Faktur.pdf.exe`, karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
+| Tanda Saya | pengguna menambah hash/pola sendiri dari dasbor (ambil hash berkas, buat pola, impor daftar); tersimpan di `tanda-saya.txt` di folder data. Tanda yang mengenai berkas Windows atau aplikasi ini ditolak |
+| Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
+| Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
+| Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
+| Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
+| Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
+| Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
+| Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
+| Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
+| Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
 
 Tingkat hasil: skor ≥ 100 **Berbahaya** (dikarantina otomatis), skor ≥ 60 **Mencurigakan** (dilaporkan;
 bisa diatur ikut dikarantina).
 
+### Perisai Ransomware
+
+| Fitur | Cara kerja |
+|---|---|
+| Perisai Ransomware | **bawaan mati**; dua berkas umpan (satu terlihat, satu tersembunyi) di Desktop, Documents, Pictures, dan Downloads diperiksa tiap detik. Bila isinya diubah, namanya ditambahi ekstensi, atau hilang di dua folder, muncul peringatan. Umpan ini berkas buatan aplikasi, bukan dokumen Anda |
+| Pelacak pelaku | selama perisai aktif, audit Windows (event 4663) mencatat program yang mengubah umpan. Program itu langsung **dibekukan** dan ditampilkan beserta lokasi, PID, baris perintah, dan induknya; pengguna memilih **Matikan & karantina** atau **Lanjutkan**. Program yang dilanjutkan tidak dibekukan lagi selama berkasnya tidak berubah; berkas program bawaan Windows tidak dikarantina, dan proses intinya tidak dibekukan. Butuh Administrator. Berkas yang terkunci sebelum umpan tersentuh tidak bisa diselamatkan |
+| Laporan darurat | **otomatis hanya bila pengguna setuju**, atau lewat tombol: rincian pelaku, berkas programnya, ekstensi baru, catatan tebusan, dan kontak pengguna dikirim ke `www.hanyajasa.com/api/darurat.php`, lalu diteruskan ke tim HanyaJasa. Nama pengguna dan nama komputer disamarkan |
+
+### Internet Security
+
+| Fitur | Cara kerja |
+|---|---|
+| Perlindungan web | domain malware & phishing (±18.000) diarahkan ke `0.0.0.0` lewat berkas `hosts` — berlaku untuk semua peramban & program |
+| Blokir IP berbahaya | server kendali botnet (Feodo Tracker) & jaringan jahat (Spamhaus DROP) diblokir lewat Windows Firewall (masuk & keluar) |
+| Firewall per program | blokir akses internet sebuah `.exe` |
+| Pemantau koneksi | daftar koneksi aktif per program; tujuan yang masuk daftar IP berbahaya ditandai merah |
+
+### Sistem
+
+| Fitur | Cara kerja |
+|---|---|
+| Pemeriksaan Keamanan | antivirus utama, firewall, versi & pembaruan Windows, UAC, SmartScreen, Remote Desktop, SMB1, login otomatis, proxy, ekstensi berkas; hanya membaca |
+| Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
+| Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam; tanda HanyaJasa diperiksa tiap 30 menit |
+| Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
+| Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
+| Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
+
+### Kerja sama dengan HanyaJasa (hanya dengan izin)
+
+| Fitur | Cara kerja |
+|---|---|
+| Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke tim HanyaJasa untuk diperiksa dan dapat disimpan sebagai sampel; salinan di server langsung dihapus |
+| Sampel buronan | daftar SHA-256 dari `www.hanyajasa.com/api/buronan.php` dicocokkan **di komputer pengguna** tiap jam dengan program yang pernah berjalan & isi karantina. Bila cocok, pengguna ditanya; pilihan lain: kirim otomatis (hanya berkas program) atau jangan pernah |
+| Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
+| Data OS | laporan darurat dan sampel memuat versi Windows (rilis, build, x86/x64/ARM64), tagar seperti `#Windows11`, dan rekap 30 hari per versi. Server hanya menyimpan jumlahnya (`rekap-os.json`, 90 hari) |
+
+## Data yang dikirim ke HanyaJasa
+
+Isi berkas dan catatan program tidak pernah dikirim tanpa persetujuan. Semua pilihan ini bisa diubah lagi di dasbor.
+
+| Kiriman | Kapan | Isinya |
+|---|---|---|
+| Sampel virus | tiap kali pengguna menekan kirim | isi berkas (maks. 20 MB), nama tanpa folder, hasil deteksi, catatan, versi aplikasi & Windows |
+| Sampel buronan | bawaan: ditanya per berkas | sama seperti di atas; bila tidak cocok atau ditolak, server tidak diberi tahu |
+| Laporan darurat | otomatis bila disetujui, atau lewat tombol | rincian pelaku & berkas programnya, daftar umpan yang kena, catatan tebusan, kontak yang diisi pengguna |
+| Statistik program | tiap jam bila disetujui | SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi & Windows, pengenal acak; tanpa isi berkas atau foldernya |
+
+Selain itu aplikasi hanya **mengunduh**: tanda virus, daftar domain & IP, daftar buronan, dan versi baru.
+
 ## Cara memakai
 
-1. Unduh `HanyaJasaAV-<versi>-windows-amd64.zip` dari **Releases** (atau tab **Actions → Artifacts**), ekstrak.
+1. Unduh lalu ekstrak [ZIP Windows 64-bit](https://www.hanyajasa.com/unduh/antivirus/HanyaJasaAV-windows-amd64.zip)
+   ([32-bit](https://www.hanyajasa.com/unduh/antivirus/HanyaJasaAV-windows-386.zip),
+   [ARM64](https://www.hanyajasa.com/unduh/antivirus/HanyaJasaAV-windows-arm64.zip),
+   [SHA-256](https://www.hanyajasa.com/unduh/antivirus/SHA256SUMS)). Isinya versi rilis terakhir; hasil kompilasi
+   lain ada di **Releases** dan **Actions → Artifacts** (perlu akses ke repo).
 2. Klik dua kali **HanyaJasaAV.exe**, pilih **Ya** untuk memasang, lalu setujui permintaan Administrator.
    Aplikasi dipasang di `C:\Program Files\HanyaJasa Antivirus`; folder unduhan boleh dihapus.
    (Pilih **Tidak** untuk menjalankannya tanpa dipasang.)
@@ -66,14 +107,17 @@ hjav.exe pindai D:\ C:\Users\Nama\Downloads   (kode keluar 1 bila ada ancaman)
 hjav.exe pindai D:\ --karantina
 hjav.exe perbarui
 hjav.exe sumber C:\...\wpscloudsvr.exe     (apa yang membuat program ini berjalan otomatis)
+hjav.exe startup                            (semua program yang berjalan otomatis)
 hjav.exe karantina daftar | pulihkan <id> | hapus <id>
 hjav.exe periksa                            (pengaturan keamanan Windows)
 hjav.exe autostart nyala | mati
+hjav.exe versi
+HanyaJasaAV.exe latar                       (jalankan perlindungan tanpa membuka dasbor)
 HanyaJasaAV.exe pasang | copot
 ```
 
-Mencopot: **Settings → Apps → HanyaJasa Antivirus → Uninstall**. Blokir hosts dan firewall ikut dilepas;
-folder data (termasuk karantina) disimpan.
+Mencopot: **Settings → Apps → HanyaJasa Antivirus → Uninstall**. Blokir hosts dan firewall ikut dilepas,
+berkas umpan dihapus, dan kebijakan audit Windows dikembalikan; folder data (termasuk karantina) disimpan.
 
 Data (konfigurasi, karantina, log, daftar unduhan) disimpan di `%APPDATA%\HanyaJasaAV`.
 Mematikan Perlindungan Web mengembalikan berkas `hosts` seperti semula; mematikan Blokir IP
@@ -101,11 +145,16 @@ manual lewat tombol **Cek versi baru** di Ringkasan. Pengaturan, karantina, dan 
 
 ## Menambah tanda virus
 
-Sunting `tanda/tanda.txt` (format dijelaskan di kepala berkas), jalankan `go generate ./tanda`, push ke `main`, lalu salin ke server:
+**Hash** paling cepat lewat https://www.hanyajasa.com/admin/tanda.php (menu **Database Virus**, perlu login admin).
+Hash diperiksa dulu di MalwareBazaar dan CIRCL; berkas yang dikenal sah ditolak. Tambahannya disimpan di basis data
+server, jadi tidak hilang ketika versi baru diterbitkan.
+
+**Pola** ditambahkan lewat `tanda/tanda.txt` (format dijelaskan di kepala berkas): jalankan `go generate ./tanda`,
+push ke `main`, lalu salin ke server:
 `cp tanda/tanda.txt /var/www/html/web/www.hanyajasa.com/unduh/antivirus/tanda.txt`.
-Komputer pengguna mengambilnya lewat **Perbarui** (dan otomatis tiap 24 jam) dari
-`https://www.hanyajasa.com/unduh/antivirus/tanda.txt`. Konfigurasi v0.1.0 yang masih memakai
-alamat GitHub lama dipindahkan otomatis ke alamat ini.
+
+Keduanya digabungkan server di `https://www.hanyajasa.com/unduh/antivirus/tanda.txt`. Komputer pengguna memeriksanya
+tiap 30 menit (sejak v0.6.0; versi sebelumnya tiap 24 jam) atau lewat tombol **Perbarui**.
 
 Basis hash besar seperti MalwareBazaar kini memerlukan **Auth-Key gratis** dari https://auth.abuse.ch/ —
 isi `url` dan `header_nilai` pada sumber `malwarebazaar` di Pengaturan, lalu ubah `aktif` menjadi `true`.
@@ -141,22 +190,16 @@ Begitu satu sampel diterima, hash itu otomatis hilang dari daftar aplikasi. Kiri
 berjalan masih diterima sampai 3 sampel per hash; sisanya ditolak (HTTP 410). Server memastikan isi ZIP sesuai
 SHA-256 yang diminta, lalu menghapus ZIP-nya. Berkas di atas 20 MB tidak bisa dikirim.
 
-## Menambah database virus
-
-Buka https://www.hanyajasa.com/admin/tanda.php (menu **Database Virus**). Hash diperiksa dulu di MalwareBazaar dan CIRCL;
-berkas yang dikenal sah ditolak. Tambahannya disimpan di basis data server dan digabungkan dengan `tanda.txt` rilis saat
-aplikasi mengunduh `/unduh/antivirus/tanda.txt`, jadi tidak hilang ketika versi baru diterbitkan. Pola tetap ditambahkan lewat `tanda/tanda.txt`.
-
 ## Kompilasi
 
 GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Linux dan mengompilasi
-`.exe` untuk amd64, 386, dan arm64 setiap push. Untuk rilis:
+`.exe` untuk amd64, 386, dan arm64 pada push ke `main`, pull request, dan tag. Untuk rilis:
 
 ```
-# naikkan const Versi di main.go, lalu
-git tag v0.1.4 && git push origin v0.1.4
+# naikkan var Versi di main.go (harus sama dengan tag), lalu
+git tag vX.Y.Z && git push origin vX.Y.Z
 # setelah Actions selesai, salin ke halaman unduhan www.hanyajasa.com
-bash terbitkan_hanyajasa_com.sh v0.1.4
+bash terbitkan_hanyajasa_com.sh vX.Y.Z
 ```
 
 Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.sh`.
@@ -165,6 +208,7 @@ Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.
 
 ```
 main.go          perintah CLI & server dasbor
+konfigurasi.go   pengaturan yang disimpan & nilai bawaannya
 layanan.go       penghubung semua fitur, pembaruan, Internet Security
 api.go           API JSON dasbor (token + cek Host, hanya 127.0.0.1)
 pasang.go        pasang/copot, menu Explorer, menghentikan versi yang berjalan
@@ -177,7 +221,7 @@ darurat.go       laporan darurat ke HanyaJasa
 jadwal.go        pindai cepat terjadwal
 sampel.go        kirim sampel virus atas permintaan pengguna
 buronan.go       sampel yang diminta HanyaJasa: cocokkan lokal, tanya, kirim
-server/          penerima sampel, statistik & daftar buronan di www.hanyajasa.com (PHP), pasang: sudo bash server/pasang.sh
+server/          penerima sampel, statistik & laporan darurat, daftar buronan, database virus (PHP), pasang: sudo bash server/pasang.sh
 klien.go         bicara dengan proses yang sedang berjalan
 aplikasi.go      pembaruan aplikasi: pasang, mulai ulang, kembali bila gagal
 pembaruan/       manifes bertanda tangan, unduh, tukar .exe
@@ -188,13 +232,31 @@ sistem/          proses tanpa jendela, admin, startup, autostart, ikon tray, sat
 dasbor/          antarmuka HTML
 tanda/tanda.txt  basis tanda bawaan (tertanam di .exe sebagai tanda.gz)
 tanda/aman.txt   SHA-256 rilis resmi lama yang tidak dianggap ancaman
+promosi/         gambar promosi & entri layanan di www.hanyajasa.com
+docs/            arsip percakapan pengembangan
 ```
+
+## Riwayat versi
+
+| Versi | Yang baru |
+|---|---|
+| 0.6.0 | Pelacak pelaku ransomware (bekukan, matikan & karantina), laporan darurat, sampel buronan, database virus lewat halaman admin, versi Windows pada sampel & statistik |
+| 0.5.0 | Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal |
+| 0.4.0 | Tanda Saya, catatan program berjalan, statistik dengan persetujuan |
+| 0.3.0 | Kirim sampel virus |
+| 0.2.0 | Ikon di dekat jam, satu proses, pemasangan ke Program Files, pindai flashdisk, menu klik kanan Explorer |
+| 0.1.3 | Pembaruan aplikasi otomatis, cari sumber startup |
+| 0.1.0 | Versi pertama |
+
+Perubahan yang disiapkan sebagai v0.5.1 dirilis bersama v0.6.0.
 
 ## Batasan versi sederhana (rencana berikutnya)
 
+- Perisai Ransomware baru bereaksi setelah berkas umpan tersentuh, jadi tetap simpan cadangan di luar komputer.
 - Waktu-nyata memakai polling, belum mencegat berkas **sebelum** dijalankan (antivirus komersial memakai
   driver kernel minifilter yang wajib bertanda tangan Microsoft).
-- Belum ada pemindaian memori/proses, emulasi, atau kecerdasan mesin; deteksi bergantung pada tanda & pola.
+- Berkas program yang berjalan sudah dipindai, tetapi isi memorinya belum; belum ada emulasi atau
+  kecerdasan mesin; deteksi bergantung pada tanda & pola.
 - Belum ada penanda tangan kode (code signing).
 - Terpasang untuk satu akun Windows (yang memasang); akun lain tidak punya ikon dan autostart sendiri.
 - Folder data tetap di `%APPDATA%` milik pengguna walau aplikasi berhak admin, jadi program jahat yang sudah
