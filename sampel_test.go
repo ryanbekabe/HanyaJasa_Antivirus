@@ -24,6 +24,12 @@ func TestKirimSampel(t *testing.T) {
 			t.Skip("php tidak ada")
 		}
 	}
+	modul, _ := exec.Command(php, "-m").Output()
+	for _, m := range []string{"zip", "curl", "mbstring"} {
+		if !strings.Contains("\n"+strings.ReplaceAll(string(modul), "\r", ""), "\n"+m+"\n") {
+			t.Skipf("php tanpa ekstensi %s (server sebenarnya punya)", m)
+		}
+	}
 	var zipMasuk []byte
 	var caption, namaZip, chat string
 	tolak := false
