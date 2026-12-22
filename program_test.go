@@ -224,9 +224,13 @@ func TestStatistikServer(t *testing.T) {
 			diduga = x.SHA256
 		}
 	}
+	var pesan []string
 	tiruan := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := r.URL.Path[strings.LastIndexByte(r.URL.Path, '/')+1:]
 		switch {
+		case strings.HasSuffix(r.URL.Path, "/sendMessage"):
+			pesan = append(pesan, r.URL.Path+" "+r.FormValue("chat_id")+" "+r.FormValue("text"))
+			w.Write([]byte(`{"ok":true}`))
 		case r.URL.Path == "/bazaar/":
 			if r.Header.Get("Auth-Key") != "KA" {
 				w.WriteHeader(401)
@@ -248,13 +252,30 @@ func TestStatistikServer(t *testing.T) {
 	cocok := func(arg ...string) string {
 		c := exec.Command(php, append([]string{"server/cocokkan.php"}, arg...)...)
 		c.Env = append(os.Environ(), "HJ_PROGRAM_DIR="+d, "HJ_PROGRAM_KONF="+konf, "HJ_VT_JEDA=0",
-			"HJ_BAZAAR="+tiruan.URL+"/bazaar/", "HJ_CIRCL="+tiruan.URL+"/circl/", "HJ_VT="+tiruan.URL+"/vt/")
+			"HJ_BAZAAR="+tiruan.URL+"/bazaar/", "HJ_CIRCL="+tiruan.URL+"/circl/", "HJ_VT="+tiruan.URL+"/vt/",
+			"HJ_TG="+tiruan.URL, "HJ_TG_KONF="+tulis(t, filepath.Join(d, "tg.conf"), "TELEGRAM_BOT_TOKEN=RHS\nTELEGRAM_CHAT_ID=-999\n"),
+			"HJ_TG_GRUP="+tulis(t, filepath.Join(d, "grup.conf"), "SAMPEL_CHAT_ID=-123\n"))
 		o, _ := c.CombinedOutput()
 		return string(o)
 	}
 	o := cocok()
 	if s := kueri("SELECT hasil FROM program ORDER BY nama"); s != "berbahaya\nbersih\nmencurigakan" {
 		t.Errorf("hasil pencocokan:\n%s\n%s", s, o)
+	}
+	if len(pesan) != 0 {
+		t.Errorf("mengabari tanpa --kabari: %v", pesan)
+	}
+	kueri("UPDATE program SET dicek = 0")
+	cocok("--kabari")
+	if len(pesan) != 1 || !strings.HasPrefix(pesan[0], "/botRHS/sendMessage -123 ") || !strings.Contains(pesan[0], "2 temuan baru") ||
+		!strings.Contains(pesan[0], "Terlihat di 2 komputer") || !strings.Contains(pesan[0], sah) {
+		t.Errorf("pemberitahuan: %q", pesan)
+	}
+	cocok("--kabari") // tidak ada yang baru: diam
+	konf = tulis(t, filepath.Join(d, "salah2.conf"), "ABUSECH_KEY=salah\n")
+	kueri("UPDATE program SET dicek = 0")
+	if cocok("--kabari"); len(pesan) != 2 || !strings.Contains(pesan[1], "Jadwal gagal: MalwareBazaar menolak") {
+		t.Errorf("kabar kegagalan: %q", pesan)
 	}
 	// layanan luar menolak: jadwal harian harus tercatat gagal, bukan sukses
 	kueri("UPDATE program SET dicek = 0")

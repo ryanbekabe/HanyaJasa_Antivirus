@@ -105,7 +105,8 @@ isi `url` dan `header_nilai` pada sumber `malwarebazaar` di Pengaturan, lalu uba
 ## Mencocokkan statistik program
 
 Penerima dan basis datanya dipasang oleh `sudo bash server/pasang.sh`. Pencocokan dijalankan di server, bukan di aplikasi:
-otomatis tiap hari sekitar pukul 05.43 (maks. 400 hash) oleh `hanyajasa-antivirus-cocokkan.timer`, atau manual:
+otomatis tiap hari sekitar pukul 05.43 (maks. 400 hash) oleh `hanyajasa-antivirus-cocokkan.timer`
+(temuan baru dan kegagalan dikabarkan ke grup Telegram sampel), atau manual:
 
 ```
 sudo -u www-data php7.4 server/cocokkan.php 100       # cocokkan 100 hash

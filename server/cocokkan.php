@@ -3,6 +3,7 @@
  * Mencocokkan hash statistik program dengan basis data malware. Hanya hash yang dikirim keluar.
  * Berjalan tiap hari lewat hanyajasa-antivirus-cocokkan.timer (dipasang server/pasang.sh). Manual:
  *   sudo -u www-data php7.4 server/cocokkan.php [jumlah]   cocokkan (bawaan 100 hash)
+ *   ... cocokkan.php [jumlah] --kabari                      kirim temuan & kegagalan ke grup Telegram sampel
  *   sudo -u www-data php7.4 server/cocokkan.php laporan    hasil + baris siap tempel ke tanda/tanda.txt
  *
  * Kunci di /etc/hanyajasa-notif/program.conf (komentar memakai ";"), semuanya boleh kosong:
@@ -21,6 +22,9 @@ $alamat = [
     'circl' => getenv('HJ_CIRCL') ?: 'https://hashlookup.circl.lu/lookup/sha256/',
     'vt' => getenv('HJ_VT') ?: 'https://www.virustotal.com/api/v3/files/',
 ];
+$kabari = in_array('--kabari', $argv, true);
+$argv = array_values(array_diff($argv, ['--kabari']));
+$temuan = [];
 $jedaVT = (int) (getenv('HJ_VT_JEDA') !== false ? getenv('HJ_VT_JEDA') : 16);
 if (!is_file("$dir/program.db")) exit("Belum ada statistik.\n");
 $db = new PDO("sqlite:$dir/program.db", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
@@ -42,8 +46,41 @@ function ambil(string $url, array $kepala = [], ?array $isian = null): array
 function gagal(string $pesan): void
 {
     fwrite(STDERR, $pesan . "\n");
+    kabarkan($pesan);
     exit(1);
 }
+
+/** Satu pesan berisi temuan baru dan/atau kegagalan, ke grup khusus sampel. Tidak pernah ke grup lain. */
+function kabarkan(string $galat = ''): bool
+{
+    global $kabari, $temuan;
+    if (!$kabari || (!$temuan && $galat === '')) return true;
+    $baca = function (string $env, string $j): array {
+        return @parse_ini_string((string) @file_get_contents(getenv($env) ?: $j), false, INI_SCANNER_RAW) ?: [];
+    };
+    $token = $baca('HJ_TG_KONF', '/etc/hanyajasa-notif/telegram.conf')['TELEGRAM_BOT_TOKEN'] ?? '';
+    $grup = $baca('HJ_TG_GRUP', '/etc/hanyajasa-notif/sampel.conf')['SAMPEL_CHAT_ID'] ?? '';
+    $teks = "🔎 Pencocokan hash HanyaJasa Antivirus\n";
+    if ($temuan) {
+        $teks .= count($temuan) . " temuan baru:\n\n" . implode("\n\n", array_slice($temuan, 0, 8));
+        if (count($temuan) > 8) $teks .= "\n\n… dan " . (count($temuan) - 8) . ' lagi, lihat laporan di server.';
+        $teks .= "\n\nPeriksa dulu sebelum menambahkannya ke tanda.txt.";
+    }
+    if ($galat !== '') $teks .= ($temuan ? "\n\n" : '') . "⚠️ Jadwal gagal: $galat";
+    $temuan = [];
+    if ($token === '' || $grup === '') {
+        fwrite(STDERR, "Pemberitahuan tidak terkirim: pengaturan Telegram belum lengkap.\n");
+        return false;
+    }
+    [$kode, $j] = ambil((getenv('HJ_TG') ?: 'https://api.telegram.org') . "/bot$token/sendMessage", [],
+        ['chat_id' => $grup, 'text' => mb_substr($teks, 0, 4000), 'disable_web_page_preview' => 'true']);
+    if ($kode === 200 && !empty($j['ok'])) return true;
+    fwrite(STDERR, "Pemberitahuan ditolak Telegram (HTTP $kode).\n"); // tanpa URL (berisi token)
+    return false;
+}
+set_exception_handler(function (Throwable $e): void {
+    gagal(get_class($e) . ': ' . $e->getMessage());
+});
 
 $namaAman = function (string $s): string {
     return trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '.', $s), '.') ?: 'Tanpa.Nama';
@@ -68,6 +105,7 @@ $maks = max(1, min(5000, (int) ($argv[1] ?? 100)));
 $s = $db->prepare("SELECT sha, nama FROM program WHERE dicek = 0 OR (hasil = 'tak-dikenal' AND dicek < ?) ORDER BY dicek, pertama LIMIT $maks");
 $s->execute([time() - 7 * 86400]);
 $simpan = $db->prepare('UPDATE program SET hasil = ?, rincian = ?, dicek = ? WHERE sha = ?');
+$hitung = $db->prepare('SELECT COUNT(*) FROM terlihat WHERE sha = ?');
 $n = [];
 $vtHabis = false;
 $pertamaVT = true;
@@ -105,7 +143,13 @@ foreach ($s->fetchAll() as $r) {
     $hasil = $hasil ?: ['tak-dikenal', ''];
     $simpan->execute([$hasil[0], $hasil[1], time(), $r['sha']]);
     $n[$hasil[0]] = ($n[$hasil[0]] ?? 0) + 1;
-    if ($hasil[0] === 'berbahaya' || $hasil[0] === 'mencurigakan') echo "[{$hasil[0]}] {$r['nama']} {$r['sha']} {$hasil[1]}\n";
+    if ($hasil[0] === 'berbahaya' || $hasil[0] === 'mencurigakan') {
+        echo "[{$hasil[0]}] {$r['nama']} {$r['sha']} {$hasil[1]}\n";
+        $hitung->execute([$r['sha']]);
+        $temuan[] = ($hasil[0] === 'berbahaya' ? '🔴 Berbahaya' : '🟠 Mencurigakan') . ': ' . mb_substr($r['nama'], 0, 80) . "\n"
+            . mb_substr($hasil[1], 0, 120) . "\nTerlihat di " . $hitung->fetchColumn() . " komputer\n{$r['sha']}";
+    }
 }
 foreach ($n as $h => $x) echo "$h: $x\n";
 if (!$n) echo "Tidak ada hash yang perlu dicek.\n";
+if (!kabarkan()) exit(1);

@@ -6,7 +6,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 User=www-data
-ExecStart=/usr/bin/php7.4 /usr/local/lib/hanyajasa-antivirus/cocokkan.php 400
+ExecStart=/usr/bin/php7.4 /usr/local/lib/hanyajasa-antivirus/cocokkan.php 400 --kabari
 # 400 hash x 16 detik bila kunci VirusTotal diisi
 TimeoutStartSec=3h
 Nice=10
