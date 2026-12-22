@@ -132,6 +132,8 @@ sudo hanyajasa-antivirus-buronan daftar                      # yang dicari & yan
 sudo hanyajasa-antivirus-buronan hapus <sha256>              # berhenti mencari
 ```
 
+Dari HP atau komputer lain: https://www.hanyajasa.com/admin/buronan.php (menu **Buronan Antivirus**, perlu login admin).
+
 Begitu satu sampel sampai di grup Telegram, hash itu otomatis hilang dari daftar aplikasi. Kiriman lain yang telanjur
 berjalan masih diterima sampai 3 sampel per hash; sisanya ditolak (HTTP 410). Server memastikan isi ZIP sesuai
 SHA-256 yang diminta, lalu menghapus ZIP-nya. Berkas di atas 20 MB tidak bisa dikirim.
