@@ -36,6 +36,15 @@ func DriveLepas() []string {
 
 const atributSembunyi = syscall.FILE_ATTRIBUTE_HIDDEN | syscall.FILE_ATTRIBUTE_SYSTEM
 
+// Sembunyikan memberi atribut tersembunyi pada berkas umpan agar tidak mengganggu pengguna.
+func Sembunyikan(j string) {
+	if p, err := syscall.UTF16PtrFromString(j); err == nil {
+		if a, err := syscall.GetFileAttributes(p); err == nil {
+			syscall.SetFileAttributes(p, a|syscall.FILE_ATTRIBUTE_HIDDEN)
+		}
+	}
+}
+
 // PulihkanTersembunyi menampilkan lagi data yang disembunyikan virus shortcut di folder akar.
 func PulihkanTersembunyi(akar string) []string {
 	d, err := os.ReadDir(akar)

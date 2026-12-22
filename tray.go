@@ -26,6 +26,9 @@ const (
 // keadaan menentukan warna & keterangan ikon di dekat jam.
 func (l *Layanan) keadaan() (sistem.Warna, string) {
 	k := l.kfg.Ambil()
+	if l.alarmRansomware() != nil {
+		return sistem.Merah, judul + "\nKEMUNGKINAN RANSOMWARE — buka dasbor sekarang"
+	}
 	if l.ancamanBaru.Load() {
 		return sistem.Merah, judul + "\nAda ancaman — klik dua kali untuk memeriksa"
 	}
