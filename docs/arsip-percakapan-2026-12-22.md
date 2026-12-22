@@ -5,6 +5,10 @@ jawaban asisten, dan ringkasan pemanggilan alat. Penalaran internal, pengingat s
 konfigurasi server tidak disertakan; alamat email disamarkan; perintah dan keluaran alat dipotong.
 Isi lengkap berkas kode ada di repo ini.
 
+> **Koreksi (22 Desember 2026):** percakapan ini menyebut grup Telegram NotifTrigger sebagai tujuan sampel. Itu keliru:
+> sampel uji pukul 17.48 WIB masuk ke grup ProtoGuardIPsRealTimeList. Sejak pukul 19.49 WIB, sampel dikirim ke grup
+> khusus "Sample - HanyaJasa Antivirus". Teks asli di bawah tidak diubah.
+
 ---
 
 ## 🧑 Pengguna (2026-12-22 03:29 UTC)

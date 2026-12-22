@@ -13,6 +13,8 @@ const BATAS_SEMUA_HARI = 200;
 
 $dir = getenv('HJ_SAMPEL_DIR') ?: '/var/lib/hanyajasa-sampel';
 $konf = getenv('HJ_SAMPEL_KONF') ?: '/etc/hanyajasa-notif/telegram.conf';
+// Grup khusus sampel, terpisah dari grup notifikasi lain. Bila tidak ada, kiriman ditolak (tidak jatuh ke grup lain).
+$konfGrup = getenv('HJ_SAMPEL_GRUP') ?: '/etc/hanyajasa-notif/sampel.conf';
 $api = getenv('HJ_SAMPEL_API') ?: 'https://api.telegram.org';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -66,7 +68,8 @@ if (!preg_match('/^[0-9a-f]{64}$/', $sha) || $nama === '') jawab(400, 'Keteranga
 if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > MAKS_BITA) jawab(413, 'Sampel terlalu besar (maks. 20 MB).');
 
 $k = @parse_ini_string((string) @file_get_contents($konf), false, INI_SCANNER_RAW) ?: [];
-if (empty($k['TELEGRAM_BOT_TOKEN']) || empty($k['TELEGRAM_CHAT_ID']) || !is_dir($dir)) jawab(503, 'Penerimaan sampel sedang tidak tersedia.');
+$g = @parse_ini_string((string) @file_get_contents($konfGrup), false, INI_SCANNER_RAW) ?: [];
+if (empty($k['TELEGRAM_BOT_TOKEN']) || empty($g['SAMPEL_CHAT_ID']) || !is_dir($dir)) jawab(503, 'Penerimaan sampel sedang tidak tersedia.');
 // Sisa bila proses pernah mati mendadak
 foreach (glob("$dir/*.zip") ?: [] as $f) if (filemtime($f) < time() - 600) @unlink($f);
 // Satu kiriman dalam satu waktu: pekerja PHP situs ini sedikit dan mengirim ke Telegram bisa lama.
@@ -102,7 +105,7 @@ $teks = "🧪 Sampel virus dari HanyaJasa Antivirus\n"
     . "⚠️ Kata sandi ZIP: infected. Jangan dibuka di komputer kerja.";
 $ch = curl_init($api . '/bot' . $k['TELEGRAM_BOT_TOKEN'] . '/sendDocument');
 curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_CONNECTTIMEOUT => 10,
-    CURLOPT_POSTFIELDS => ['chat_id' => $k['TELEGRAM_CHAT_ID'], 'caption' => mb_substr($teks, 0, 1000),
+    CURLOPT_POSTFIELDS => ['chat_id' => $g['SAMPEL_CHAT_ID'], 'caption' => mb_substr($teks, 0, 1000),
         'document' => new CURLFile($berkas, 'application/zip', 'sampel-' . substr($sha, 0, 12) . '.zip')]]);
 $j = json_decode((string) curl_exec($ch), true);
 curl_close($ch);

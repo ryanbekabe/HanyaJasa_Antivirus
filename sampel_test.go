@@ -48,12 +48,14 @@ func TestKirimSampel(t *testing.T) {
 	d := t.TempDir()
 	simpan, konf := filepath.Join(d, "simpan"), filepath.Join(d, "tg.conf")
 	os.Mkdir(simpan, 0o700)
-	os.WriteFile(konf, []byte("TELEGRAM_BOT_TOKEN=RAHASIA\nTELEGRAM_CHAT_ID=-100123\n"), 0o600)
+	os.WriteFile(konf, []byte("TELEGRAM_BOT_TOKEN=RAHASIA\nTELEGRAM_CHAT_ID=-100999\n"), 0o600)
+	konfGrup := filepath.Join(d, "sampel.conf") // grup khusus sampel, bukan grup notifikasi (-100999)
+	os.WriteFile(konfGrup, []byte("SAMPEL_CHAT_ID=-100123\n"), 0o600)
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
 	alamat := ln.Addr().String()
 	ln.Close()
 	c := exec.Command(php, "-d", "post_max_size=160M", "-S", alamat, "-t", "server/www.hanyajasa.com")
-	c.Env = append(os.Environ(), "HJ_SAMPEL_DIR="+simpan, "HJ_SAMPEL_KONF="+konf, "HJ_SAMPEL_API="+tg.URL)
+	c.Env = append(os.Environ(), "HJ_SAMPEL_DIR="+simpan, "HJ_SAMPEL_KONF="+konf, "HJ_SAMPEL_GRUP="+konfGrup, "HJ_SAMPEL_API="+tg.URL)
 	berkasLog, _ := os.Create(filepath.Join(d, "php.log"))
 	defer berkasLog.Close()
 	c.Stderr = berkasLog
@@ -126,6 +128,15 @@ func TestKirimSampel(t *testing.T) {
 		t.Errorf("galat Telegram: %v", err)
 	}
 	tolak = false
+	bersih()
+
+	// tanpa grup khusus: ditolak, tidak jatuh ke grup notifikasi
+	os.Rename(konfGrup, konfGrup+".x")
+	chat = ""
+	if _, err := l.kirimSampel("", b, ""); err == nil || chat != "" {
+		t.Errorf("tanpa grup khusus: galat %v, chat %q", err, chat)
+	}
+	os.Rename(konfGrup+".x", konfGrup)
 	bersih()
 
 	// 3. kiriman yang tidak sah

@@ -5,6 +5,9 @@ cd "$(dirname "$0")"
 SITUS=/var/www/html/web/www.hanyajasa.com
 php7.4 -l www.hanyajasa.com/api/sampel.php
 [ -r /etc/hanyajasa-notif/telegram.conf ] || { echo "Konfigurasi Telegram belum ada"; exit 1; }
+# Dibaca dengan cara yang sama seperti sampel.php (komentar INI memakai ";", bukan "#")
+php7.4 -r '$g = @parse_ini_file("/etc/hanyajasa-notif/sampel.conf", false, INI_SCANNER_RAW); exit(preg_match("/^-?[0-9]+$/", $g["SAMPEL_CHAT_ID"] ?? "") ? 0 : 1);' \
+  || { echo "Isi SAMPEL_CHAT_ID=<id grup khusus sampel> di /etc/hanyajasa-notif/sampel.conf"; exit 1; }
 install -d -o www-data -g www-data -m 700 /var/lib/hanyajasa-sampel
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/sampel.php "$SITUS/api/sampel.php"
 echo "Terpasang: https://www.hanyajasa.com/api/sampel.php"
