@@ -49,12 +49,12 @@ func TestSatuProses(t *testing.T) {
 			return false
 		}
 	}
-	utama, selesai := mulai(a)
-	defer utama.Process.Kill()
-	k, err := klienDari(data)
+	k, err := klienDari(data) // sebelum aplikasi menyala: keduanya menulis konfigurasi.json
 	if err != nil {
 		t.Fatal(err)
 	}
+	utama, selesai := mulai(a)
+	defer utama.Process.Kill()
 	if !k.tunggu(30*time.Second, apaSaja) {
 		t.Fatal("tidak menyala")
 	}

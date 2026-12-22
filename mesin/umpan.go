@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 )
 
 // Berkas umpan perisai ransomware. Ransomware menelusuri folder dan mengubah semua dokumen, jadi berkas
@@ -110,4 +113,80 @@ func HapusUmpan(j string, paksa bool) error {
 		return err
 	}
 	return nil
+}
+
+// CatatanTebusan adalah berkas teks yang ditinggalkan ransomware.
+type CatatanTebusan struct {
+	Nama string `json:"nama"`
+	Isi  string `json:"isi"`
+}
+
+// BuktiSerangan dikumpulkan dari berkas umpan dan folder tempatnya untuk mengenali keluarga ransomware.
+type BuktiSerangan struct {
+	Ekstensi []string         `json:"ekstensi"` // ditambahkan ransomware, mis. ".locked"
+	Kepala   []string         `json:"kepala"`   // ukuran dan bita awal umpan yang sudah diubah
+	Catatan  []CatatanTebusan `json:"catatan_tebusan"`
+}
+
+// KumpulkanBukti hanya membaca umpan sendiri dan berkas teks/HTML bernama sama yang baru muncul di sedikitnya dua
+// folder umpan, ciri khas catatan tebusan. Dokumen lain tidak dibuka.
+func KumpulkanBukti(umpan []string, sejak time.Time) BuktiSerangan {
+	b := BuktiSerangan{Ekstensi: []string{}, Kepala: []string{}, Catatan: []CatatanTebusan{}}
+	folder := map[string]bool{}
+	teks := map[string][]string{}
+	kepala := func(j string) {
+		f, err := os.Open(j)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		st, _ := f.Stat()
+		k := make([]byte, 48)
+		n, _ := io.ReadFull(f, k)
+		b.Kepala = append(b.Kepala, fmt.Sprintf("%s: %d bita, %x", filepath.Base(j), st.Size(), k[:n]))
+	}
+	for _, j := range umpan {
+		if PeriksaUmpan(j) == UmpanBerubah && len(b.Kepala) < 4 {
+			kepala(j)
+		}
+		d := filepath.Dir(j)
+		isi, _ := os.ReadDir(d)
+		for _, x := range isi {
+			n := x.Name()
+			if e := strings.TrimPrefix(n, filepath.Base(j)); e != n && e != "" && e != ".tmp" {
+				if !slices.Contains(b.Ekstensi, e) && len(b.Ekstensi) < 5 {
+					b.Ekstensi = append(b.Ekstensi, e)
+				}
+				if len(b.Kepala) < 4 {
+					kepala(filepath.Join(d, n))
+				}
+			}
+			if folder[d] || !x.Type().IsRegular() {
+				continue
+			}
+			switch strings.ToLower(filepath.Ext(n)) {
+			case ".txt", ".html", ".htm", ".hta":
+				if st, err := x.Info(); err == nil && st.Size() > 0 && st.Size() <= 64<<10 && st.ModTime().After(sejak) {
+					teks[n] = append(teks[n], filepath.Join(d, n))
+				}
+			}
+		}
+		folder[d] = true
+	}
+	var nama []string
+	for n, j := range teks {
+		if len(j) > 1 {
+			nama = append(nama, n)
+		}
+	}
+	slices.Sort(nama)
+	for _, n := range nama[:min(len(nama), 3)] {
+		isi, err := os.ReadFile(teks[n][0])
+		if err != nil {
+			continue
+		}
+		s := strings.ToValidUTF8(strings.ReplaceAll(string(isi), "\x00", ""), "")
+		b.Catatan = append(b.Catatan, CatatanTebusan{n, strings.ToValidUTF8(s[:min(len(s), 4000)], "")})
+	}
+	return b
 }

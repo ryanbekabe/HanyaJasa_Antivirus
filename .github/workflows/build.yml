@@ -29,6 +29,8 @@ jobs:
         env:
           HJAV_UJI_PASANG: "1"
         run: go test -count=1 -v -run "TestPasangCopot|TestTrayWindows" . ./sistem
+      - name: Pelacak ransomware sungguhan (audit, bekukan, lanjutkan, matikan)
+        run: go test -count=1 -v -run "TestPelacakWindows" .
       - name: Contoh daftar program otomatis di Windows sungguhan
         run: go run . startup
       - name: Contoh pemeriksaan keamanan di Windows sungguhan
@@ -48,7 +50,7 @@ jobs:
           go vet ./...
           GOOS=windows go vet ./...
           go test -race ./...
-          for u in TestKirimSampel TestStatistikServer; do # tidak boleh terlewati di Linux
+          for u in TestKirimSampel TestStatistikServer TestLaporanDarurat TestBuronan TestDatabaseVirus; do # tidak boleh terlewati di Linux
             go test -count=1 -v -run "^$u\$" . | tee /dev/stderr | grep -q -- "--- PASS: $u"
           done
       - name: Kompilasi Windows amd64 / 386 / arm64

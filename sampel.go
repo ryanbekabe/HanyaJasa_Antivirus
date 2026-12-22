@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"hanyajasa/antivirus/mesin"
+	"hanyajasa/antivirus/sistem"
 )
 
 // urlSampel menerima ZIP sampel, meneruskannya ke Telegram HanyaJasa, lalu menghapusnya dari server.
@@ -23,10 +24,18 @@ var urlSampel = "https://www.hanyajasa.com/api/sampel.php"
 
 const maksSampel = 20 << 20
 
-// kirimSampel mengirim satu berkas dari karantina (id) atau dari jalur mana pun. Hanya dipanggil atas
-// permintaan pengguna; aplikasi tidak pernah mengirim berkas sendiri. Yang ikut terkirim: isi berkas,
-// nama berkas (tanpa foldernya), hasil deteksi, catatan, dan versi aplikasi.
+// versiOS bisa diganti uji.
+var versiOS = sistem.VersiOS
+
+// kirimSampel mengirim satu berkas dari karantina (id) atau dari jalur mana pun atas permintaan pengguna.
 func (l *Layanan) kirimSampel(id, jalur, catatan string) (string, error) {
+	return l.kirimBerkas(id, jalur, catatan, "")
+}
+
+// kirimBerkas hanya dipanggil setelah pengguna setuju, untuk berkas itu atau lewat pilihan "kirim otomatis"
+// (buronan.go). Yang ikut terkirim: isi berkas, nama berkas (tanpa foldernya), hasil deteksi, catatan, versi
+// aplikasi, dan versi Windows. Bila buronan diisi, isi berkas harus persis sesuai SHA-256 itu.
+func (l *Layanan) kirimBerkas(id, jalur, catatan, buronan string) (string, error) {
 	var isi []byte
 	var nama, ancaman string
 	var err error
@@ -46,6 +55,11 @@ func (l *Layanan) kirimSampel(id, jalur, catatan string) (string, error) {
 			ancaman = l.pemindai.PindaiBerkas(jalur).Ancaman
 		}
 	}
+	sum := sha256.Sum256(isi)
+	sha := hex.EncodeToString(sum[:])
+	if buronan != "" && (err != nil || sha != buronan) {
+		return "", errBerubah
+	}
 	if err != nil {
 		return "", err
 	}
@@ -54,15 +68,16 @@ func (l *Layanan) kirimSampel(id, jalur, catatan string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256(isi)
-	sha := hex.EncodeToString(sum[:])
 	r, err := http.NewRequest("POST", urlSampel, bytes.NewReader(z))
 	if err != nil {
 		return "", err
 	}
 	r.Header.Set("Content-Type", "application/zip")
 	r.Header.Set("User-Agent", agen())
-	for k, v := range map[string]string{"X-Nama": nama, "X-Sha256": sha, "X-Ancaman": ancaman, "X-Catatan": catatan, "X-Versi": Versi} {
+	if buronan != "" {
+		r.Header.Set("X-Buronan", "1")
+	}
+	for k, v := range map[string]string{"X-Nama": nama, "X-Sha256": sha, "X-Ancaman": ancaman, "X-Catatan": catatan, "X-Versi": Versi, "X-Os": versiOS()} {
 		if u := []rune(strings.ToValidUTF8(v, "?")); len(u) > 300 {
 			v = string(u[:300])
 		}
@@ -78,12 +93,15 @@ func (l *Layanan) kirimSampel(id, jalur, catatan string) (string, error) {
 		Pesan, Galat string
 	}
 	json.NewDecoder(io.LimitReader(res.Body, 1<<16)).Decode(&j)
+	if buronan != "" && res.StatusCode == http.StatusGone {
+		return "", errCukup
+	}
 	if res.StatusCode != 200 || !j.OK {
 		if j.Galat == "" {
 			j.Galat = fmt.Sprintf("server menjawab HTTP %d", res.StatusCode)
 		}
 		return "", errors.New(j.Galat)
 	}
-	l.catat("info", "Sampel dikirim ke HanyaJasa atas permintaan pengguna: %s (SHA-256 %s)", nama, sha)
+	l.catat("info", "Sampel dikirim ke HanyaJasa dengan persetujuan pengguna: %s (SHA-256 %s)", nama, sha)
 	return j.Pesan, nil
 }

@@ -14,6 +14,7 @@
  */
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit;
+require __DIR__ . '/buronan_inti.php';
 
 $dir = getenv('HJ_PROGRAM_DIR') ?: '/var/lib/hanyajasa-program';
 $k = @parse_ini_string((string) @file_get_contents(getenv('HJ_PROGRAM_KONF') ?: '/etc/hanyajasa-notif/program.conf'), false, INI_SCANNER_RAW) ?: [];
@@ -64,7 +65,7 @@ function kabarkan(string $galat = ''): bool
     if ($temuan) {
         $teks .= count($temuan) . " temuan baru:\n\n" . implode("\n\n", array_slice($temuan, 0, 8));
         if (count($temuan) > 8) $teks .= "\n\n… dan " . (count($temuan) - 8) . ' lagi, lihat laporan di server.';
-        $teks .= "\n\nPeriksa dulu sebelum menambahkannya ke tanda.txt.";
+        $teks .= "\n\nBila sudah dipastikan berbahaya, masukkan ke database virus: https://www.hanyajasa.com/admin/tanda.php";
     }
     if ($galat !== '') $teks .= ($temuan ? "\n\n" : '') . "⚠️ Jadwal gagal: $galat";
     $temuan = [];
@@ -94,7 +95,7 @@ if (($argv[1] ?? '') === 'laporan') {
         "hasil = 'tak-dikenal'" => 'Tidak dikenal, paling banyak terlihat'] as $di => $judul) {
         echo "\n# $judul\n";
         foreach ($db->query("SELECT *, $komputer AS n FROM program WHERE $di ORDER BY n DESC, sha LIMIT 50") as $r) {
-            echo "# {$r['n']} komputer | {$r['nama']} | {$r['rincian']}\n";
+            echo "# {$r['n']} komputer (" . buronan_os($db, 'sha = ?', [$r['sha']]) . ") | {$r['nama']} | {$r['rincian']}\n";
             echo $di === "hasil = 'berbahaya'" ? "sha256|{$r['sha']}|" . $namaAman($r['rincian']) . "\n" : "#   {$r['sha']}\n";
         }
     }
@@ -146,8 +147,10 @@ foreach ($s->fetchAll() as $r) {
     if ($hasil[0] === 'berbahaya' || $hasil[0] === 'mencurigakan') {
         echo "[{$hasil[0]}] {$r['nama']} {$r['sha']} {$hasil[1]}\n";
         $hitung->execute([$r['sha']]);
+        $terlihat = (int) $hitung->fetchColumn();
+        $hitung->closeCursor(); // bila dibiarkan terbuka, UPDATE berikutnya bisa gagal "database is locked"
         $temuan[] = ($hasil[0] === 'berbahaya' ? '🔴 Berbahaya' : '🟠 Mencurigakan') . ': ' . mb_substr($r['nama'], 0, 80) . "\n"
-            . mb_substr($hasil[1], 0, 120) . "\nTerlihat di " . $hitung->fetchColumn() . " komputer\n{$r['sha']}";
+            . mb_substr($hasil[1], 0, 120) . "\nTerlihat di " . $terlihat . ' komputer (' . buronan_os($db, 'sha = ?', [$r['sha']]) . ")\n{$r['sha']}";
     }
 }
 foreach ($n as $h => $x) echo "$h: $x\n";

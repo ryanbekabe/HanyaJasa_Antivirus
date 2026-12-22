@@ -212,7 +212,7 @@ func (l *Layanan) kosongkanProgram() error {
 	return l.simpanProgram()
 }
 
-// programBerkala mencatat tiap menit dan mengirim statistik paling sering sekali sejam, bila disetujui.
+// programBerkala mencatat tiap menit dan sekali sejam mengirim statistik (bila disetujui) dan memeriksa buronan.
 func (l *Layanan) programBerkala(ctx context.Context) {
 	tunggu := func(d time.Duration) bool {
 		select {
@@ -235,6 +235,7 @@ func (l *Layanan) programBerkala(ctx context.Context) {
 		if time.Since(kirim) >= time.Hour {
 			kirim = time.Now()
 			l.urusStatistik()
+			l.periksaBuronan()
 		}
 		if !tunggu(jedaProgram) {
 			return
@@ -257,18 +258,34 @@ type KirimanStatistik struct {
 	Aksi    string          `json:"aksi"` // kirim | hapus
 	ID      string          `json:"id"`   // acak, dibuat saat setuju, tidak terkait dengan pengguna
 	Versi   string          `json:"versi"`
+	OS      string          `json:"os,omitempty"` // mis. "Windows 11 24H2 (build 26100) x64"
 	Program []ItemStatistik `json:"program,omitempty"`
 }
 
 // calonStatistik menyusun kiriman berikutnya: program yang belum pernah dikirim.
 func (l *Layanan) calonStatistik() KirimanStatistik {
-	k := KirimanStatistik{Aksi: "kirim", ID: l.kfg.Ambil().StatistikID, Versi: Versi, Program: []ItemStatistik{}}
+	kfg := l.kfg.Ambil()
+	k := KirimanStatistik{Aksi: "kirim", ID: kfg.StatistikID, Versi: Versi, Program: []ItemStatistik{}}
+	if kfg.StatistikOS || kfg.Statistik != statistikYa { // belum setuju: pratinjau menampilkan yang akan dikirim
+		k.OS = versiOS()
+	}
 	for _, c := range l.daftarProgram() {
 		if !c.Dikirim && len(k.Program) < maksKirim {
 			k.Program = append(k.Program, ItemStatistik{c.SHA256, potong(strings.ToValidUTF8(c.Nama, "?"), 150), c.Ukuran, c.Tingkat})
 		}
 	}
 	return k
+}
+
+// belumDikirim menandai semua catatan agar dikirim (lagi) pada kiriman berikutnya.
+func (l *Layanan) belumDikirim() error {
+	l.program.mu.Lock()
+	defer l.program.mu.Unlock()
+	l.muatProgram()
+	for _, c := range l.program.d {
+		c.Dikirim = false
+	}
+	return l.simpanProgram()
 }
 
 // aturStatistik menyimpan jawaban pengguna. Mencabut persetujuan juga meminta server menghapus datanya.
@@ -280,8 +297,13 @@ func (l *Layanan) aturStatistik(setuju bool) error {
 		if _, err := rand.Read(b); err != nil {
 			return err
 		}
+		if !l.kfg.Ambil().StatistikOS { // yang sudah terkirim tanpa versi Windows dikirim ulang
+			if err := l.belumDikirim(); err != nil {
+				return err
+			}
+		}
 		err := l.kfg.Ubah(func(k *Konfigurasi) {
-			k.Statistik = statistikYa
+			k.Statistik, k.StatistikOS = statistikYa, true
 			if k.StatistikID == "" {
 				k.StatistikID = hex.EncodeToString(b)
 			}
@@ -291,7 +313,7 @@ func (l *Layanan) aturStatistik(setuju bool) error {
 		}
 		return err
 	}
-	if err := l.kfg.Ubah(func(k *Konfigurasi) { k.Statistik = statistikTak }); err != nil {
+	if err := l.kfg.Ubah(func(k *Konfigurasi) { k.Statistik, k.StatistikOS = statistikTak, false }); err != nil {
 		return err
 	}
 	l.catat("info", "Statistik program: tidak disetujui; tidak ada yang dikirim")
@@ -321,14 +343,7 @@ func (l *Layanan) urusStatistikKunci() error {
 		if err := postStatistik(KirimanStatistik{Aksi: "hapus", ID: k.StatistikID, Versi: Versi}); err != nil {
 			return fmt.Errorf("penghapusan data di server belum berhasil, dicoba lagi nanti: %w", err)
 		}
-		l.program.mu.Lock()
-		l.muatProgram()
-		for _, c := range l.program.d {
-			c.Dikirim = false
-		}
-		err := l.simpanProgram()
-		l.program.mu.Unlock()
-		if err != nil {
+		if err := l.belumDikirim(); err != nil {
 			return err
 		}
 		l.catat("info", "Statistik program: data di server sudah dihapus")

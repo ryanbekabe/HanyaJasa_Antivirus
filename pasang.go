@@ -212,7 +212,7 @@ func copot(dir string) error {
 		}
 	}
 	l.terapkanIP(false)
-	if _, err := l.aturRansomware(false); err != nil { // cabut berkas umpan
+	if _, err := l.matikanRansomware(); err != nil { // cabut berkas umpan, kembalikan kebijakan audit
 		g = append(g, err)
 	}
 	for _, a := range l.kfg.Ambil().AturanFirewall {

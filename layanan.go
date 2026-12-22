@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -71,6 +72,7 @@ type Layanan struct {
 	beralih     atomic.Bool // port sedang diserahkan ke versi baru
 	ipBahaya    *internet.DaftarIP
 	program     catatanProgram
+	buronan     keadaanBuronan
 	ransomware  perisaiRansomware
 	kunciTanda  sync.Mutex // satu perubahan tanda-saya.txt dalam satu waktu
 	sibuk       sync.Mutex // satu pembaruan/penerapan dalam satu waktu
@@ -88,6 +90,7 @@ func layananBaru(dir string) (*Layanan, error) {
 	l.pemindai.HashAman = l.hashAman
 	l.muatBasis()
 	l.muatIP()
+	l.muatAlarm()
 	return l, nil
 }
 
@@ -503,6 +506,30 @@ func (l *Layanan) perbarui() []string {
 	return lap
 }
 
+// perbaruiTanda mengambil tanda HanyaJasa saja (berkas kecil), agar virus yang baru ditemukan cepat dikenali
+// tanpa mengunduh ulang semua daftar. Pesan hanya dicatat bila isinya berubah.
+func (l *Layanan) perbaruiTanda() bool {
+	l.sibuk.Lock()
+	defer l.sibuk.Unlock()
+	berubah := false
+	for _, s := range l.kfg.Ambil().Sumber {
+		if !s.Aktif || s.Jenis != "tanda" || s.URL != URLTanda {
+			continue
+		}
+		f := l.berkasUmpan(s)
+		lama, _ := os.ReadFile(f)
+		if _, err := unduh(s, f); err != nil {
+			continue // dicoba lagi pada putaran berikutnya
+		}
+		baru, err := os.ReadFile(f)
+		berubah = berubah || err == nil && !bytes.Equal(lama, baru)
+	}
+	if berubah {
+		l.catat("info", "Tanda virus diperbarui: %d tanda", l.muatBasis())
+	}
+	return berubah
+}
+
 func (l *Layanan) perbaruiBerkala(ctx context.Context) {
 	for {
 		jam := l.kfg.Ambil().PerbaruiOtomatisJam
@@ -510,6 +537,8 @@ func (l *Layanan) perbaruiBerkala(ctx context.Context) {
 			t, _ := time.Parse("2006-01-02 15:04:05", l.kfg.Ambil().PembaruanTerakhir)
 			if time.Since(t) >= time.Duration(jam)*time.Hour {
 				l.perbarui()
+			} else {
+				l.perbaruiTanda()
 			}
 		}
 		select {
