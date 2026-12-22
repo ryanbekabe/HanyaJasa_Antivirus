@@ -2,10 +2,11 @@
 /**
  * Penerima laporan darurat ransomware dari HanyaJasa Antivirus:  POST /api/darurat.php  (JSON, maks. 128 KB)
  * Dikirim aplikasi hanya bila pengguna setuju. Ringkasannya diteruskan ke Telegram bersama laporan lengkap sebagai
- * berkas .txt; tidak ada yang disimpan di server selain hitungan batas kiriman. Isi laporan tidak bisa dipastikan
+ * berkas .txt; yang disimpan di server hanya hitungan batas kiriman dan jumlah kejadian per versi Windows. Isi laporan tidak bisa dipastikan
  * kebenarannya (siapa pun bisa mengirim), jadi perlakukan sebagai petunjuk. Mandiri (tanpa bootstrap), PHP 7.4.
  */
 declare(strict_types=1);
+require __DIR__ . '/os_inti.php';
 
 const MAKS_BITA = 131072;
 const BATAS_IP_JAM = 6;
@@ -80,12 +81,17 @@ if (!boleh($dir, $ip)) jawab(429, 'Terlalu banyak laporan. Coba lagi nanti.');
 
 $kontak = baris($d['kontak'] ?? '', 120) ?: 'tidak diisi';
 $waktu = baris($d['waktu'] ?? '', 19);
-$sistem = baris($d['windows'] ?? '', 80) . ' · Aplikasi ' . baris($d['versi'] ?? '', 20);
+$os = baris($d['windows'] ?? '', 80);
+$sistem = 'OS terserang: ' . ($os ?: 'tidak diketahui') . ' ' . os_tagar($os);
+$aplikasi = 'Aplikasi: ' . baris($d['versi'] ?? '', 20);
+$uji = $d['id'] === 'RW-00000000'; // laporan uji tidak ikut dihitung
+$rekap = $uji ? '' : os_rekap($dir, 'darurat', $os, false);
+$rekap = $rekap === '' ? '' : "Serangan 30 hari: $rekap";
 $ekstensi = implode(', ', daftar($d['ekstensi'] ?? [], 5, 60)) ?: '-';
 $pelaku = array_values(array_filter(array_slice(is_array($d['pelaku'] ?? null) ? $d['pelaku'] : [], 0, 20), 'is_array'));
 $catatan = array_values(array_filter(array_slice(is_array($d['catatan_tebusan'] ?? null) ? $d['catatan_tebusan'] : [], 0, 3), 'is_array'));
 
-$ringkas = "🚨 DARURAT RANSOMWARE {$d['id']}\nKontak: $kontak\nWaktu: $waktu\n$sistem\nIP: $ip\n";
+$ringkas = "🚨 DARURAT RANSOMWARE {$d['id']}\nKontak: $kontak\nWaktu: $waktu\n$sistem\n" . ($rekap !== '' ? "$rekap\n" : '') . "$aplikasi · IP: $ip\n";
 if (!$pelaku) $ringkas .= "\nPelaku: belum diketahui" . (empty($d['pelacak']) ? ' (pelacak tidak aktif)' : '') . "\n";
 foreach (array_slice($pelaku, 0, 2) as $p) {
     $ringkas .= "\nPelaku: " . baris($p['nama'] ?? '', 60) . ' (PID ' . baris($p['pid'] ?? '', 10) . ') — ' . baris($p['status'] ?? '', 30)
@@ -94,7 +100,7 @@ foreach (array_slice($pelaku, 0, 2) as $p) {
 if (count($pelaku) > 2) $ringkas .= '… dan ' . (count($pelaku) - 2) . " program lain\n";
 $ringkas .= "\nEkstensi baru: " . mb_substr($ekstensi, 0, 80) . "\nCatatan tebusan: " . (mb_substr(implode(', ', array_map(function ($c) { return baris($c['nama'] ?? '', 60); }, $catatan)), 0, 100) ?: '-');
 
-$t = ["LAPORAN DARURAT RANSOMWARE {$d['id']}", "Kontak: $kontak", "Waktu kejadian: $waktu (jam komputer pengguna)", "Diterima: " . date('Y-m-d H:i:s T'), $sistem, "IP: $ip",
+$t = ["LAPORAN DARURAT RANSOMWARE {$d['id']}", "Kontak: $kontak", "Waktu kejadian: $waktu (jam komputer pengguna)", "Diterima: " . date('Y-m-d H:i:s T'), $sistem, $rekap ?: 'Serangan 30 hari: -', $aplikasi, "IP: $ip",
     'Pelacak pelaku: ' . (empty($d['pelacak']) ? 'tidak aktif' : 'aktif'), '', '== UMPAN YANG BERUBAH =='];
 $t = array_merge($t, daftar($d['umpan'] ?? [], 20, 300), ["Ekstensi baru: $ekstensi"], daftar($d['kepala'] ?? [], 4, 250));
 foreach ($pelaku as $n => $p) {
@@ -124,4 +130,5 @@ if (empty($j['ok'])) {
     error_log('darurat: Telegram menolak, kode ' . (int) ($j['error_code'] ?? 0)); // tanpa URL (berisi token)
     jawab(502, 'Laporan belum terkirim. Dicoba lagi nanti.');
 }
+if (!$uji) os_rekap($dir, 'darurat', $os, true);
 jawab(200, 'Laporan diterima.');

@@ -164,3 +164,33 @@ func samaBerkas(a string, b []string) bool {
 	}
 	return false
 }
+
+func susunNamaWindows(nilai []NilaiReg, arsitektur string) string {
+	n := map[string]string{}
+	for _, x := range nilai {
+		n[x.Nama] = strings.TrimSpace(x.Data)
+	}
+	b, _ := strconv.Atoi(n["CurrentBuildNumber"])
+	nama := n["ProductName"]
+	if nama == "" {
+		return "Windows (versi tidak terbaca)"
+	}
+	if b >= 22000 { // ProductName di Windows 11 tetap "Windows 10"
+		nama = strings.Replace(nama, "Windows 10", "Windows 11", 1)
+	}
+	for _, k := range []string{"DisplayVersion", "ReleaseId", "CSDVersion"} { // 24H2 | 1809 | Service Pack 1
+		if n[k] != "" {
+			nama += " " + n[k]
+			break
+		}
+	}
+	build := n["CurrentBuildNumber"]
+	if u, err := strconv.ParseInt(n["UBR"], 0, 64); err == nil {
+		build += fmt.Sprintf(".%d", u)
+	}
+	bit := map[string]string{"AMD64": "64-bit", "X86": "32-bit", "ARM64": "ARM 64-bit"}[strings.ToUpper(arsitektur)]
+	if bit != "" {
+		bit = ", " + bit
+	}
+	return fmt.Sprintf("%s (build %s%s)", nama, build, bit)
+}

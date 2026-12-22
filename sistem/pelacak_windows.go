@@ -5,6 +5,7 @@ package sistem
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"syscall"
 	"time"
@@ -204,16 +205,12 @@ func MatikanProses(pid int, jalur string, mulai int64) error {
 	return nil
 }
 
-// NamaWindows, mis. "Windows 11 Pro build 26200".
+// NamaWindows, mis. "Windows 11 Pro 24H2 (build 26100.4652, 64-bit)".
 func NamaWindows() string {
 	v, _ := regBaca(`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`)
-	n := map[string]string{}
-	for _, x := range v {
-		n[x.Nama] = x.Data
+	arsitektur := os.Getenv("PROCESSOR_ARCHITEW6432") // terisi bila aplikasi 32-bit berjalan di Windows 64-bit
+	if arsitektur == "" {
+		arsitektur = os.Getenv("PROCESSOR_ARCHITECTURE")
 	}
-	nama := n["ProductName"]
-	if len(n["CurrentBuildNumber"]) == 5 && n["CurrentBuildNumber"] >= "22000" { // ProductName di Windows 11 tetap "Windows 10"
-		nama = strings.Replace(nama, "Windows 10", "Windows 11", 1)
-	}
-	return strings.TrimSpace(nama + " build " + n["CurrentBuildNumber"])
+	return susunNamaWindows(v, arsitektur)
 }

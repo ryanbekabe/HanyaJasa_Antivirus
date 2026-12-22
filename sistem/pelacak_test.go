@@ -39,3 +39,23 @@ func TestSusunRincian(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestSusunNamaWindows(t *testing.T) {
+	r := func(p ...string) (o []NilaiReg) {
+		for i := 0; i < len(p); i += 2 {
+			o = append(o, NilaiReg{Nama: p[i], Data: p[i+1]})
+		}
+		return
+	}
+	for mau, x := range map[string][]NilaiReg{
+		"Windows 11 Pro 24H2 (build 26100.4652, 64-bit)":             r("ProductName", "Windows 10 Pro", "DisplayVersion", "24H2", "ReleaseId", "2009", "CurrentBuildNumber", "26100", "UBR", "0x122c"),
+		"Windows 10 Home 22H2 (build 19045.1, 64-bit)":               r("ProductName", "Windows 10 Home", "DisplayVersion", "22H2", "CurrentBuildNumber", "19045", "UBR", "0x1"),
+		"Windows 7 Professional Service Pack 1 (build 7601, 64-bit)": r("ProductName", "Windows 7 Professional", "CSDVersion", "Service Pack 1", "CurrentBuildNumber", "7601"),
+		"Windows Server 2019 Standard 1809 (build 17763.5, 64-bit)":  r("ProductName", "Windows Server 2019 Standard", "ReleaseId", "1809", "CurrentBuildNumber", "17763", "UBR", "0x5"),
+		"Windows (versi tidak terbaca)":                              nil,
+	} {
+		if n := susunNamaWindows(x, "AMD64"); n != mau {
+			t.Errorf("%q, mau %q", n, mau)
+		}
+	}
+}

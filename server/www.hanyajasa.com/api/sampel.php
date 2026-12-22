@@ -7,6 +7,7 @@
  * hash itu hilang dari daftar. Kiriman bersamaan dari komputer lain diterima sampai MAKS_BURONAN sampel.
  */
 declare(strict_types=1);
+require __DIR__ . '/os_inti.php';
 
 const MAKS_BITA = 20 * 1024 * 1024 + 4096;
 const BATAS_IP_JAM = 5;
@@ -123,14 +124,19 @@ if ($buronan !== null) {
 }
 $z->close();
 
+$os = kepala('X_OS', 80);
+$osTampil = ($os ?: 'tidak diketahui (aplikasi versi lama)') . ' ' . os_tagar($os);
+$rekap = os_rekap($dir, 'sampel', $os, false);
 $teks = ($buronan === null ? "🧪 Sampel virus dari HanyaJasa Antivirus\n"
         : '🎯 Sampel BURONAN ke-' . ($buronan + 1) . ' (maks. ' . MAKS_BURONAN . ") dari HanyaJasa Antivirus\n")
     . "Berkas: $nama\n"
     . 'Deteksi: ' . (kepala('X_ANCAMAN', 150) ?: 'tidak terdeteksi') . "\n"
+    . "OS: $osTampil\n"
     . 'Ukuran: ' . number_format((int) $s['size'], 0, ',', '.') . " bita\n"
     . "SHA-256: $sha\n"
     . 'Catatan: ' . (kepala('X_CATATAN', 300) ?: '-') . "\n"
     . 'Aplikasi: ' . (kepala('X_VERSI', 20) ?: '?') . " · IP: $ip\n"
+    . ($rekap !== '' ? "OS pengirim sampel 30 hari: $rekap\n" : '')
     . "⚠️ Kata sandi ZIP: infected. Jangan dibuka di komputer kerja.";
 $ch = curl_init($api . '/bot' . $k['TELEGRAM_BOT_TOKEN'] . '/sendDocument');
 curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_CONNECTTIMEOUT => 10,
@@ -144,6 +150,7 @@ if (empty($j['ok'])) {
     error_log('sampel: Telegram menolak, kode ' . (int) ($j['error_code'] ?? 0)); // tanpa URL (berisi token)
     jawab(502, 'Sampel belum terkirim. Coba lagi beberapa saat lagi.');
 }
+os_rekap($dir, 'sampel', $os, true);
 if ($buronan !== null) {
     try {
         $db->prepare('UPDATE buronan SET terkirim = terkirim + 1, terakhir = ? WHERE sha = ?')->execute([time(), $sha]);
