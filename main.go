@@ -19,7 +19,7 @@ import (
 
 // Versi aplikasi (tag rilis harus v<Versi>).
 // Variabel agar uji pembaruan bisa mengompilasi versi lain lewat -ldflags -X.
-var Versi = "0.2.1"
+var Versi = "0.3.0"
 
 var bantuan = `HanyaJasa Antivirus ` + Versi + `
 
@@ -154,7 +154,10 @@ func layani(dir string, ln net.Listener, buka bool) {
 	l.pendengar = ln
 	sistem.PrioritasRendah()
 	if sistem.Terpasang(l.exe) {
-		go sistem.HapusAutostartLama()
+		go func() {
+			sistem.HapusAutostartLama()
+			sistem.SelaraskanVersi(Versi)
+		}()
 	}
 	k := l.kfg.Ambil()
 	token := tokenDasbor(dir)

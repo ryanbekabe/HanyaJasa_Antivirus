@@ -156,6 +156,42 @@ func (k *Karantina) Pulihkan(id string) (string, error) {
 	return tujuan, k.Hapus(id)
 }
 
+// Isi membaca isi asli berkas yang dikarantina, hanya di memori.
+func (k *Karantina) Isi(id string, maks int64) ([]byte, error) {
+	if _, err := k.cari(id); err != nil {
+		return nil, err
+	}
+	b, err := BacaBatas(filepath.Join(k.Dir, id+".bin"), maks)
+	for i := range b {
+		b[i] ^= kunciXOR
+	}
+	return b, err
+}
+
+// BacaBatas membaca berkas biasa yang tidak kosong dan tidak lebih besar dari maks.
+func BacaBatas(jalur string, maks int64) ([]byte, error) {
+	f, err := os.Open(JalurMentah(jalur))
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		return nil, fmt.Errorf("bukan berkas biasa")
+	}
+	b, err := io.ReadAll(io.LimitReader(f, maks+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > maks {
+		return nil, fmt.Errorf("berkas lebih besar dari %d MB", maks>>20)
+	}
+	if len(b) == 0 {
+		return nil, fmt.Errorf("berkas kosong")
+	}
+	return b, nil
+}
+
 // Hapus menghapus berkas dari karantina secara permanen.
 func (k *Karantina) Hapus(id string) error {
 	if _, err := k.cari(id); err != nil {

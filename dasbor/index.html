@@ -79,7 +79,11 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
 <section id="karantina"><div class="kartu"><h2>Karantina</h2>
  <p class="redup">Berkas di karantina sudah diacak dan tidak bisa berjalan. "Pulihkan" mengembalikan berkas dan menandainya aman.</p>
  <div class="baris"><input type="text" id="jalurK" placeholder="Karantina berkas secara manual: jalur lengkap berkas"><button class="tbl abu" onclick="karantinaManual()">Karantina</button></div>
- <div id="tblKarantina"></div></div></section>
+ <div id="tblKarantina"></div></div>
+ <div class="kartu"><h2>Kirim sampel virus ke HanyaJasa</h2>
+ <p class="redup">Bantu memperbaiki deteksi: kirim berkas yang Anda curigai (maks. 20 MB), atau tekan <b>Kirim sampel</b> pada daftar karantina di atas. Berkas dibungkus ZIP berkata sandi, dikirim ke server HanyaJasa, diteruskan ke Telegram tim HanyaJasa, lalu langsung dihapus dari server. Nama berkas, hasil deteksi, catatan, dan alamat IP Anda ikut terkirim. <b>Jangan mengirim dokumen pribadi.</b> Aplikasi tidak pernah mengirim berkas sendiri.</p>
+ <div class="baris"><input type="text" id="jalurS" placeholder="Jalur lengkap berkas, mis. C:\Users\Nama\Downloads\aneh.exe"></div>
+ <div class="baris"><input type="text" id="catatanS" maxlength="300" placeholder="Catatan (boleh kosong), mis. didapat dari lampiran email"><button class="tbl" id="btnSampel">Kirim sampel</button></div></div></section>
 
 <section id="internet">
  <div class="kartu"><h2>Perlindungan Web</h2><p class="redup">Domain malware & phishing diarahkan ke 0.0.0.0 lewat berkas <code>hosts</code> Windows, sehingga semua peramban & program tidak bisa membukanya.</p>
@@ -163,11 +167,17 @@ $('#btnApp').onclick=async()=>{try{if(st.app?.tersedia){await post('/api/aplikas
 $('#btnPasang').onclick=async()=>{pesan('Setujui permintaan Administrator dari Windows…');try{await post('/api/pasang',{});pesan('Memasang. Dasbor tersambung lagi dalam beberapa detik.');}catch(e){pesan(e.message)}};
 async function pindai(j){try{await post('/api/pindai',{jenis:j,jalur:j=='jalur'?[$('#jalur').value]:[]});buka('pindai');muatStatus();}catch(e){pesan(e.message)}}
 
-async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td class="pas">'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>'));}
-$('#tblKarantina').onclick=async e=>{const p=e.target.dataset.p,h=e.target.dataset.h;if(!p&&!h)return;
+async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td class="pas">'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl abu" data-s="'+esc(i.id)+'" data-n="'+esc(i.asal)+'">Kirim sampel</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>'));}
+$('#tblKarantina').onclick=async e=>{const p=e.target.dataset.p,h=e.target.dataset.h;if(e.target.dataset.s)return kirimSampel(e.target,{id:e.target.dataset.s},e.target.dataset.n);if(!p&&!h)return;
  if(p&&!confirm('Pulihkan berkas ini dan tandai sebagai aman? Lakukan hanya bila Anda yakin berkas ini tidak berbahaya.'))return;
  if(h&&!confirm('Hapus permanen berkas ini?'))return;
  try{const r=await post('/api/karantina/'+(p?'pulihkan':'hapus'),{id:p||h});pesan(p?'Dipulihkan ke '+r.ok:'Dihapus');}catch(x){pesan(x.message)}muatKarantina();muatStatus();};
+async function kirimSampel(b,isi,nama){
+ if(!confirm('Kirim berkas ini ke HanyaJasa untuk diperiksa?\n\n'+nama+'\n\nIsi berkas akan dilihat tim HanyaJasa lewat Telegram. Jangan lanjutkan bila berisi data pribadi.'))return false;
+ b.disabled=true;pesan('Mengirim sampel… (bisa beberapa menit untuk berkas besar)');let ok=false;
+ try{const r=await post('/api/sampel',{...isi,setuju:true});pesan(r.pesan);ok=true;}catch(e){pesan(e.message)}b.disabled=false;return ok;}
+$('#btnSampel').onclick=async e=>{const j=$('#jalurS').value.trim().replace(/^"|"$/g,'');if(!j){pesan('Isi jalur berkasnya dulu');return;}
+ if(await kirimSampel(e.target,{jalur:j,catatan:$('#catatanS').value.trim()},j)){$('#jalurS').value='';$('#catatanS').value='';}};
 async function karantinaManual(){try{await post('/api/karantina/masukkan',{jalur:$('#jalurK').value.trim().replace(/^"|"$/g,'')});pesan('Dikarantina');$('#jalurK').value='';muatKarantina();}catch(e){pesan(e.message)}}
 
 async function muatFW(){const d=await api('/api/firewall');$('#tblFW').innerHTML=tabel(['Aturan','Target','Dibuat',''],d.filter(a=>a.jenis=='program').map(a=>'<tr><td>'+esc(a.nama)+'</td><td>'+esc(a.target)+'</td><td class="pas">'+esc(a.waktu)+'</td><td><button class="tbl abu" data-n="'+esc(a.nama)+'">Hapus</button></td></tr>'));}
