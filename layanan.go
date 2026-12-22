@@ -71,6 +71,7 @@ type Layanan struct {
 	beralih     atomic.Bool // port sedang diserahkan ke versi baru
 	ipBahaya    *internet.DaftarIP
 	program     catatanProgram
+	buronan     keadaanBuronan
 	kunciTanda  sync.Mutex // satu perubahan tanda-saya.txt dalam satu waktu
 	sibuk       sync.Mutex // satu pembaruan/penerapan dalam satu waktu
 }

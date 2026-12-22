@@ -2,7 +2,9 @@
 /**
  * Penerima sampel virus dari HanyaJasa Antivirus:  POST /api/sampel.php  (badan = ZIP berkata sandi, maks. 20 MB)
  * ZIP diteruskan ke Telegram lalu SELALU dihapus dari server, berhasil maupun gagal. Isinya tidak pernah
- * dibuka, diekstrak, atau disimpan di folder web. Mandiri (tanpa bootstrap/basis data), kompatibel PHP 7.4.
+ * dijalankan, ditulis ke disk tanpa sandi, atau disimpan di folder web. Mandiri (tanpa bootstrap), PHP 7.4.
+ * Bila hash-nya sedang dicari (tabel buronan), isi ZIP dibaca di memori untuk memastikan hash-nya benar, lalu
+ * hash itu hilang dari daftar. Kiriman bersamaan dari komputer lain diterima sampai MAKS_BURONAN sampel.
  */
 declare(strict_types=1);
 
@@ -10,6 +12,7 @@ const MAKS_BITA = 20 * 1024 * 1024 + 4096;
 const BATAS_IP_JAM = 5;
 const BATAS_IP_HARI = 15;
 const BATAS_SEMUA_HARI = 200;
+const MAKS_BURONAN = 3; // sampel per hash buronan
 
 $dir = getenv('HJ_SAMPEL_DIR') ?: '/var/lib/hanyajasa-sampel';
 $konf = getenv('HJ_SAMPEL_KONF') ?: '/etc/hanyajasa-notif/telegram.conf';
@@ -75,6 +78,22 @@ foreach (glob("$dir/*.zip") ?: [] as $f) if (filemtime($f) < time() - 600) @unli
 // Satu kiriman dalam satu waktu: pekerja PHP situs ini sedikit dan mengirim ke Telegram bisa lama.
 $giliran = fopen("$dir/giliran", 'c');
 if (!$giliran || !flock($giliran, LOCK_EX | LOCK_NB)) jawab(503, 'Server sedang menerima sampel lain. Coba lagi sebentar.');
+// Di dalam giliran, jadi hitungan sampel tidak bisa balapan. Kiriman buronan yang sudah cukup tidak memakan jatah.
+$diminta = kepala('X_BURONAN', 1) === '1';
+$db = $buronan = null;
+try {
+    $basis = (getenv('HJ_PROGRAM_DIR') ?: '/var/lib/hanyajasa-program') . '/program.db';
+    if (!is_file($basis)) throw new RuntimeException('basis data belum ada');
+    $db = new PDO("sqlite:$basis", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]);
+    $q = $db->prepare('SELECT terkirim FROM buronan WHERE sha = ?');
+    $q->execute([$sha]);
+    $x = $q->fetchColumn();
+    if ($x !== false && (int) $x < MAKS_BURONAN) $buronan = (int) $x;
+} catch (Throwable $e) {
+    error_log('sampel: ' . $e->getMessage());
+    if ($diminta) jawab(503, 'Daftar buronan sedang tidak tersedia. Coba lagi nanti.');
+}
+if ($diminta && $buronan === null) jawab(410, 'Sampel ini sudah cukup, tidak perlu dikirim lagi.');
 $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
 if (!boleh($dir, $ip)) jawab(429, 'Terlalu banyak kiriman. Coba lagi nanti.');
 
@@ -92,10 +111,20 @@ if ($n > MAKS_BITA) jawab(413, 'Sampel terlalu besar (maks. 20 MB).');
 $z = new ZipArchive();
 $sah = $z->open($berkas) === true && $z->numFiles === 1;
 $s = $sah ? $z->statIndex(0) : false;
-if ($sah) $z->close();
 if (!$s || empty($s['encryption_method'])) jawab(400, 'Harus ZIP berkata sandi berisi satu berkas.');
+if ($buronan !== null) {
+    // Tanpa pemeriksaan ini siapa pun bisa mengosongkan daftar buronan dengan berkas palsu.
+    // Ukuran dibatasi dulu (bom ZIP). getStream() di PHP 7.4 tidak mendukung ZIP bersandi.
+    if ($s['size'] > MAKS_BITA) jawab(413, 'Sampel terlalu besar (maks. 20 MB).');
+    $z->setPassword('infected');
+    $isi = $z->getFromIndex(0);
+    if (!is_string($isi) || !hash_equals($sha, hash('sha256', $isi))) jawab(400, 'Isi sampel tidak sesuai dengan SHA-256-nya.');
+    unset($isi);
+}
+$z->close();
 
-$teks = "🧪 Sampel virus dari HanyaJasa Antivirus\n"
+$teks = ($buronan === null ? "🧪 Sampel virus dari HanyaJasa Antivirus\n"
+        : '🎯 Sampel BURONAN ke-' . ($buronan + 1) . ' (maks. ' . MAKS_BURONAN . ") dari HanyaJasa Antivirus\n")
     . "Berkas: $nama\n"
     . 'Deteksi: ' . (kepala('X_ANCAMAN', 150) ?: 'tidak terdeteksi') . "\n"
     . 'Ukuran: ' . number_format((int) $s['size'], 0, ',', '.') . " bita\n"
@@ -114,5 +143,12 @@ if (!$hapus) error_log('sampel: berkas sementara gagal dihapus');
 if (empty($j['ok'])) {
     error_log('sampel: Telegram menolak, kode ' . (int) ($j['error_code'] ?? 0)); // tanpa URL (berisi token)
     jawab(502, 'Sampel belum terkirim. Coba lagi beberapa saat lagi.');
+}
+if ($buronan !== null) {
+    try {
+        $db->prepare('UPDATE buronan SET terkirim = terkirim + 1, terakhir = ? WHERE sha = ?')->execute([time(), $sha]);
+    } catch (Throwable $e) {
+        error_log('sampel: buronan gagal ditandai selesai: ' . $e->getMessage());
+    }
 }
 jawab(200, 'Sampel terkirim. Terima kasih.');

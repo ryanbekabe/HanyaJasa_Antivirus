@@ -212,7 +212,7 @@ func (l *Layanan) kosongkanProgram() error {
 	return l.simpanProgram()
 }
 
-// programBerkala mencatat tiap menit dan mengirim statistik paling sering sekali sejam, bila disetujui.
+// programBerkala mencatat tiap menit dan sekali sejam mengirim statistik (bila disetujui) dan memeriksa buronan.
 func (l *Layanan) programBerkala(ctx context.Context) {
 	tunggu := func(d time.Duration) bool {
 		select {
@@ -235,6 +235,7 @@ func (l *Layanan) programBerkala(ctx context.Context) {
 		if time.Since(kirim) >= time.Hour {
 			kirim = time.Now()
 			l.urusStatistik()
+			l.periksaBuronan()
 		}
 		if !tunggu(jedaProgram) {
 			return

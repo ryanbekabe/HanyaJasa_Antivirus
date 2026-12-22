@@ -86,8 +86,10 @@ func (l *Layanan) rute() *http.ServeMux {
 		if t := l.jedaHingga(); !t.IsZero() {
 			jeda = t.Format("15:04")
 		}
+		buronan, _ := l.buronanMenunggu()
 		kirimJSON(w, map[string]any{
-			"exe": l.exe, "terpasang": sistem.Terpasang(l.exe), "bisa_pasang": sistem.FolderPasang(), "usb": k.PindaiUSB, "jeda": jeda,
+			"buronan": len(buronan),
+			"exe":     l.exe, "terpasang": sistem.Terpasang(l.exe), "bisa_pasang": sistem.FolderPasang(), "usb": k.PindaiUSB, "jeda": jeda,
 			"versi": Versi, "os": runtime.GOOS + "/" + runtime.GOARCH, "admin": sistem.Admin(),
 			"pantau": l.pantauJalan(), "folder_pantau": mesin.FolderAda(k.FolderPantau),
 			"tanda": l.pemindai.Basis().Jumlah(), "karantina": len(l.karantina.Daftar()),
@@ -269,6 +271,40 @@ func (l *Layanan) rute() *http.ServeMux {
 		if err != nil {
 			l.catat("galat", "Kirim sampel: %v", err)
 			kirimGalat(w, 502, "Sampel gagal dikirim: "+err.Error())
+			return
+		}
+		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
+
+	m.HandleFunc("GET /api/buronan", func(w http.ResponseWriter, r *http.Request) {
+		d, galat := l.buronanMenunggu()
+		kirimJSON(w, map[string]any{"daftar": d, "galat": galat, "mode": l.kfg.Ambil().Buronan})
+	})
+	m.HandleFunc("POST /api/buronan/{aksi}", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			SHA256 string  `json:"sha256"`
+			Setuju *bool   `json:"setuju"`
+			Mode   *string `json:"mode"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		pesan := "Tersimpan"
+		var err error
+		switch aksi := r.PathValue("aksi"); {
+		case aksi == "jawab" && q.Setuju != nil:
+			pesan, err = l.jawabBuronan(q.SHA256, *q.Setuju)
+		case aksi == "mode" && q.Mode != nil:
+			if err = l.aturBuronan(*q.Mode); err == nil {
+				go l.periksaBuronan()
+			}
+		default:
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		if err != nil {
+			kirimGalat(w, 502, err.Error())
 			return
 		}
 		kirimJSON(w, map[string]string{"pesan": pesan})

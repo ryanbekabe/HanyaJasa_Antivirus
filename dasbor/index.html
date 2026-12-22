@@ -54,6 +54,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
 <section id="ringkasan" class="aktif">
  <div class="peringatan" id="belumPasang" style="display:none">Aplikasi berjalan dari <b id="lokasiExe"></b>. Pasang ke <b id="lokasiPasang"></b> agar menyala otomatis dengan hak Administrator dan muncul di menu klik kanan Explorer. <button class="tbl" id="btnPasang">Pasang sekarang</button></div>
  <div class="peringatan" id="tanyaStatistik" style="display:none"><b>Bolehkah aplikasi mengirim statistik program ke HanyaJasa?</b><br>Hash program yang berjalan di komputer ini akan dicocokkan dengan basis data malware (misalnya VirusTotal dan MalwareBazaar) untuk menemukan ancaman baru.<br><b>Dikirim:</b> SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi, dan pengenal acak. Server juga melihat alamat IP Anda, tetapi tidak menyimpannya bersama statistik.<br><b>Tidak dikirim:</b> isi berkas, lokasi folder, nama pengguna, dan nama komputer.<br><span class="redup">Tidak wajib; semua perlindungan tetap bekerja bila ditolak. Bisa diubah kapan saja di menu Program Berjalan.</span><br><button class="tbl" onclick="jawabStatistik(true)">Setuju</button> <button class="tbl" onclick="jawabStatistik(false)">Tidak setuju</button> <button class="tbl abu" onclick="pratinjau()">Lihat data yang akan dikirim</button></div>
+ <div class="peringatan" id="adaBuronan" style="display:none"><b>HanyaJasa meminta sampel <span id="nBuronan"></span> berkas di komputer ini.</b> Belum ada yang dikirim. <button class="tbl" onclick="buka('karantina');$('#kBuronan').scrollIntoView()">Lihat & putuskan</button></div>
  <div class="kartu status"><div class="lencana" id="lencana">✓</div><div><b id="statusJudul" style="font-size:18px">Memuat…</b><div class="redup" id="statusRinci"></div></div></div>
  <div class="grid">
   <div class="item"><div><b>Perlindungan waktu-nyata</b><span id="rPantau"></span></div><label class="saklar"><input type="checkbox" data-fitur="pantau"><i></i></label></div>
@@ -82,9 +83,13 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <div class="baris"><input type="text" id="jalurK" placeholder="Karantina berkas secara manual: jalur lengkap berkas"><button class="tbl abu" onclick="karantinaManual()">Karantina</button></div>
  <div id="tblKarantina"></div></div>
  <div class="kartu"><h2>Kirim sampel virus ke HanyaJasa</h2>
- <p class="redup">Bantu memperbaiki deteksi: kirim berkas yang Anda curigai (maks. 20 MB), atau tekan <b>Kirim sampel</b> pada daftar karantina di atas. Berkas dibungkus ZIP berkata sandi, dikirim ke server HanyaJasa, diteruskan ke Telegram tim HanyaJasa, lalu langsung dihapus dari server. Nama berkas, hasil deteksi, catatan, dan alamat IP Anda ikut terkirim. <b>Jangan mengirim dokumen pribadi.</b> Aplikasi tidak pernah mengirim berkas sendiri.</p>
+ <p class="redup">Bantu memperbaiki deteksi: kirim berkas yang Anda curigai (maks. 20 MB), atau tekan <b>Kirim sampel</b> pada daftar karantina di atas. Berkas dibungkus ZIP berkata sandi, dikirim ke server HanyaJasa, diteruskan ke Telegram tim HanyaJasa, lalu langsung dihapus dari server. Nama berkas, hasil deteksi, catatan, dan alamat IP Anda ikut terkirim. <b>Jangan mengirim dokumen pribadi.</b> Aplikasi tidak mengirim berkas tanpa persetujuan Anda.</p>
  <div class="baris"><input type="text" id="jalurS" placeholder="Jalur lengkap berkas, mis. C:\Users\Nama\Downloads\aneh.exe"></div>
- <div class="baris"><input type="text" id="catatanS" maxlength="300" placeholder="Catatan (boleh kosong), mis. didapat dari lampiran email"><button class="tbl" id="btnSampel">Kirim sampel</button></div></div></section>
+ <div class="baris"><input type="text" id="catatanS" maxlength="300" placeholder="Catatan (boleh kosong), mis. didapat dari lampiran email"><button class="tbl" id="btnSampel">Kirim sampel</button></div></div>
+ <div class="kartu" id="kBuronan"><h2>Sampel yang diminta HanyaJasa</h2>
+ <p class="redup">Aplikasi mengunduh daftar hash berkas yang sedang diselidiki HanyaJasa, lalu mencocokkannya <b>di komputer ini</b> dengan program yang pernah berjalan dan isi karantina. Folder dan dokumen lain tidak dicari. Bila diizinkan, berkasnya dikirim dengan cara dan data yang sama seperti Kirim sampel di atas.</p>
+ <div class="baris"><select id="mBuronan"><option value="">Tanya saya untuk setiap berkas</option><option value="ya">Kirim otomatis (hanya berkas program)</option><option value="tidak">Jangan pernah</option></select></div>
+ <div id="tblBuronan"></div></div></section>
 
 <section id="tandasaya"><div class="kartu"><h2>Tandai sebuah berkas</h2>
  <p class="redup">Berkas dengan isi yang persis sama akan dianggap <b>Berbahaya</b> dan dikarantina otomatis bila ditemukan. Tanda di halaman ini hanya berlaku di komputer ini.</p>
@@ -155,7 +160,7 @@ async function api(u,o={}){const r=await fetch(u,{...o,headers:{'X-Token':tok,'C
 const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b)});
 function pesan(t){const p=$('#pesan');p.textContent=t;p.style.display='block';clearTimeout(p.t);p.t=setTimeout(()=>p.style.display='none',5000);}
 function buka(h){$$('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.h==h));$$('section').forEach(s=>s.classList.toggle('aktif',s.id==h));
- ({karantina:muatKarantina,tandasaya:muatTanda,program:muatProgram,internet:()=>{muatFW();muatKoneksi()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
+ ({karantina:()=>{muatKarantina();muatBuronan()},tandasaya:muatTanda,program:muatProgram,internet:()=>{muatFW();muatKoneksi()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
 $$('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.h));
 function tabel(kolom,baris){if(!baris.length)return '<p class="redup">Kosong.</p>';return '<table><tr>'+kolom.map(k=>'<th>'+k+'</th>').join('')+'</tr>'+baris.join('')+'</table>';}
 
@@ -166,6 +171,7 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
  $('#belumPasang').style.display=!st.terpasang&&st.bisa_pasang?'block':'none';$('#lokasiExe').textContent=st.exe;$('#lokasiPasang').textContent=st.bisa_pasang;
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
 
+ $('#adaBuronan').style.display=st.buronan?'block':'none';$('#nBuronan').textContent=st.buronan;
  $('#tanyaStatistik').style.display=st.statistik?'none':'block';
  const aman=st.pantau&&st.web&&st.ip;$('#lencana').style.background=aman?'var(--hijau)':(st.pantau?'var(--kuning)':'var(--merah)');$('#lencana').textContent=aman?'✓':'!';
  $('#statusJudul').textContent=aman?'Komputer terlindungi':(st.pantau?'Sebagian perlindungan mati':'Perlindungan waktu-nyata MATI');
@@ -203,6 +209,17 @@ async function kirimSampel(b,isi,nama){
  try{const r=await post('/api/sampel',{...isi,setuju:true});pesan(r.pesan);ok=true;}catch(e){pesan(e.message)}b.disabled=false;return ok;}
 $('#btnSampel').onclick=async e=>{const j=$('#jalurS').value.trim().replace(/^"|"$/g,'');if(!j){pesan('Isi jalur berkasnya dulu');return;}
  if(await kirimSampel(e.target,{jalur:j,catatan:$('#catatanS').value.trim()},j)){$('#jalurS').value='';$('#catatanS').value='';}};
+// ---- Sampel yang diminta HanyaJasa ----
+let modeB='';
+async function muatBuronan(){try{const r=await api('/api/buronan');modeB=$('#mBuronan').value=r.mode;
+ $('#tblBuronan').innerHTML=(r.galat?'<p class="redup">'+esc(r.galat)+'</p>':'')+(r.daftar.length?tabel(['Berkas','Ukuran','Hasil pindai',''],r.daftar.map(t=>'<tr><td><b>'+esc(t.nama)+'</b><br><span class="redup">'+esc(t.jalur)+'<br>'+esc(t.sha256)+'</span></td><td class="pas">'+Math.ceil(t.ukuran/1024).toLocaleString('id')+' KB</td><td>'+esc(t.ancaman||'tidak terdeteksi')+'</td><td class="pas"><button class="tbl" data-y="'+esc(t.sha256)+'">Izinkan & kirim</button> <button class="tbl abu" data-t="'+esc(t.sha256)+'">Tolak</button></td></tr>')):'<p class="redup">Tidak ada permintaan.</p>');}catch(e){pesan(e.message)}}
+$('#tblBuronan').onclick=async e=>{const y=e.target.dataset.y,s=y||e.target.dataset.t;if(!s)return;
+ if(y&&!confirm('Kirim berkas ini ke HanyaJasa untuk diperiksa?\n\nIsi berkas akan dilihat tim HanyaJasa lewat Telegram. Jangan lanjutkan bila berisi data pribadi.'))return;
+ e.target.disabled=true;if(y)pesan('Mengirim sampel… (bisa beberapa menit untuk berkas besar)');
+ try{pesan((await post('/api/buronan/jawab',{sha256:s,setuju:!!y})).pesan);}catch(x){pesan(x.message)}muatBuronan();muatStatus();};
+$('#mBuronan').onchange=async e=>{const m=e.target.value;
+ if(m=='ya'&&!confirm('Izinkan pengiriman otomatis?\n\nBerkas program (.exe, .dll, dan sejenisnya) yang diminta HanyaJasa akan langsung dikirim tanpa bertanya lagi: isi berkas, nama berkas, hasil deteksi, dan alamat IP Anda. Setiap kiriman diberitahukan dan tercatat di Riwayat. Dokumen dan skrip tetap ditanyakan.')){e.target.value=modeB;return;}
+ try{pesan((await post('/api/buronan/mode',{mode:m})).pesan);}catch(x){pesan(x.message)}setTimeout(muatBuronan,1500);};
 async function karantinaManual(){try{await post('/api/karantina/masukkan',{jalur:$('#jalurK').value.trim().replace(/^"|"$/g,'')});pesan('Dikarantina');$('#jalurK').value='';muatKarantina();}catch(e){pesan(e.message)}}
 
 async function muatFW(){const d=await api('/api/firewall');$('#tblFW').innerHTML=tabel(['Aturan','Target','Dibuat',''],d.filter(a=>a.jenis=='program').map(a=>'<tr><td>'+esc(a.nama)+'</td><td>'+esc(a.target)+'</td><td class="pas">'+esc(a.waktu)+'</td><td><button class="tbl abu" data-n="'+esc(a.nama)+'">Hapus</button></td></tr>'));}

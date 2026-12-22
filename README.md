@@ -33,6 +33,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
 | | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
 | | Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke grup Telegram khusus sampel (`SAMPEL_CHAT_ID` di `/etc/hanyajasa-notif/sampel.conf`), lalu dihapus dari server |
+| | Sampel buronan | daftar SHA-256 dari `www.hanyajasa.com/api/buronan.php` dicocokkan **di komputer pengguna** tiap jam dengan program yang pernah berjalan & isi karantina. Bila cocok, pengguna ditanya; pilihan lain: kirim otomatis (hanya berkas program) atau jangan pernah |
 | | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
 
 Tingkat hasil: skor ≥ 100 **Berbahaya** (dikarantina otomatis), skor ≥ 60 **Mencurigakan** (dilaporkan;
@@ -119,6 +120,18 @@ CIRCL hashlookup dipakai tanpa kunci. Kunci MalwareBazaar (`ABUSECH_KEY`) dan Vi
 dalam produk atau layanan komersial**; untuk itu perlu API Premium. Syarat pemakaian komersial abuse.ch juga perlu diperiksa.
 Kiriman bersifat anonim dan bisa dipalsukan, jadi periksa dulu sebelum menambahkan tanda untuk semua pengguna.
 
+## Meminta sampel buronan
+
+```
+sudo hanyajasa-antivirus-buronan tambah <sha256> [catatan]   # minta sampelnya
+sudo hanyajasa-antivirus-buronan daftar                      # yang dicari & yang selesai
+sudo hanyajasa-antivirus-buronan hapus <sha256>              # berhenti mencari
+```
+
+Begitu satu sampel sampai di grup Telegram, hash itu otomatis hilang dari daftar aplikasi. Kiriman lain yang telanjur
+berjalan masih diterima sampai 3 sampel per hash; sisanya ditolak (HTTP 410). Server memastikan isi ZIP sesuai
+SHA-256 yang diminta, lalu menghapus ZIP-nya. Berkas di atas 20 MB tidak bisa dikirim.
+
 ## Kompilasi
 
 GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Linux dan mengompilasi
@@ -144,7 +157,8 @@ tray.go          warna & menu ikon tray, jeda, flashdisk
 tandasaya.go     tanda buatan pengguna
 program.go       catatan program berjalan & statistik dengan persetujuan
 sampel.go        kirim sampel virus atas permintaan pengguna
-server/          penerima sampel & statistik di www.hanyajasa.com (PHP), pasang: sudo bash server/pasang.sh
+buronan.go       sampel yang diminta HanyaJasa: cocokkan lokal, tanya, kirim
+server/          penerima sampel, statistik & daftar buronan di www.hanyajasa.com (PHP), pasang: sudo bash server/pasang.sh
 klien.go         bicara dengan proses yang sedang berjalan
 aplikasi.go      pembaruan aplikasi: pasang, mulai ulang, kembali bila gagal
 pembaruan/       manifes bertanda tangan, unduh, tukar .exe
