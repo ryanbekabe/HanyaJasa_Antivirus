@@ -18,6 +18,9 @@ sudo -u www-data php7.4 -r 'umask(0077); $d = new PDO("sqlite:" . $argv[1]); $d-
 # sampel.php memakai tabel buronan, jadi dipasang setelah basis datanya siap
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/sampel.php "$SITUS/api/sampel.php"
 echo "Terpasang: https://www.hanyajasa.com/api/sampel.php"
+php7.4 -l www.hanyajasa.com/api/darurat.php
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/darurat.php "$SITUS/api/darurat.php"
+echo "Terpasang: https://www.hanyajasa.com/api/darurat.php"
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/program.php "$SITUS/api/program.php"
 echo "Terpasang: https://www.hanyajasa.com/api/program.php"
 

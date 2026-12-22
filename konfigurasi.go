@@ -44,16 +44,21 @@ type Konfigurasi struct {
 	Sumber                []Sumber   `json:"sumber"`
 	AturanFirewall        []AturanFW `json:"aturan_firewall"`
 	PembaruanTerakhir     string     `json:"pembaruan_terakhir"`
-	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"`         // pasang versi baru aplikasi otomatis
-	PindaiUSB             bool       `json:"pindai_usb"`                // pindai flashdisk saat dicolok
-	CatatProgram          bool       `json:"catat_program"`             // catat hash program yang berjalan, hanya di komputer ini
-	Statistik             string     `json:"statistik"`                 // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
-	StatistikID           string     `json:"statistik_id,omitempty"`    // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
-	Ransomware            bool       `json:"ransomware"`                // perisai ransomware: pantau berkas umpan
-	Umpan                 []string   `json:"umpan,omitempty"`           // berkas umpan yang dipasang
-	Jadwal                Jadwal     `json:"jadwal"`                    // pindai cepat terjadwal
-	Buronan               string     `json:"buronan"`                   // sampel yang diminta HanyaJasa: "" tanya tiap berkas | ya | tidak
-	BuronanDijawab        []string   `json:"buronan_dijawab,omitempty"` // SHA-256 yang sudah dikirim atau ditolak
+	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"`      // pasang versi baru aplikasi otomatis
+	PindaiUSB             bool       `json:"pindai_usb"`             // pindai flashdisk saat dicolok
+	CatatProgram          bool       `json:"catat_program"`          // catat hash program yang berjalan, hanya di komputer ini
+	Statistik             string     `json:"statistik"`              // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
+	StatistikID           string     `json:"statistik_id,omitempty"` // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
+	Ransomware            bool       `json:"ransomware"`             // perisai ransomware: pantau berkas umpan
+	Umpan                 []string   `json:"umpan,omitempty"`        // berkas umpan yang dipasang
+	UmpanSejak            string     `json:"umpan_sejak,omitempty"`
+	AuditSemula           *uint32    `json:"audit_semula,omitempty"`     // kebijakan audit Windows sebelum pelacak dinyalakan
+	RansomDiizinkan       []string   `json:"ransom_diizinkan,omitempty"` // SHA-256 program yang boleh mengubah umpan
+	Darurat               string     `json:"darurat"`                    // laporan darurat otomatis: "" belum dijawab | ya | tidak
+	Kontak                string     `json:"kontak"`                     // hanya dikirim bersama laporan darurat
+	Jadwal                Jadwal     `json:"jadwal"`                     // pindai cepat terjadwal
+	Buronan               string     `json:"buronan"`                    // sampel yang diminta HanyaJasa: "" tanya tiap berkas | ya | tidak
+	BuronanDijawab        []string   `json:"buronan_dijawab,omitempty"`  // SHA-256 yang sudah dikirim atau ditolak
 	VersiGagal            string     `json:"versi_gagal,omitempty"`
 }
 
@@ -150,6 +155,7 @@ func (p *Penyimpan) Ambil() Konfigurasi {
 	k.Sumber = append([]Sumber(nil), p.k.Sumber...)
 	k.AturanFirewall = append([]AturanFW(nil), p.k.AturanFirewall...)
 	k.Umpan = append([]string(nil), p.k.Umpan...)
+	k.RansomDiizinkan = append([]string(nil), p.k.RansomDiizinkan...)
 	return k
 }
 

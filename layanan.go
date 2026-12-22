@@ -89,6 +89,7 @@ func layananBaru(dir string) (*Layanan, error) {
 	l.pemindai.HashAman = l.hashAman
 	l.muatBasis()
 	l.muatIP()
+	l.muatAlarm()
 	return l, nil
 }
 

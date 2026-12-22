@@ -6,7 +6,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
+	"time"
 )
 
 var kunciTunggal *os.File
@@ -60,3 +62,12 @@ func teksANSI(b []byte) string                          { return string(b) }
 func regAda(string) bool                                { return false }
 func regHapusNilai(kunci, nama string) error            { return errWindows }
 func autostartRegistri() bool                           { return false }
+
+func AuditBerkas() (uint32, error)                         { return 0, errWindows }
+func AturAudit(uint32) error                               { return errWindows }
+func TandaiLacak(string) error                             { return errWindows }
+func JejakUmpan([]string, time.Time) ([]JejakTulis, error) { return nil, errWindows }
+func BekukanProses(int, string, time.Time) (int64, error)  { return 0, errWindows }
+func LanjutkanProses(int, string, int64) error             { return errWindows }
+func MatikanProses(int, string, int64) error               { return errWindows }
+func NamaWindows() string                                  { return runtime.GOOS }

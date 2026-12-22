@@ -19,7 +19,9 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
 | | Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
 | | Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
-| | Perisai Ransomware | **bawaan mati**; dua berkas umpan (satu terlihat, satu tersembunyi) di Desktop, Documents, Pictures, dan Downloads diperiksa tiap 3 detik. Bila isinya diubah, namanya ditambahi ekstensi, atau hilang di dua folder, muncul peringatan beserta program yang baru terlihat. Memperingatkan saja, tidak menghentikan programnya |
+| | Perisai Ransomware | **bawaan mati**; dua berkas umpan (satu terlihat, satu tersembunyi) di Desktop, Documents, Pictures, dan Downloads diperiksa tiap detik. Bila isinya diubah, namanya ditambahi ekstensi, atau hilang di dua folder, muncul peringatan |
+| | Pelacak pelaku | selama perisai aktif, audit Windows (event 4663) mencatat program yang mengubah umpan. Program itu langsung **dibekukan** dan ditampilkan beserta lokasi, PID, baris perintah, dan induknya; pengguna memilih **Matikan & karantina** atau **Lanjutkan**. Butuh Administrator. Berkas yang terkunci sebelum umpan tersentuh tidak bisa diselamatkan |
+| | Laporan darurat | **otomatis hanya bila pengguna setuju**, atau lewat tombol: rincian pelaku, berkas programnya, ekstensi baru, catatan tebusan, dan kontak pengguna dikirim ke `www.hanyajasa.com/api/darurat.php`, lalu diteruskan ke Telegram (`DARURAT_CHAT_ID` di `sampel.conf`; bila kosong, grup sampel) |
 | | Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
 | Internet Security | Perlindungan web | domain malware & phishing (±18.000) diarahkan ke `0.0.0.0` lewat berkas `hosts` — berlaku untuk semua peramban & program |
 | | Blokir IP berbahaya | server kendali botnet (Feodo Tracker) & jaringan jahat (Spamhaus DROP) diblokir lewat Windows Firewall (masuk & keluar) |
@@ -161,6 +163,8 @@ tray.go          warna & menu ikon tray, jeda, flashdisk
 tandasaya.go     tanda buatan pengguna
 program.go       catatan program berjalan & statistik dengan persetujuan
 ransomware.go    perisai ransomware (berkas umpan: mesin/umpan.go)
+pelaku.go        melacak, membekukan, dan menindak program yang mengubah umpan (sistem/pelacak*.go)
+darurat.go       laporan darurat ke HanyaJasa
 jadwal.go        pindai cepat terjadwal
 sampel.go        kirim sampel virus atas permintaan pengguna
 buronan.go       sampel yang diminta HanyaJasa: cocokkan lokal, tanya, kirim

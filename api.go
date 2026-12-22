@@ -87,7 +87,9 @@ func (l *Layanan) rute() *http.ServeMux {
 			jeda = t.Format("15:04")
 		}
 		buronan, _ := l.buronanMenunggu()
+		pelacak, pelacakGalat := l.keadaanPelacak()
 		kirimJSON(w, map[string]any{
+			"pelacak": pelacak, "pelacak_galat": pelacakGalat, "darurat": k.Darurat, "kontak": k.Kontak, "ransom_diizinkan": len(k.RansomDiizinkan),
 			"buronan": len(buronan),
 			"exe":     l.exe, "terpasang": sistem.Terpasang(l.exe), "bisa_pasang": sistem.FolderPasang(), "usb": k.PindaiUSB, "jeda": jeda,
 			"versi": Versi, "os": runtime.GOOS + "/" + runtime.GOARCH, "admin": sistem.Admin(),
@@ -374,6 +376,68 @@ func (l *Layanan) rute() *http.ServeMux {
 		}
 		l.catat("info", "Peringatan ransomware ditutup pengguna. %s", pesan)
 		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
+	m.HandleFunc("POST /api/ransomware/pelaku", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			ID   int    `json:"id"`
+			Aksi string `json:"aksi"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		pesan, err := l.tindakPelaku(q.ID, q.Aksi)
+		if err != nil {
+			kirimGalat(w, 409, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
+	m.HandleFunc("POST /api/ransomware/cabut-izin", func(w http.ResponseWriter, r *http.Request) {
+		if err := l.kfg.Ubah(func(k *Konfigurasi) { k.RansomDiizinkan = nil }); err != nil {
+			kirimGalat(w, 500, err.Error())
+			return
+		}
+		l.catat("info", "Perisai Ransomware: semua izin program dicabut")
+		kirimJSON(w, map[string]string{"pesan": "Semua izin program dicabut"})
+	})
+	m.HandleFunc("GET /api/ransomware/laporan", func(w http.ResponseWriter, r *http.Request) {
+		a := l.alarmRansomware()
+		if a == nil {
+			kirimGalat(w, 404, "tidak ada peringatan ransomware")
+			return
+		}
+		kirimJSON(w, l.susunLaporan(a))
+	})
+	m.HandleFunc("POST /api/ransomware/laporan", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Setuju bool `json:"setuju"`
+		}
+		if bacaJSON(r, &q) != nil || !q.Setuju {
+			kirimGalat(w, 400, "pengiriman laporan harus disetujui dulu")
+			return
+		}
+		pesan, err := l.kirimDarurat()
+		if err != nil {
+			kirimGalat(w, 502, "Laporan belum terkirim: "+err.Error())
+			return
+		}
+		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
+	m.HandleFunc("POST /api/darurat", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Mode   string `json:"mode"`
+			Kontak string `json:"kontak"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		if err := l.aturDarurat(q.Mode, q.Kontak); err != nil {
+			kirimGalat(w, 400, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]string{"pesan": "Tersimpan"})
 	})
 	m.HandleFunc("POST /api/jadwal", func(w http.ResponseWriter, r *http.Request) {
 		var q Jadwal
