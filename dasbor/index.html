@@ -200,7 +200,7 @@ $('#btnApp').onclick=async()=>{try{if(st.app?.tersedia){await post('/api/aplikas
  else{const a=await post('/api/aplikasi/cek',{});pesan(a.tersedia?'Versi baru tersedia: v'+a.tersedia:'Aplikasi sudah versi terbaru');}}catch(e){pesan(e.message)}muatStatus();};
 $('#btnPasang').onclick=async()=>{pesan('Setujui permintaan Administrator dari Windows…');try{await post('/api/pasang',{});pesan('Memasang. Dasbor tersambung lagi dalam beberapa detik.');}catch(e){pesan(e.message)}};
 function tampilAlarm(){const a=st.alarm_ransomware;$('#alarmR').style.display=a?'block':'none';
- $('#rRansom').textContent=a?'ada peringatan':st.ransomware?st.umpan+' berkas umpan dipantau':'mati; bila dinyalakan, berkas umpan tersembunyi ditaruh di Desktop, Documents, Pictures, dan Downloads';
+ $('#rRansom').textContent=a?'ada peringatan':st.ransomware?st.umpan+' berkas umpan dipantau':'mati; bila dinyalakan, dua berkas umpan (satu terlihat, satu tersembunyi) ditaruh di Desktop, Documents, Pictures, dan Downloads';
  if(!a)return;$('#alarmW').textContent='('+a.waktu+')';
  $('#alarmD').innerHTML='<p><b>Umpan yang berubah atau hilang</b><br>'+a.berkas.map(esc).join('<br>')+'</p>'+(a.dicurigai.length?'<p><b>Program yang baru terlihat atau terdeteksi</b> (petunjuk, belum tentu pelakunya)<br>'+a.dicurigai.map(esc).join('<br>')+'</p>':'');}
 $('#btnAlarm').onclick=async()=>{if(!confirm('Tutup peringatan dan pasang umpan baru? Lakukan setelah komputer dipastikan bersih.'))return;try{const r=await post('/api/ransomware/selesai',{});pesan(r.pesan);}catch(e){pesan(e.message)}muatStatus();};

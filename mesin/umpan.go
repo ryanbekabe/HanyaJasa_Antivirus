@@ -13,6 +13,10 @@ import (
 // yang tidak pernah disentuh pengguna ini ikut berubah. Namanya berada di awal dan akhir urutan abjad.
 var namaUmpan = []string{"!00-umpan-hanyajasa-jangan-diubah.docx", "zz-umpan-hanyajasa-jangan-diubah.xlsx"}
 
+// UmpanTersembunyi: hanya umpan pertama yang disembunyikan. Windows menolak penimpaan langsung (CREATE_ALWAYS)
+// pada berkas tersembunyi dan sebagian ransomware melewatinya, jadi umpan kedua harus tetap terlihat.
+func UmpanTersembunyi(j string) bool { return filepath.Base(j) == namaUmpan[0] }
+
 // KeadaanUmpan adalah hasil pemeriksaan sebuah berkas umpan.
 type KeadaanUmpan int
 

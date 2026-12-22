@@ -19,7 +19,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
 | | Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
 | | Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
-| | Perisai Ransomware | **bawaan mati**; berkas umpan tersembunyi di Desktop, Documents, Pictures, dan Downloads diperiksa tiap 3 detik. Bila isinya diubah, namanya ditambahi ekstensi, atau hilang di dua folder, muncul peringatan beserta program yang baru terlihat. Memperingatkan saja, tidak menghentikan programnya |
+| | Perisai Ransomware | **bawaan mati**; dua berkas umpan (satu terlihat, satu tersembunyi) di Desktop, Documents, Pictures, dan Downloads diperiksa tiap 3 detik. Bila isinya diubah, namanya ditambahi ekstensi, atau hilang di dua folder, muncul peringatan beserta program yang baru terlihat. Memperingatkan saja, tidak menghentikan programnya |
 | | Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
 | Internet Security | Perlindungan web | domain malware & phishing (±18.000) diarahkan ke `0.0.0.0` lewat berkas `hosts` — berlaku untuk semua peramban & program |
 | | Blokir IP berbahaya | server kendali botnet (Feodo Tracker) & jaringan jahat (Spamhaus DROP) diblokir lewat Windows Firewall (masuk & keluar) |

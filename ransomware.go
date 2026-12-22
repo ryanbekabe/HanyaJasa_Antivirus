@@ -50,6 +50,12 @@ func (l *Layanan) aturRansomware(aktif bool) (string, error) {
 	return l.pasangUmpan()
 }
 
+func sembunyikanUmpan(j string) {
+	if mesin.UmpanTersembunyi(j) {
+		sistem.Sembunyikan(j)
+	}
+}
+
 // pasangUmpan dipanggil dengan mu terkunci.
 func (l *Layanan) pasangUmpan() (string, error) {
 	var semua []string
@@ -61,7 +67,7 @@ func (l *Layanan) pasangUmpan() (string, error) {
 			g = append(g, err)
 		}
 		for _, x := range j {
-			sistem.Sembunyikan(x)
+			sembunyikanUmpan(x)
 		}
 		if len(j) > 0 {
 			folder++
@@ -155,7 +161,7 @@ func (l *Layanan) periksaUmpan(kini time.Time) bool {
 		for f := range pasang {
 			j, err := mesin.PasangUmpan(f)
 			for _, x := range j {
-				sistem.Sembunyikan(x)
+				sembunyikanUmpan(x)
 				delete(r.hilang, x)
 			}
 			if err == nil {

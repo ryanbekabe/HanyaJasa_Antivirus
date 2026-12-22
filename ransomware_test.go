@@ -34,7 +34,17 @@ func perisaiUji(t *testing.T) (*Layanan, []string) {
 func TestPerisaiRansomware(t *testing.T) {
 	kini := time.Now()
 	serangan := map[string]func(t *testing.T, umpan []string){
-		"isi diubah": func(t *testing.T, u []string) { tulis(t, u[0], "terenkripsi") },
+		"ditimpa": func(t *testing.T, u []string) { tulis(t, u[1], "terenkripsi") }, // umpan terlihat
+		"isi diubah di tempat": func(t *testing.T, u []string) { // umpan tersembunyi
+			f, err := os.OpenFile(u[0], os.O_WRONLY, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer f.Close()
+			if _, err := f.WriteString("terenkripsi"); err != nil {
+				t.Fatal(err)
+			}
+		},
 		"diganti nama": func(t *testing.T, u []string) {
 			if err := os.Rename(u[3], u[3]+".locked"); err != nil {
 				t.Fatal(err)
