@@ -294,8 +294,8 @@ func (l *Layanan) rute() *http.ServeMux {
 		l.ingatTemuan(daftar)
 		out := []baris{}
 		for _, t := range daftar {
-			p, skrip := sistem.ProgramDituju(t.Perintah)
-			out = append(out, baris{t, p, skrip, l.pemindai.PindaiBerkas(p)})
+			p, skrip, h := l.periksaOtomatis(t)
+			out = append(out, baris{t, p, skrip, h})
 		}
 		kirimJSON(w, map[string]any{"daftar": out, "galat": galat, "admin": sistem.Admin()})
 	})

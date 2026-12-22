@@ -26,6 +26,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
 | | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
 | | Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
+| | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
 | | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
 | | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
 | | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |

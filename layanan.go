@@ -249,6 +249,10 @@ func (l *Layanan) aturPantau(aktif bool) {
 	p := &mesin.Pemantau{Folder: folder, Kedalaman: 2, Interval: 3 * time.Second, Berkas: func(j string) {
 		h := l.pemindai.PindaiBerkas(j)
 		l.tangani(&h, "waktu-nyata", true)
+		if t := sistem.TujuanStartup(j); t != "" { // pintasan baru di folder Startup
+			ht := l.pemindai.PindaiBerkas(t)
+			l.tangani(&ht, "tujuan pintasan Startup "+filepath.Base(j), true)
+		}
 	}}
 	go p.Jalankan(ctx)
 	l.catat("info", "Perlindungan waktu-nyata AKTIF memantau %d folder: %s", len(folder), strings.Join(folder, "; "))
@@ -309,6 +313,9 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string, kabari bool) error {
 			for _, x := range otomatis {
 				if p, _ := sistem.ProgramDituju(x.Perintah); p != "" {
 					target = append(target, p)
+				}
+				if x.Pintasan != "" {
+					target = append(target, x.Pintasan)
 				}
 			}
 		}
@@ -375,6 +382,19 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string, kabari bool) error {
 		}
 	}()
 	return nil
+}
+
+// periksaOtomatis memindai program sebuah entri startup. Untuk pintasan, .lnk dan program tujuannya
+// sama-sama dipindai; yang dilaporkan adalah hasil terburuk.
+func (l *Layanan) periksaOtomatis(t sistem.Temuan) (program string, skrip bool, h mesin.Hasil) {
+	program, skrip = sistem.ProgramDituju(t.Perintah)
+	h = l.pemindai.PindaiBerkas(program)
+	if t.Pintasan != "" {
+		if p := l.pemindai.PindaiBerkas(t.Pintasan); p.Skor > h.Skor {
+			h = p
+		}
+	}
+	return program, skrip, h
 }
 
 func (l *Layanan) ingatTemuan(d []sistem.Temuan) {

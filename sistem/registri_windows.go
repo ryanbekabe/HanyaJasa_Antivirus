@@ -125,3 +125,15 @@ func regHapusNilai(kunci, nama string) error {
 	}
 	return err
 }
+
+var procANSI = kernel32.NewProc("MultiByteToWideChar")
+
+// teksANSI mengubah teks berkode halaman sistem (mis. Windows-1251) menjadi UTF-8.
+func teksANSI(b []byte) string {
+	if len(b) == 0 {
+		return ""
+	}
+	u := make([]uint16, len(b)) // kode halaman ANSI tidak pernah menghasilkan lebih banyak satuan UTF-16
+	n, _, _ := procANSI.Call(0, 0, uintptr(unsafe.Pointer(&b[0])), uintptr(len(b)), uintptr(unsafe.Pointer(&u[0])), uintptr(len(u)))
+	return syscall.UTF16ToString(u[:n])
+}

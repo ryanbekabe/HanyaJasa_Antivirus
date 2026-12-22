@@ -99,7 +99,7 @@ func DaftarOtomatis() (semua []Temuan, galat []string) {
 		return nil, nil
 	}
 	for _, e := range DaftarStartup() {
-		t := Temuan{Jenis: JenisFolder, Lokasi: e.Sumber, Nama: e.Nama, Perintah: e.Perintah, Status: "saat login", Aktif: true, Bisa: true, Menghapus: true}
+		t := Temuan{Jenis: JenisFolder, Lokasi: e.Sumber, Nama: e.Nama, Perintah: e.Perintah, Pintasan: e.Pintasan, Status: "saat login", Aktif: true, Bisa: true, Menghapus: true}
 		if strings.HasPrefix(e.Sumber, "HK") {
 			t.Jenis, t.ButuhHak = JenisRegistri, strings.HasPrefix(e.Sumber, "HKLM")
 		}

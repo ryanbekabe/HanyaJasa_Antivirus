@@ -32,6 +32,7 @@ type Temuan struct {
 	Lokasi    string `json:"lokasi"`
 	Nama      string `json:"nama"`
 	Perintah  string `json:"perintah"`
+	Pintasan  string `json:"pintasan,omitempty"` // berkas .lnk yang menjalankan Perintah
 	Status    string `json:"status"`
 	Aktif     bool   `json:"aktif"`
 	Persis    bool   `json:"persis"`    // memanggil program itu sendiri (bukan program lain dari aplikasi yang sama)
@@ -371,7 +372,7 @@ func CariSumber(program string) (HasilSumber, error) {
 	}
 
 	// 5. Folder Startup (pintasan .lnk menyimpan jalur tujuannya sebagai ANSI/UTF-16)
-	for _, d := range FolderPenting()[4:] {
+	for _, d := range folderStartup() {
 		m, _ := os.ReadDir(d)
 		for _, x := range m {
 			if x.IsDir() || strings.EqualFold(x.Name(), "desktop.ini") {
@@ -384,6 +385,10 @@ func CariSumber(program string) (HasilSumber, error) {
 				teks += " " + teksPintasan(b)
 			}
 			t := Temuan{Jenis: JenisFolder, Lokasi: d, Nama: x.Name(), Perintah: j, Status: "aktif saat login", Aktif: true, Bisa: true, Menghapus: true}
+			if c := PerintahPintasan(j); c != "" {
+				t.Perintah, t.Pintasan = c, j
+				teks += " " + c
+			}
 			if dimatikan(d, x.Name()) {
 				t.Aktif, t.Status = false, "dimatikan lewat Task Manager"
 			}

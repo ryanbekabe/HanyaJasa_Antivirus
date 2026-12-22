@@ -26,6 +26,7 @@ type EntriStartup struct {
 	Nama     string `json:"nama"`
 	Perintah string `json:"perintah"`
 	Program  string `json:"program"`
+	Pintasan string `json:"pintasan,omitempty"` // berkas .lnk bila Perintah adalah tujuannya
 }
 
 // DaftarStartup mengumpulkan program startup dari registri dan folder Startup.
@@ -42,14 +43,18 @@ func DaftarStartup() []EntriStartup {
 			}
 		}
 	}
-	for _, d := range FolderPenting()[4:] {
+	for _, d := range folderStartup() {
 		m, _ := os.ReadDir(d)
 		for _, x := range m {
 			if x.IsDir() || strings.EqualFold(x.Name(), "desktop.ini") {
 				continue
 			}
 			j := filepath.Join(d, x.Name())
-			semua = append(semua, EntriStartup{Sumber: d, Nama: x.Name(), Perintah: j, Program: j})
+			e := EntriStartup{Sumber: d, Nama: x.Name(), Perintah: j, Program: j}
+			if c := PerintahPintasan(j); c != "" {
+				e.Perintah, e.Program, e.Pintasan = c, JalurProgram(c), j
+			}
+			semua = append(semua, e)
 		}
 	}
 	return semua
@@ -62,7 +67,7 @@ func HapusStartup(sumber, nama string) error {
 			return regHapusNilai(k, nama)
 		}
 	}
-	for _, d := range FolderPenting()[4:] {
+	for _, d := range folderStartup() {
 		if strings.EqualFold(d, sumber) && filepath.Base(nama) == nama {
 			return os.Remove(filepath.Join(d, nama))
 		}
