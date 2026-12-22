@@ -72,7 +72,8 @@ func TestCariSumberWindows(t *testing.T) {
 		}
 	}
 	skrip := nama + "skrip"
-	jalan("schtasks", "/create", "/tn", skrip, "/tr", "powershell.exe "+filepath.Join(d, "service.bat"), "/sc", "ONLOGON", "/f")
+	bat := `C:\UjiSkrip\service.bat` // di luar folder aplikasi agar tidak ikut terjaring cari()
+	jalan("schtasks", "/create", "/tn", skrip, "/tr", "powershell.exe "+bat, "/sc", "ONLOGON", "/f")
 	t.Cleanup(func() { exec.Command("schtasks", "/delete", "/tn", skrip, "/f").Run() })
 	daftar, galat := DaftarOtomatis()
 	if len(galat) > 0 {
@@ -83,7 +84,7 @@ func TestCariSumberWindows(t *testing.T) {
 		if strings.Contains(x.Nama, nama) {
 			ada[x.Jenis+x.Nama] = x.Aktif && x.Bisa
 		}
-		if p, s := ProgramDituju(x.Perintah); strings.Contains(x.Nama, skrip) && (!s || !strings.EqualFold(p, filepath.Join(d, "service.bat"))) {
+		if p, s := ProgramDituju(x.Perintah); strings.Contains(x.Nama, skrip) && (!s || !strings.EqualFold(p, bat)) {
 			t.Errorf("tujuan skrip salah: %q %v", p, s)
 		}
 	}
