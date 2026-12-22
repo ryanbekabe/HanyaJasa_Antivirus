@@ -53,6 +53,9 @@ func TestNilaiKeamanan(t *testing.T) {
 			t.Errorf("%s: %+v, harus baik", n, b)
 		}
 	}
+	if b := nilai(map[string]string{nt + "|InstallationType": "Server"}, nil, nil)["Antivirus utama"]; b.Status != AmanTakTahu {
+		t.Errorf("Windows Server tanpa daftar antivirus: %+v", b)
+	}
 	kosong := nilai(nil, nil, errors.New("x"))
 	for _, n := range []string{"Antivirus utama", "Windows Firewall", "Versi Windows", "Windows Update", "Izin Administrator (UAC)", "Remote Desktop"} {
 		if kosong[n].Status != AmanTakTahu {

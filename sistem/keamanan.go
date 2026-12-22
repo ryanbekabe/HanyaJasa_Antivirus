@@ -73,6 +73,10 @@ func nilaiKeamanan(baca func(string) ([]NilaiReg, error), av []ProdukAV, errAV e
 	var o []ButirAman
 	tambah := func(nama, status, ket, saran string) { o = append(o, ButirAman{nama, status, ket, saran}) }
 
+	const nt = `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`
+	jenis, _ := teks(nt, "InstallationType")
+	server := strings.Contains(jenis, "Server") // Server tidak mengisi daftar Security Center
+
 	// Antivirus utama
 	var nyala, usang []string
 	for _, p := range av {
@@ -84,7 +88,7 @@ func nilaiKeamanan(baca func(string) ([]NilaiReg, error), av []ProdukAV, errAV e
 		}
 	}
 	switch {
-	case errAV != nil:
+	case errAV != nil || server && len(av) == 0:
 		tambah("Antivirus utama", AmanTakTahu, "Windows Security Center tidak bisa dibaca (wajar di Windows Server).", "")
 	case len(nyala) == 0:
 		tambah("Antivirus utama", AmanBahaya, "Tidak ada antivirus aktif yang terdaftar di Windows.", "Buka Windows Security → Virus & threat protection, lalu nyalakan Real-time protection.")
@@ -120,14 +124,12 @@ func nilaiKeamanan(baca func(string) ([]NilaiReg, error), av []ProdukAV, errAV e
 	}
 
 	// Versi Windows
-	const nt = `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`
 	b, _ := teks(nt, "CurrentBuildNumber")
 	build, _ := strconv.Atoi(b)
-	jenis, _ := teks(nt, "InstallationType")
 	switch {
 	case build == 0:
 		tambah("Versi Windows", AmanTakTahu, "Versi Windows tidak bisa dibaca.", "")
-	case strings.Contains(jenis, "Server"):
+	case server:
 		tambah("Versi Windows", AmanTakTahu, fmt.Sprintf("Windows Server build %d; masa dukungannya tidak diperiksa.", build), "")
 	case build < 10240:
 		tambah("Versi Windows", AmanBahaya, "Versi Windows ini sudah tidak menerima perbaikan keamanan.", "Pindah ke Windows 11, atau jangan hubungkan komputer ini ke internet.")
