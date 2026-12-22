@@ -43,6 +43,7 @@ func Notifikasi(judul, pesan string, _ bool)            { Peringatan(judul, pesa
 func Tanya(judul, pesan string) bool                    { return false }
 func PesanTunggu(judul, pesan string)                   { Peringatan(judul, pesan) }
 func DriveLepas() []string                              { return nil }
+func Sembunyikan(string)                                {}
 func PulihkanTersembunyi(string) []string               { return nil }
 func FolderPasang() string                              { return "" }
 func JalankanAdmin(string, ...string) error             { return errWindows }

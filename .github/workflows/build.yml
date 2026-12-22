@@ -31,6 +31,8 @@ jobs:
         run: go test -count=1 -v -run "TestPasangCopot|TestTrayWindows" . ./sistem
       - name: Contoh daftar program otomatis di Windows sungguhan
         run: go run . startup
+      - name: Contoh pemeriksaan keamanan di Windows sungguhan
+        run: go run . periksa
 
   kompilasi:
     runs-on: ubuntu-latest

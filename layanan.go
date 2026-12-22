@@ -72,6 +72,7 @@ type Layanan struct {
 	ipBahaya    *internet.DaftarIP
 	program     catatanProgram
 	buronan     keadaanBuronan
+	ransomware  perisaiRansomware
 	kunciTanda  sync.Mutex // satu perubahan tanda-saya.txt dalam satu waktu
 	sibuk       sync.Mutex // satu pembaruan/penerapan dalam satu waktu
 }

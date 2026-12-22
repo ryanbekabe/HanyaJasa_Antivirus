@@ -98,6 +98,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
 			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
 			"catat_program": k.CatatProgram, "statistik": k.Statistik,
+			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
 			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
 		})
 	})
@@ -347,6 +348,11 @@ func (l *Layanan) rute() *http.ServeMux {
 			if q.Aktif {
 				pesan = "Pencatatan program berjalan AKTIF"
 			}
+		case "ransomware":
+			var err error
+			if pesan, err = l.aturRansomware(q.Aktif); err != nil {
+				pesan = err.Error()
+			}
 		case "autostart":
 			pesan = "ok"
 			if err := sistem.Autostart(q.Aktif); err != nil {
@@ -358,6 +364,37 @@ func (l *Layanan) rute() *http.ServeMux {
 		}
 		l.catat("info", "%s", pesan)
 		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
+
+	m.HandleFunc("POST /api/ransomware/selesai", func(w http.ResponseWriter, r *http.Request) {
+		pesan, err := l.selesaiRansomware()
+		if err != nil {
+			kirimGalat(w, 409, err.Error())
+			return
+		}
+		l.catat("info", "Peringatan ransomware ditutup pengguna. %s", pesan)
+		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
+	m.HandleFunc("POST /api/jadwal", func(w http.ResponseWriter, r *http.Request) {
+		var q Jadwal
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		if err := l.aturJadwal(q); err != nil {
+			kirimGalat(w, 400, err.Error())
+			return
+		}
+		l.catat("info", "Jadwal pindai cepat diubah: %s", map[string]string{"": "mati", jadwalHarian: "tiap hari", jadwalMingguan: "tiap minggu"}[q.Jenis])
+		kirimJSON(w, map[string]bool{"ok": true})
+	})
+	m.HandleFunc("GET /api/keamanan", func(w http.ResponseWriter, r *http.Request) {
+		d, err := sistem.PeriksaKeamanan()
+		if err != nil {
+			kirimGalat(w, 501, err.Error())
+			return
+		}
+		kirimJSON(w, d)
 	})
 
 	m.HandleFunc("POST /api/perbarui", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.perbarui()) })
