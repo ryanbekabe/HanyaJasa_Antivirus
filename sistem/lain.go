@@ -6,7 +6,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"syscall"
 	"time"
 )
@@ -70,4 +69,3 @@ func JejakUmpan([]string, time.Time) ([]JejakTulis, error) { return nil, errWind
 func BekukanProses(int, string, time.Time) (int64, error)  { return 0, errWindows }
 func LanjutkanProses(int, string, int64) error             { return errWindows }
 func MatikanProses(int, string, int64) error               { return errWindows }
-func NamaWindows() string                                  { return runtime.GOOS }

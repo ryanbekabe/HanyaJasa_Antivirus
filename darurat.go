@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"hanyajasa/antivirus/mesin"
-	"hanyajasa/antivirus/sistem"
 )
 
 // urlDarurat menerima laporan serangan ransomware dan meneruskannya ke Telegram HanyaJasa.
@@ -81,7 +80,7 @@ func samarkan(s string, maks int) string {
 
 func (l *Layanan) susunLaporan(a *AlarmRansomware) LaporanDarurat {
 	k := l.kfg.Ambil()
-	o := LaporanDarurat{ID: a.ID, Waktu: a.Waktu, Versi: Versi, Windows: sistem.NamaWindows(), Pelacak: a.Pelacak, Kontak: k.Kontak,
+	o := LaporanDarurat{ID: a.ID, Waktu: a.Waktu, Versi: Versi, Windows: versiOS(), Pelacak: a.Pelacak, Kontak: k.Kontak,
 		Umpan: []string{}, Pelaku: []PelakuLaporan{}, Dicuriga: []string{}}
 	for _, j := range a.Berkas {
 		o.Umpan = append(o.Umpan, samarkan(j, 300))

@@ -5,7 +5,6 @@ package sistem
 import (
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"syscall"
 	"time"
@@ -203,14 +202,4 @@ func MatikanProses(pid int, jalur string, mulai int64) error {
 		return errors.New("proses belum berhenti")
 	}
 	return nil
-}
-
-// NamaWindows, mis. "Windows 11 Pro 24H2 (build 26100.4652, 64-bit)".
-func NamaWindows() string {
-	v, _ := regBaca(`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`)
-	arsitektur := os.Getenv("PROCESSOR_ARCHITEW6432") // terisi bila aplikasi 32-bit berjalan di Windows 64-bit
-	if arsitektur == "" {
-		arsitektur = os.Getenv("PROCESSOR_ARCHITECTURE")
-	}
-	return susunNamaWindows(v, arsitektur)
 }

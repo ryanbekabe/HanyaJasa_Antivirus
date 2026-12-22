@@ -147,8 +147,8 @@ func TestPelacakWindows(t *testing.T) {
 	if len(a.Pelaku) != 1 || a.Pelaku[0].PID != ps.Process.Pid || !a.Pelaku[0].Windows || a.Pelaku[0].Status != pelakuBeku || !strings.Contains(a.Pelaku[0].Perintah, "Rename-Item") {
 		t.Fatalf("PowerShell: %+v galat %s", a.Pelaku, a.Galat)
 	}
-	t.Log(sistem.NamaWindows())
-	if b := l.susunLaporan(a); len(b.Ekstensi) != 1 || b.Ekstensi[0] != ".locked" || !strings.Contains(b.Windows, "(build ") || !strings.Contains(b.Windows, "-bit)") {
+	t.Log(versiOS())
+	if b := l.susunLaporan(a); len(b.Ekstensi) != 1 || b.Ekstensi[0] != ".locked" || !strings.Contains(b.Windows, "(build ") {
 		t.Errorf("bukti: %+v %s", b.BuktiSerangan, b.Windows)
 	}
 	if _, err := l.tindakPelaku(1, "matikan"); err != nil {

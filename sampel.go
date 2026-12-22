@@ -24,14 +24,17 @@ var urlSampel = "https://www.hanyajasa.com/api/sampel.php"
 
 const maksSampel = 20 << 20
 
+// versiOS bisa diganti uji.
+var versiOS = sistem.VersiOS
+
 // kirimSampel mengirim satu berkas dari karantina (id) atau dari jalur mana pun atas permintaan pengguna.
 func (l *Layanan) kirimSampel(id, jalur, catatan string) (string, error) {
 	return l.kirimBerkas(id, jalur, catatan, "")
 }
 
 // kirimBerkas hanya dipanggil setelah pengguna setuju, untuk berkas itu atau lewat pilihan "kirim otomatis"
-// (buronan.go). Yang ikut terkirim: isi berkas, nama berkas (tanpa foldernya), hasil deteksi, catatan,
-// versi aplikasi, dan versi Windows. Bila buronan diisi, isi berkas harus persis sesuai SHA-256 itu.
+// (buronan.go). Yang ikut terkirim: isi berkas, nama berkas (tanpa foldernya), hasil deteksi, catatan, versi
+// aplikasi, dan versi Windows. Bila buronan diisi, isi berkas harus persis sesuai SHA-256 itu.
 func (l *Layanan) kirimBerkas(id, jalur, catatan, buronan string) (string, error) {
 	var isi []byte
 	var nama, ancaman string
@@ -74,7 +77,7 @@ func (l *Layanan) kirimBerkas(id, jalur, catatan, buronan string) (string, error
 	if buronan != "" {
 		r.Header.Set("X-Buronan", "1")
 	}
-	for k, v := range map[string]string{"X-Nama": nama, "X-Sha256": sha, "X-Ancaman": ancaman, "X-Catatan": catatan, "X-Versi": Versi, "X-Os": sistem.NamaWindows()} {
+	for k, v := range map[string]string{"X-Nama": nama, "X-Sha256": sha, "X-Ancaman": ancaman, "X-Catatan": catatan, "X-Versi": Versi, "X-Os": versiOS()} {
 		if u := []rune(strings.ToValidUTF8(v, "?")); len(u) > 300 {
 			v = string(u[:300])
 		}

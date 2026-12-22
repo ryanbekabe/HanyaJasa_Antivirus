@@ -22,7 +22,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Perisai Ransomware | **bawaan mati**; dua berkas umpan (satu terlihat, satu tersembunyi) di Desktop, Documents, Pictures, dan Downloads diperiksa tiap detik. Bila isinya diubah, namanya ditambahi ekstensi, atau hilang di dua folder, muncul peringatan |
 | | Pelacak pelaku | selama perisai aktif, audit Windows (event 4663) mencatat program yang mengubah umpan. Program itu langsung **dibekukan** dan ditampilkan beserta lokasi, PID, baris perintah, dan induknya; pengguna memilih **Matikan & karantina** atau **Lanjutkan**. Butuh Administrator. Berkas yang terkunci sebelum umpan tersentuh tidak bisa diselamatkan |
 | | Laporan darurat | **otomatis hanya bila pengguna setuju**, atau lewat tombol: rincian pelaku, berkas programnya, ekstensi baru, catatan tebusan, dan kontak pengguna dikirim ke `www.hanyajasa.com/api/darurat.php`, lalu diteruskan ke tim HanyaJasa |
-| | Data OS | laporan darurat dan sampel memuat versi Windows (edisi, rilis, build, 32/64-bit), tagar seperti `#Windows11`, dan rekap 30 hari per versi. Server hanya menyimpan jumlahnya (`rekap-os.json`, 90 hari) |
+| | Data OS | laporan darurat dan sampel memuat versi Windows (rilis, build, x86/x64/ARM64), tagar seperti `#Windows11`, dan rekap 30 hari per versi. Server hanya menyimpan jumlahnya (`rekap-os.json`, 90 hari) |
 | | Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
 | Internet Security | Perlindungan web | domain malware & phishing (±18.000) diarahkan ke `0.0.0.0` lewat berkas `hosts` — berlaku untuk semua peramban & program |
 | | Blokir IP berbahaya | server kendali botnet (Feodo Tracker) & jaringan jahat (Spamhaus DROP) diblokir lewat Windows Firewall (masuk & keluar) |
@@ -32,7 +32,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
 | | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam |
 | | Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
-| | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
+| | Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
 | | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
 | | Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
 | | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |

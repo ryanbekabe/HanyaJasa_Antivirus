@@ -333,12 +333,12 @@ func TestLaporanDarurat(t *testing.T) {
 	}
 	// rekap OS: dihitung per versi, laporan uji RW-00000000 tidak dihitung
 	caption = nil
-	for _, o := range []string{"Windows 11 Pro 24H2 (build 26100.1, 64-bit)", "Windows 10 Home 22H2 (build 19045.1, 64-bit)", "Windows 11 Home 24H2 (build 26100.9, 64-bit)"} {
+	for _, o := range []string{"Windows 11 24H2 (build 26100) x64", "Windows 10 22H2 (build 19045) x64", "Windows 11 24H2 (build 26100) ARM64"} {
 		if x := kirim("application/json", `{"id":"RW-0000000A","windows":"`+o+`"}`); x != 200 {
 			t.Fatal("HTTP", x)
 		}
 	}
-	if len(caption) != 3 || !strings.Contains(caption[2], "Home 24H2 (build 26100.9, 64-bit) #Windows11\n") ||
+	if len(caption) != 3 || !strings.Contains(caption[2], "24H2 (build 26100) ARM64 #Windows11\n") ||
 		!strings.Contains(caption[2], "Serangan 30 hari: Windows 11 24H2 ×2, Tidak diketahui ×1, Windows 10 22H2 ×1") {
 		t.Errorf("rekap OS: %q", caption)
 	}

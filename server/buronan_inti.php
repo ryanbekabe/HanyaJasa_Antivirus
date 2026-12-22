@@ -27,6 +27,20 @@ function buronan_sha(string $sha): string
     return $sha;
 }
 
+/** Jumlah komputer per OS, mis. "Windows 11: 3, Windows 10: 1". $di = syarat SQL atas tabel program, bukan masukan pengguna. */
+function buronan_os(PDO $db, string $di, array $isi = []): string
+{
+    $s = $db->prepare("SELECT os, COUNT(DISTINCT pemasang) AS n FROM terlihat WHERE sha IN (SELECT sha FROM program WHERE $di) GROUP BY os");
+    $s->execute($isi);
+    $o = [];
+    foreach ($s->fetchAll(PDO::FETCH_NUM) as [$os, $n]) {
+        $nama = preg_match('/^Windows( Server)?( [\d.]+)?( R2)?(?= |$)/', $os, $m) ? $m[0] : ($os ?: 'OS tidak diketahui');
+        $o[$nama] = ($o[$nama] ?? 0) + (int) $n;
+    }
+    arsort($o);
+    return implode(', ', array_map(function ($k, $n) { return "$k: $n"; }, array_keys($o), $o));
+}
+
 /** Mengembalikan keterangan untuk ditampilkan. */
 function buronan_tambah(PDO $db, string $sha, string $catatan = ''): string
 {
@@ -42,7 +56,7 @@ function buronan_tambah(PDO $db, string $sha, string $catatan = ''): string
     $catatan = trim((string) preg_replace('/\p{C}+/u', ' ', $catatan)) ?: ($p['nama'] ?? '');
     $db->prepare('INSERT INTO buronan (sha, catatan, dibuat) VALUES (?, ?, ?)')->execute([$sha, mb_substr($catatan, 0, 160), time()]);
     return "Ditambahkan. Aplikasi pengguna memeriksa daftar ini tiap jam.\n"
-        . ($p ? "Statistik: {$p['nama']}, terlihat di {$p['n']} komputer.\n" : "Catatan: hash ini belum pernah muncul di statistik program.\n")
+        . ($p ? "Statistik: {$p['nama']}, terlihat di {$p['n']} komputer (" . buronan_os($db, 'sha = ?', [$sha]) . ").\n" : "Catatan: hash ini belum pernah muncul di statistik program.\n")
         . ($p && $p['ukuran'] > 20 * 1024 * 1024 ? "Peringatan: berkasnya lebih dari 20 MB, sampelnya tidak akan bisa dikirim.\n" : '');
 }
 

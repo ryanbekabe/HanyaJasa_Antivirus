@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect($self);
 }
 
-$galat = '';
+$galat = $marak = '';
 $daftar = $temuan = [];
 try {
     $db = buronan_db();
@@ -36,6 +36,8 @@ try {
     $temuan = $db->query("SELECT sha, nama, ukuran, hasil, rincian, tingkat, (SELECT COUNT(*) FROM terlihat t WHERE t.sha = program.sha) AS n FROM program
         WHERE (hasil IN ('berbahaya', 'mencurigakan') OR (hasil IN ('', 'tak-dikenal') AND tingkat IN ('Berbahaya', 'Mencurigakan')))
           AND sha NOT IN (SELECT sha FROM buronan) ORDER BY n DESC, pertama DESC LIMIT 30")->fetchAll();
+    foreach ($temuan as $i => $r) $temuan[$i]['os'] = buronan_os($db, 'sha = ?', [$r['sha']]);
+    $marak = buronan_os($db, "hasil IN ('berbahaya', 'mencurigakan')");
 } catch (Throwable $e) {
     error_log('admin buronan: ' . $e->getMessage());
     $galat = 'Daftar buronan sedang tidak bisa dibaca.';
@@ -74,10 +76,11 @@ admin_header('Buronan Antivirus', 'buronan');
 
 <div class="panel">
   <div class="panel-head"><h2>Temuan dari statistik pengguna</h2></div>
+  <div class="br-kartu"><div><b>Komputer terdampak per OS</b><div class="br-kecil"><?= e($marak ?: 'Belum ada temuan berbahaya atau mencurigakan.') ?></div></div></div>
   <?php foreach ($temuan as $r): $besar = $r['ukuran'] > 20 * 1024 * 1024; ?>
     <div class="br-kartu"><div>
       <b><?= e($r['nama'] ?: '(tanpa nama)') ?></b> · <?= e(in_array($r['hasil'], ['berbahaya', 'mencurigakan'], true) ? $r['hasil'] . ': ' . $r['rincian'] : 'dinilai ' . $r['tingkat'] . ' oleh aplikasi') ?>
-      <div class="br-kecil"><?= e($r['sha']) ?><br><?= (int) $r['n'] ?> komputer · <?= number_format(ceil($r['ukuran'] / 1024), 0, ',', '.') ?> KB</div></div>
+      <div class="br-kecil"><?= e($r['sha']) ?><br><?= (int) $r['n'] ?> komputer (<?= e($r['os']) ?>) · <?= number_format(ceil($r['ukuran'] / 1024), 0, ',', '.') ?> KB</div></div>
       <?php if ($besar): ?><span class="br-kecil">Lebih dari 20 MB, tidak bisa diminta</span><?php else: ?>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="op" value="tambah"><input type="hidden" name="sha" value="<?= e($r['sha']) ?>"><button class="btn" type="submit">Minta sampel</button></form><?php endif; ?>
     </div>

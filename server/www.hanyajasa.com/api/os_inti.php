@@ -5,11 +5,11 @@
  */
 declare(strict_types=1);
 
-/** "Windows 11 Pro 24H2 (build 26100.1, 64-bit)" → "Windows 11 24H2"; '' bila tidak dikenal. */
+/** "Windows 11 24H2 (build 26100) x64" → "Windows 11 24H2"; '' bila tidak dikenal. */
 function os_ringkas(string $os): string
 {
     if (!preg_match('/^Windows (Server \d{4}(?: R2)?|XP|Vista|\d{1,2}(?:\.\d)?)(?=\s|$)/i', $os, $m)) return '';
-    return 'Windows ' . $m[1] . (preg_match('/ (\d{2}H\d|\d{4}) \(build /', $os, $v) ? ' ' . $v[1] : '');
+    return 'Windows ' . $m[1] . (preg_match('/ (\d{2}H\d|\d{4}) \(build /', substr($os, strlen($m[0])), $v) ? ' ' . $v[1] : '');
 }
 
 /** Tagar agar semua kejadian pada satu OS bisa dicari di grup Telegram, mis. #Windows11. */
