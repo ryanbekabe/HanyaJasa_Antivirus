@@ -27,8 +27,13 @@ echo "Terpasang: https://www.hanyajasa.com/api/program.php"
 # Daftar buronan sampel: dibaca aplikasi lewat api/buronan.php, diatur lewat perintah hanyajasa-antivirus-buronan
 php7.4 -l www.hanyajasa.com/api/buronan.php
 php7.4 -l buronan.php
+php7.4 -l buronan_inti.php
+php7.4 -l www.hanyajasa.com/admin/buronan.php
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/buronan.php "$SITUS/api/buronan.php"
-install -D -o root -g root -m 644 buronan.php /usr/local/lib/hanyajasa-antivirus/buronan.php
+install -D -o root -g root -m 644 buronan_inti.php /usr/local/lib/hanyajasa-antivirus/buronan_inti.php
+install -o root -g root -m 644 buronan.php /usr/local/lib/hanyajasa-antivirus/buronan.php
+# Menunya ada di admin/partials/layout.php (repo situs)
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/buronan.php "$SITUS/admin/buronan.php"
 printf '#!/bin/sh\nexec sudo -u www-data php7.4 /usr/local/lib/hanyajasa-antivirus/buronan.php "$@"\n' > /usr/local/sbin/hanyajasa-antivirus-buronan
 chmod 755 /usr/local/sbin/hanyajasa-antivirus-buronan
 echo "Terpasang: https://www.hanyajasa.com/api/buronan.php dan perintah hanyajasa-antivirus-buronan"

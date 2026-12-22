@@ -37,7 +37,7 @@ Satu berkas `.exe` (±6 MB) yang memasang dirinya sendiri; antarmukanya berupa d
 | | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
 | | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
 | | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
-| | Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke grup Telegram khusus sampel (`SAMPEL_CHAT_ID` di `/etc/hanyajasa-notif/sampel.conf`), lalu dihapus dari server |
+| | Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke tim HanyaJasa untuk diperiksa dan dapat disimpan sebagai sampel; salinan di server langsung dihapus |
 | | Sampel buronan | daftar SHA-256 dari `www.hanyajasa.com/api/buronan.php` dicocokkan **di komputer pengguna** tiap jam dengan program yang pernah berjalan & isi karantina. Bila cocok, pengguna ditanya; pilihan lain: kirim otomatis (hanya berkas program) atau jangan pernah |
 | | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
 
@@ -113,7 +113,7 @@ isi `url` dan `header_nilai` pada sumber `malwarebazaar` di Pengaturan, lalu uba
 
 Penerima dan basis datanya dipasang oleh `sudo bash server/pasang.sh`. Pencocokan dijalankan di server, bukan di aplikasi:
 otomatis tiap hari sekitar pukul 05.43 (maks. 400 hash) oleh `hanyajasa-antivirus-cocokkan.timer`
-(temuan baru dan kegagalan dikabarkan ke grup Telegram sampel), atau manual:
+(temuan baru dan kegagalan dikabarkan ke tim HanyaJasa), atau manual:
 
 ```
 sudo -u www-data php7.4 server/cocokkan.php 100       # cocokkan 100 hash
@@ -134,7 +134,9 @@ sudo hanyajasa-antivirus-buronan daftar                      # yang dicari & yan
 sudo hanyajasa-antivirus-buronan hapus <sha256>              # berhenti mencari
 ```
 
-Begitu satu sampel sampai di grup Telegram, hash itu otomatis hilang dari daftar aplikasi. Kiriman lain yang telanjur
+Dari HP atau komputer lain: https://www.hanyajasa.com/admin/buronan.php (menu **Buronan Antivirus**, perlu login admin).
+
+Begitu satu sampel diterima, hash itu otomatis hilang dari daftar aplikasi. Kiriman lain yang telanjur
 berjalan masih diterima sampai 3 sampel per hash; sisanya ditolak (HTTP 410). Server memastikan isi ZIP sesuai
 SHA-256 yang diminta, lalu menghapus ZIP-nya. Berkas di atas 20 MB tidak bisa dikirim.
 

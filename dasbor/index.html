@@ -90,7 +90,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <div class="baris"><input type="text" id="jalurK" placeholder="Karantina berkas secara manual: jalur lengkap berkas"><button class="tbl abu" onclick="karantinaManual()">Karantina</button></div>
  <div id="tblKarantina"></div></div>
  <div class="kartu"><h2>Kirim sampel virus ke HanyaJasa</h2>
- <p class="redup">Bantu memperbaiki deteksi: kirim berkas yang Anda curigai (maks. 20 MB), atau tekan <b>Kirim sampel</b> pada daftar karantina di atas. Berkas dibungkus ZIP berkata sandi, dikirim ke server HanyaJasa, diteruskan ke Telegram tim HanyaJasa, lalu langsung dihapus dari server. Nama berkas, hasil deteksi, catatan, dan alamat IP Anda ikut terkirim. <b>Jangan mengirim dokumen pribadi.</b> Aplikasi tidak mengirim berkas tanpa persetujuan Anda.</p>
+ <p class="redup">Bantu memperbaiki deteksi: kirim berkas yang Anda curigai (maks. 20 MB), atau tekan <b>Kirim sampel</b> pada daftar karantina di atas. Berkas dibungkus ZIP berkata sandi, dikirim ke server HanyaJasa, diteruskan ke tim HanyaJasa untuk diperiksa dan dapat disimpan sebagai sampel; salinan di server langsung dihapus. Nama berkas, hasil deteksi, catatan, dan alamat IP Anda ikut terkirim. <b>Jangan mengirim dokumen pribadi.</b> Aplikasi tidak mengirim berkas tanpa persetujuan Anda.</p>
  <div class="baris"><input type="text" id="jalurS" placeholder="Jalur lengkap berkas, mis. C:\Users\Nama\Downloads\aneh.exe"></div>
  <div class="baris"><input type="text" id="catatanS" maxlength="300" placeholder="Catatan (boleh kosong), mis. didapat dari lampiran email"><button class="tbl" id="btnSampel">Kirim sampel</button></div></div>
  <div class="kartu" id="kBuronan"><h2>Sampel yang diminta HanyaJasa</h2>
@@ -253,7 +253,7 @@ $('#tblKarantina').onclick=async e=>{const p=e.target.dataset.p,h=e.target.datas
  if(h&&!confirm('Hapus permanen berkas ini?'))return;
  try{const r=await post('/api/karantina/'+(p?'pulihkan':'hapus'),{id:p||h});pesan(p?'Dipulihkan ke '+r.ok:'Dihapus');}catch(x){pesan(x.message)}muatKarantina();muatStatus();};
 async function kirimSampel(b,isi,nama){
- if(!confirm('Kirim berkas ini ke HanyaJasa untuk diperiksa?\n\n'+nama+'\n\nIsi berkas akan dilihat tim HanyaJasa lewat Telegram. Jangan lanjutkan bila berisi data pribadi.'))return false;
+ if(!confirm('Kirim berkas ini ke HanyaJasa untuk diperiksa?\n\n'+nama+'\n\nIsi berkas akan dilihat dan dapat disimpan tim HanyaJasa. Jangan lanjutkan bila berisi data pribadi.'))return false;
  b.disabled=true;pesan('Mengirim sampel… (bisa beberapa menit untuk berkas besar)');let ok=false;
  try{const r=await post('/api/sampel',{...isi,setuju:true});pesan(r.pesan);ok=true;}catch(e){pesan(e.message)}b.disabled=false;return ok;}
 $('#btnSampel').onclick=async e=>{const j=$('#jalurS').value.trim().replace(/^"|"$/g,'');if(!j){pesan('Isi jalur berkasnya dulu');return;}
@@ -263,7 +263,7 @@ let modeB='';
 async function muatBuronan(){try{const r=await api('/api/buronan');modeB=$('#mBuronan').value=r.mode;
  $('#tblBuronan').innerHTML=(r.galat?'<p class="redup">'+esc(r.galat)+'</p>':'')+(r.daftar.length?tabel(['Berkas','Ukuran','Hasil pindai',''],r.daftar.map(t=>'<tr><td><b>'+esc(t.nama)+'</b><br><span class="redup">'+esc(t.jalur)+'<br>'+esc(t.sha256)+'</span></td><td class="pas">'+Math.ceil(t.ukuran/1024).toLocaleString('id')+' KB</td><td>'+esc(t.ancaman||'tidak terdeteksi')+'</td><td class="pas"><button class="tbl" data-y="'+esc(t.sha256)+'">Izinkan & kirim</button> <button class="tbl abu" data-t="'+esc(t.sha256)+'">Tolak</button></td></tr>')):'<p class="redup">Tidak ada permintaan.</p>');}catch(e){pesan(e.message)}}
 $('#tblBuronan').onclick=async e=>{const y=e.target.dataset.y,s=y||e.target.dataset.t;if(!s)return;
- if(y&&!confirm('Kirim berkas ini ke HanyaJasa untuk diperiksa?\n\nIsi berkas akan dilihat tim HanyaJasa lewat Telegram. Jangan lanjutkan bila berisi data pribadi.'))return;
+ if(y&&!confirm('Kirim berkas ini ke HanyaJasa untuk diperiksa?\n\nIsi berkas akan dilihat dan dapat disimpan tim HanyaJasa. Jangan lanjutkan bila berisi data pribadi.'))return;
  e.target.disabled=true;if(y)pesan('Mengirim sampel… (bisa beberapa menit untuk berkas besar)');
  try{pesan((await post('/api/buronan/jawab',{sha256:s,setuju:!!y})).pesan);}catch(x){pesan(x.message)}muatBuronan();muatStatus();};
 $('#mBuronan').onchange=async e=>{const m=e.target.value;

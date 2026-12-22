@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"hanyajasa/antivirus/dasbor"
 	"hanyajasa/antivirus/mesin"
 )
 
@@ -209,5 +210,19 @@ func TestBuronan(t *testing.T) {
 	k[1].periksaBuronan()
 	if kena != 0 || k[1].aturBuronan("x") == nil {
 		t.Error("pilihan jangan pernah / tidak dikenal")
+	}
+}
+
+// Jalur internal tim tidak ditampilkan kepada pengguna. README ikut masuk ZIP unduhan sebagai BACA-SAYA.md.
+func TestTeksPengguna(t *testing.T) {
+	baca, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	promo, _ := os.ReadFile("promosi/layanan-hanyajasa-com.json")
+	for n, s := range map[string]string{"dasbor": string(dasbor.HTML), "README": string(baca), "promosi": string(promo)} {
+		if strings.Contains(strings.ToLower(s), "telegram") {
+			t.Errorf("%s menyebut Telegram", n)
+		}
 	}
 }
