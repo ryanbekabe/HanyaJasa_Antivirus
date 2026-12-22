@@ -27,8 +27,16 @@ func TestBuronan(t *testing.T) {
 	}
 	d := t.TempDir()
 	var caption []string
+	basis := filepath.Join(d, "program.db")
+	sqlUji := func(q string) {
+		if o, err := exec.Command(php, "-r", `$d=new PDO("sqlite:".$argv[1]);$d->setAttribute(3,2);$d->exec($argv[2]);`, basis, q).CombinedOutput(); err != nil {
+			t.Errorf("%v %s", err, o)
+		}
+	}
 	tg := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		caption = append(caption, r.FormValue("caption"))
+		// Komputer lain mengirim statistik selagi sampel diteruskan: penandaan buronan tidak boleh ikut gagal
+		sqlUji("INSERT INTO batas (ip, waktu) VALUES ('uji', 1)")
 		io.WriteString(w, `{"ok":true}`)
 	}))
 	defer tg.Close()
@@ -38,7 +46,7 @@ func TestBuronan(t *testing.T) {
 		"HJ_SAMPEL_KONF="+tulis(t, filepath.Join(d, "tg.conf"), "TELEGRAM_BOT_TOKEN=RHS\n"),
 		"HJ_SAMPEL_GRUP="+tulis(t, filepath.Join(d, "grup.conf"), "SAMPEL_CHAT_ID=-1\n"))
 	sql, _ := os.ReadFile("server/program.sql")
-	b := exec.Command(php, "-r", `$d=new PDO("sqlite:".$argv[1]);$d->setAttribute(3,2);$d->exec(stream_get_contents(STDIN));`, filepath.Join(d, "program.db"))
+	b := exec.Command(php, "-r", `$d=new PDO("sqlite:".$argv[1]);$d->setAttribute(3,2);$d->exec(stream_get_contents(STDIN));`, basis)
 	b.Stdin = bytes.NewReader(sql)
 	if o, err := b.CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, o)
@@ -101,6 +109,18 @@ func TestBuronan(t *testing.T) {
 	if o := atur("tambah", sha); !strings.Contains(o, "sudah dicari") {
 		t.Error(o)
 	}
+
+	// Lebih dari 20 MB: ditolak bila ukurannya sudah diketahui, diberi keterangan bila baru diketahui belakangan
+	besar, telat := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	atur("tambah", telat)
+	sqlUji("INSERT INTO program (sha, nama, ukuran, tingkat, pertama) VALUES ('" + besar + "', 'b.exe', 205723296, 'Bersih', 1), ('" + telat + "', 't.exe', 205723296, 'Bersih', 1)")
+	if o := atur("tambah", besar); !strings.Contains(o, "Tidak bisa diminta: berkasnya 196 MB") || strings.Contains(atur("daftar"), besar) {
+		t.Error(o)
+	}
+	if o := atur("daftar"); !strings.Contains(o, "TIDAK BISA DIKIRIM") {
+		t.Error(o)
+	}
+	atur("hapus", telat)
 
 	// Berkas yang hanya ada di disk (tidak pernah berjalan, tidak dikarantina) tidak dicari
 	lain := layananUji(t)

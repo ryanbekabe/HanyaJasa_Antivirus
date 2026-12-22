@@ -89,6 +89,8 @@ try {
     $q = $db->prepare('SELECT terkirim FROM buronan WHERE sha = ?');
     $q->execute([$sha]);
     $x = $q->fetchColumn();
+    // Wajib: SELECT yang masih terbuka membuat UPDATE di bawah gagal ("database is locked") bila ada penulis lain selama pengiriman
+    $q->closeCursor();
     if ($x !== false && (int) $x < MAKS_BURONAN) $buronan = (int) $x;
 } catch (Throwable $e) {
     error_log('sampel: ' . $e->getMessage());

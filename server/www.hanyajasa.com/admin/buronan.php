@@ -66,9 +66,9 @@ admin_header('Buronan Antivirus', 'buronan');
 
 <div class="panel" style="margin-bottom:18px">
   <div class="panel-head"><h2>Daftar buronan</h2></div>
-  <?php foreach ($daftar as $r): $selesai = $r['terkirim'] > 0; ?>
+  <?php foreach ($daftar as $r): $selesai = $r['terkirim'] > 0; $kendala = buronan_kendala($r['ukuran']); ?>
     <div class="br-kartu"><div>
-      <b><?= e($r['catatan'] ?: '(tanpa catatan)') ?></b> · <?= $selesai ? '<span style="color:var(--ok)">selesai, ' . (int) $r['terkirim'] . ' sampel</span>' : 'dicari' ?>
+      <b><?= e($r['catatan'] ?: '(tanpa catatan)') ?></b> · <?= $selesai ? '<span style="color:var(--ok)">selesai, ' . (int) $r['terkirim'] . ' sampel</span>' : ($kendala ? '<b>tidak bisa dikirim:</b> ' . e($kendala) : 'dicari') ?>
       <div class="br-kecil"><?= e($r['sha']) ?><br>Ditambahkan <?= e($waktu($r['dibuat'])) ?><?= $selesai ? ' · sampel terakhir ' . e($waktu($r['terakhir'])) : '' ?></div></div>
       <?php if (isset($virus[$r['sha']])): ?><span class="br-kecil">Di database virus: <?= e($virus[$r['sha']]) ?></span>
       <?php elseif ($selesai): ?><a class="btn" href="<?= e(url('admin/tanda.php') . '?sha=' . $r['sha']) ?>">Masukkan ke database virus</a><?php endif; ?>
@@ -81,7 +81,7 @@ admin_header('Buronan Antivirus', 'buronan');
 <div class="panel">
   <div class="panel-head"><h2>Temuan dari statistik pengguna</h2></div>
   <div class="br-kartu"><div><b>Komputer terdampak per OS</b><div class="br-kecil"><?= e($marak ?: 'Belum ada temuan berbahaya atau mencurigakan.') ?></div></div></div>
-  <?php foreach ($temuan as $r): $besar = $r['ukuran'] > 20 * 1024 * 1024; ?>
+  <?php foreach ($temuan as $r): $besar = buronan_kendala($r['ukuran']) !== ''; ?>
     <div class="br-kartu"><div>
       <b><?= e($r['nama'] ?: '(tanpa nama)') ?></b> · <?= e(in_array($r['hasil'], ['berbahaya', 'mencurigakan'], true) ? $r['hasil'] . ': ' . $r['rincian'] : 'dinilai ' . $r['tingkat'] . ' oleh aplikasi') ?>
       <div class="br-kecil"><?= e($r['sha']) ?><br><?= (int) $r['n'] ?> komputer (<?= e($r['os']) ?>) · <?= number_format(ceil($r['ukuran'] / 1024), 0, ',', '.') ?> KB</div></div>

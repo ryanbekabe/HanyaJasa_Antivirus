@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 const BURONAN_MAKS = 200; // sama dengan LIMIT di api/buronan.php
+const BURONAN_MAKS_BITA = 20 * 1024 * 1024; // sama dengan maksSampel di aplikasi dan MAKS_BITA di api/sampel.php
 
 function buronan_db(): PDO
 {
@@ -14,10 +15,10 @@ function buronan_db(): PDO
     return new PDO("sqlite:$f", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
 }
 
-/** Yang masih dicari lebih dulu. */
+/** Yang masih dicari lebih dulu. ukuran = null bila hash belum pernah muncul di statistik. */
 function buronan_daftar(PDO $db): array
 {
-    return $db->query('SELECT * FROM buronan ORDER BY terkirim > 0, dibuat DESC')->fetchAll();
+    return $db->query('SELECT *, (SELECT ukuran FROM program p WHERE p.sha = buronan.sha) AS ukuran FROM buronan ORDER BY terkirim > 0, dibuat DESC')->fetchAll();
 }
 
 function buronan_sha(string $sha): string
@@ -41,6 +42,12 @@ function buronan_os(PDO $db, string $di, array $isi = []): string
     return implode(', ', array_map(function ($k, $n) { return "$k: $n"; }, array_keys($o), $o));
 }
 
+/** Alasan sampelnya tidak akan pernah datang, atau ''. */
+function buronan_kendala($ukuran): string
+{
+    return (int) $ukuran > BURONAN_MAKS_BITA ? 'berkasnya ' . number_format($ukuran / 1048576, 0, ',', '.') . ' MB, batas kirim 20 MB' : '';
+}
+
 /** Mengembalikan keterangan untuk ditampilkan. */
 function buronan_tambah(PDO $db, string $sha, string $catatan = ''): string
 {
@@ -53,11 +60,12 @@ function buronan_tambah(PDO $db, string $sha, string $catatan = ''): string
     $s = $db->prepare('SELECT nama, ukuran, (SELECT COUNT(*) FROM terlihat t WHERE t.sha = program.sha) AS n FROM program WHERE sha = ?');
     $s->execute([$sha]);
     $p = $s->fetch();
+    $s->closeCursor();
+    if ($p && ($x = buronan_kendala($p['ukuran']))) throw new DomainException("Tidak bisa diminta: $x ({$p['nama']}).");
     $catatan = trim((string) preg_replace('/\p{C}+/u', ' ', $catatan)) ?: ($p['nama'] ?? '');
     $db->prepare('INSERT INTO buronan (sha, catatan, dibuat) VALUES (?, ?, ?)')->execute([$sha, mb_substr($catatan, 0, 160), time()]);
     return "Ditambahkan. Aplikasi pengguna memeriksa daftar ini tiap jam.\n"
-        . ($p ? "Statistik: {$p['nama']}, terlihat di {$p['n']} komputer (" . buronan_os($db, 'sha = ?', [$sha]) . ").\n" : "Catatan: hash ini belum pernah muncul di statistik program.\n")
-        . ($p && $p['ukuran'] > 20 * 1024 * 1024 ? "Peringatan: berkasnya lebih dari 20 MB, sampelnya tidak akan bisa dikirim.\n" : '');
+        . ($p ? "Statistik: {$p['nama']}, terlihat di {$p['n']} komputer (" . buronan_os($db, 'sha = ?', [$sha]) . ").\n" : "Catatan: hash ini belum pernah muncul di statistik program.\n");
 }
 
 function buronan_hapus(PDO $db, string $sha): void

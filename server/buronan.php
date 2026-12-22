@@ -17,7 +17,7 @@ try {
             $d = buronan_daftar($db);
             foreach ($d as $r) {
                 printf("%s  %s  %s  %s\n", $r['sha'], date('Y-m-d H:i', (int) $r['dibuat']),
-                    $r['terkirim'] > 0 ? "SELESAI ({$r['terkirim']} sampel, terakhir " . date('Y-m-d H:i', (int) $r['terakhir']) . ')' : 'dicari', $r['catatan']);
+                    $r['terkirim'] > 0 ? "SELESAI ({$r['terkirim']} sampel, terakhir " . date('Y-m-d H:i', (int) $r['terakhir']) . ')' : (($x = buronan_kendala($r['ukuran'])) ? "TIDAK BISA DIKIRIM ($x)" : 'dicari'), $r['catatan']);
             }
             if (!$d) echo "Daftar buronan kosong.\n";
             break;
