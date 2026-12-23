@@ -15,6 +15,9 @@ for ARCH in amd64 386 arm64; do
   # HanyaJasaAV.exe: tanpa jendela konsol (dasbor + perlindungan); hjav.exe: baris perintah.
   GOOS=windows GOARCH=$ARCH CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o "$D/HanyaJasaAV.exe" .
   GOOS=windows GOARCH=$ARCH CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$D/hjav.exe" .
+  # sebelum ZIP dan SHA-256 dibuat, karena menandatangani mengubah isinya
+  bash tandatangani.sh "$D/HanyaJasaAV.exe"
+  bash tandatangani.sh "$D/hjav.exe"
   cp README.md "$D/BACA-SAYA.md"
   (cd dist && zip -qr "HanyaJasaAV-$V-windows-$ARCH.zip" "HanyaJasaAV-$V-windows-$ARCH")
   lolos "$D" "$D.zip"

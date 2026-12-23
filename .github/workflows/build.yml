@@ -65,6 +65,17 @@ jobs:
           for u in TestKirimSampel TestStatistikServer TestLaporanDarurat TestBuronan TestDatabaseVirus; do # tidak boleh terlewati di Linux
             go test -count=1 -v -run "^$u\$" . | tee /dev/stderr | grep -q -- "--- PASS: $u"
           done
+      - name: Uji alur tanda tangan .exe (sertifikat buatan sendiri, hasilnya dibuang)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq osslsigncode
+          T=$(mktemp -d); echo -n uji > $T/sandi
+          openssl req -x509 -newkey rsa:3072 -nodes -days 2 -subj "/CN=Uji Tanda Tangan" -addext extendedKeyUsage=codeSigning -keyout $T/k.pem -out $T/c.pem
+          openssl pkcs12 -export -inkey $T/k.pem -in $T/c.pem -passout file:$T/sandi -out $T/uji.pfx
+          export TTD_PFX=$T/uji.pfx TTD_SANDI_FILE=$T/sandi TTD_WAKTU=tidak
+          TTD_CA=$T/c.pem bash buat_rilis.sh
+          GOOS=windows go build -o $T/a.exe . && cp $T/a.exe $T/b.exe
+          ! bash tandatangani.sh $T/a.exe || { echo "sertifikat tidak tepercaya diterima"; exit 1; }
+          ! TTD_PERINTAH=true bash tandatangani.sh $T/b.exe || { echo "berkas tanpa tanda tangan diterima"; exit 1; }
       - name: Kompilasi Windows amd64 / 386 / arm64
         run: bash buat_rilis.sh
       - uses: actions/upload-artifact@v4

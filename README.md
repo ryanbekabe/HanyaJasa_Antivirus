@@ -226,6 +226,14 @@ git tag vX.Y.Z && git push origin vX.Y.Z
 bash terbitkan_hanyajasa_com.sh vX.Y.Z
 ```
 
+### Tanda tangan aplikasi (code signing)
+
+`buat_rilis.sh` menandatangani kedua `.exe` lewat `tandatangani.sh` sebelum di-ZIP, **bila sertifikatnya sudah ada**; tanpa itu
+rilis tetap dibuat tanpa tanda tangan. Setelah membeli sertifikat dengan kunci di awan, isi `TTD_PERINTAH` dengan perintah
+dari penerbitnya di langkah Kompilasi `build.yml` (rahasianya di GitHub Actions Secrets, jangan di repo). Hasil tanpa tanda
+tangan sah atau tanpa cap waktu menggagalkan rilis. Jangan memakai sertifikat buatan sendiri untuk rilis: Windows tetap
+menganggapnya tidak dikenal, dan meminta pengguna memasang sertifikat akar kita membahayakan mereka.
+
 Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.sh`.
 
 ## Struktur
@@ -304,7 +312,7 @@ Perubahan yang disiapkan sebagai v0.5.1 dirilis bersama v0.6.0.
 - Blokir perangkat berlaku per alamat IP; perangkat yang mendapat alamat baru perlu diblokir lagi.
 - Pemeriksaan tanda tangan tidak memakai jaringan: sertifikat yang baru dicabut masih tampak sah, dan penerbit yang sertifikat
   akarnya belum ada di komputer itu tampak tidak tepercaya. Hanya program Windows (`.exe`, `.dll`, `.scr`, …) yang dinilai, bukan skrip atau MSI.
-- Aplikasi ini sendiri belum bertanda tangan (code signing).
+- Aplikasi ini sendiri belum bertanda tangan (code signing): alurnya siap, sertifikatnya belum ada.
 - Terpasang untuk satu akun Windows (yang memasang); akun lain tidak punya ikon dan autostart sendiri.
 - Folder data tetap di `%APPDATA%` milik pengguna walau aplikasi berhak admin, jadi program jahat yang sudah
   berjalan di akun yang sama masih bisa mengubah pengaturannya.
