@@ -220,7 +220,12 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 	}
 	k := l.kfg.Ambil()
 	tindakan := "dibiarkan (periksa di dasbor)"
-	if karantinaSendiri(k, h.Tingkat) {
+	switch {
+	case !karantinaSendiri(k, h.Tingkat):
+	case sistem.MilikWindows(h.Jalur): // salah deteksi di sini bisa membuat Windows tidak menyala
+		tindakan = "hanya dilaporkan karena berada di folder Windows (periksa di dasbor)"
+		h.Alasan = append(h.Alasan, "berada di folder Windows, jadi tidak dikarantina otomatis")
+	default:
 		if t := l.basmi(*h, sumber, true); t != nil { // sedang berjalan: hentikan dulu, baru berkasnya bisa dipindahkan
 			tindakan = t.Ket
 			if t.Karantina != "" {

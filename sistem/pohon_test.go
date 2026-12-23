@@ -37,7 +37,8 @@ func TestPohonProses(t *testing.T) {
 	if d := PohonProses(semua, `C:\Windows\explorer.exe`, true, ""); len(d) != 0 {
 		t.Error("proses inti ikut:", d)
 	}
-	if MilikWindows(`C:\Windows\Temp\svchost.exe`) || !MilikWindows(`C:\Windows\System32\cmd.exe`) {
+	if MilikWindows(`C:\Windows\Temp\svchost.exe`) || !MilikWindows(`C:\Windows\System32\cmd.exe`) ||
+		!MilikWindows(`\\?\C:\WINDOWS\explorer.exe`) || MilikWindows(`C:\Windows.old\a.exe`) {
 		t.Error("MilikWindows")
 	}
 }

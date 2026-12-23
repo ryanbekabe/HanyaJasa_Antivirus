@@ -85,7 +85,8 @@ func MilikWindows(j string) bool {
 	if r == "" {
 		r = `C:\Windows`
 	}
-	j, r = strings.ToLower(strings.ReplaceAll(j, "/", `\`)), strings.ToLower(strings.TrimRight(r, `\`))+`\`
+	j = filepath.Clean(strings.TrimPrefix(j, `\\?\`))
+	j, r = strings.ToLower(strings.ReplaceAll(j, "/", `\`)), strings.ToLower(strings.TrimRight(strings.ReplaceAll(r, "/", `\`), `\`))+`\`
 	return strings.HasPrefix(j, r) && !strings.HasPrefix(j, r+`temp\`)
 }
 
