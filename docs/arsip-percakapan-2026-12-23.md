@@ -1,15 +1,15 @@
-# Arsip percakapan: HanyaJasa Antivirus v0.5.0 – v0.7.1
+# Arsip percakapan: HanyaJasa Antivirus v0.5.0 – v0.8.0
 
 Sesi Claude Code, 23 Desember 2026 WIB (jam di bawah memakai UTC, jadi tertulis 22 Desember malam). Lanjutan dari
 `arsip-percakapan-2026-12-22.md`. Berisi pesan pengguna, jawaban asisten, dan ringkasan pemanggilan alat. Penalaran
 internal, pengingat sistem, isi memori, dan konfigurasi server tidak disertakan; alamat email disamarkan; perintah dan
 keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 
-> **Keadaan terakhir (23 Des 2026, 09.37 WIB):** v0.7.1 sudah dirilis di GitHub dan www.hanyajasa.com. Penghentian
-> virus lulus uji di Windows Server 2025, tetapi belum ada laporan uji di PC Windows 10/11 biasa. Berkas ini memuat
-> empat sesi: **Bagian 1** (v0.5.0 – v0.6.0) dan **Bagian 2** (v0.5.1 sampai rilis v0.6.0) berjalan bersamaan, lalu
-> **Bagian 3** (halaman Statistik Antivirus) dan **Bagian 4** (v0.6.1 – v0.7.1). Pernyataan "belum dirilis" di tengah
-> arsip berlaku pada saat ditulis.
+> **Keadaan terakhir (23 Des 2026, 10.51 WIB):** v0.8.0 (LAN Security) lulus uji Windows di GitHub Actions dan pengguna
+> meminta merge serta rilis; saat itu belum ada laporan uji di PC Windows 10/11 biasa. Berkas ini memuat lima sesi:
+> **Bagian 1** (v0.5.0 – v0.6.0) dan **Bagian 2** (v0.5.1 sampai rilis v0.6.0) berjalan bersamaan, lalu **Bagian 3**
+> (halaman Statistik Antivirus), **Bagian 4** (v0.6.1 – v0.7.1), dan **Bagian 5** (v0.8.0). Pernyataan "belum dirilis"
+> di tengah arsip berlaku pada saat ditulis.
 
 ## Daftar isi
 
@@ -42,6 +42,14 @@ keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 5. **Rilis v0.6.1 dan v0.7.0:** PR #7, #8, #9, uji Windows di Actions, dan penerbitan ke situs.
 6. **Pengaman Database Virus (PR #10):** peringatan bila hash mungkin milik program sah.
 7. **v0.7.1 (PR #11):** berkas di folder Windows hanya dilaporkan, tidak dikarantina otomatis; rilis.
+
+**Bagian 5** (cari `# Bagian 5`)
+
+1. **LAN Security (v0.8.0):** Penjaga LAN, kunci router, Perisai LAN, daftar perangkat, dan Pemeriksaan LAN.
+2. **PR #13** dan uji di Windows sungguhan lewat Actions.
+3. **Pemasangan manual yang terasa lengket:** penyebabnya, lalu versi baru langsung menggantikan yang terpasang.
+4. **Teknik deteksi** (sniffing, IDS, NetFlow, EDR, SIEM, honeypot): mana yang cocok, lalu Perangkap LAN dan pengawas login gagal.
+5. **Pelajaran Windows:** `netsh` menolak nama pendek (`RUNNER~1`), dan kebijakan audit hanya bertambah bila tidak dikosongkan dulu.
 
 Cari `🧑 Pengguna` untuk melompat antarpertanyaan.
 
@@ -10384,3 +10392,1543 @@ v0.7.1 sudah dirilis di [GitHub](https://github.com/ryanbekabe/HanyaJasa_Antivir
 Untuk langkah 2, jangan memakai program bawaan Windows atau salinannya, karena program aslinya ikut dianggap virus.
 
 Kabari bila ada yang tidak sesuai, terutama bila ada program sah yang ikut dibekukan atau dimatikan. Cara tercepat menghentikannya di semua komputer tergantung penyebabnya. Hash yang salah bisa langsung Anda hapus di admin **Database Virus**, sedangkan masalah lain perlu rilis baru.
+
+---
+
+# Bagian 5: LAN Security (v0.8.0)
+
+Sesi lain pada hari yang sama.
+
+---
+
+## 🧑 Pengguna (2026-12-23 02:42 UTC)
+
+Masih di HanyaJasa Antivirus, bisakah buatkans selain Internet Security, juga LAN Security?
+
+### 🤖 Asisten
+
+Saya lihat dulu kondisi repo antivirus dan modul Internet Security yang sudah ada.
+
+<details><summary>🔧 Bash — Look at the workspace and antivirus repository</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Bash — Read relevant memory notes</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Bash — Locate the antivirus repo and list its state and files</summary>
+
+```bash
+ls -la /home/ubuntu/git | grep -i -E 'virus|total'; cd /home/ubuntu/git/*ntivirus* && pwd && git status -sb && git log --oneline --all -12 && git branch -a && git worktree list && git ls-files | grep -v -E '\.(png|ico|jpg)$' | head -200 && wc -l $(git ls-files | grep -E '\.(cs|go|rs|py|cpp|ps1|xaml|
+```
+
+Hasil:
+
+```
+Exit code 1
+total 240
+drwxr-xr-x 15 ubuntu ubuntu 4096 Dec 23 05:21 HanyaJasa_Antivirus
+drwxr-xr-x 14 ubuntu ubuntu 4096 Dec 23 09:21 HanyaJasa_Antivirus-v0.5.0
+drwxr-xr-x 14 ubuntu ubuntu 4096 Dec 23 05:35 HanyaJasa_Antivirus-v0.6.0
+drwxr-xr-x 14 ubuntu ubuntu 4096 Dec 23 08:29 HanyaJasa_Antivirus-v0.7.0
+/bin/bash: line 1: cd: too many arguments
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read antivirus notes in memory</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Bash — Inspect worktrees, main branch, and file sizes</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; git fetch -q; git worktree list; for d in /home/ubuntu/git/HanyaJasa_Antivirus*; do echo "== $d"; git -C $d status -sb | head -8; done; git log --oneline -8 origin/main; git branch -r; gh pr list; git ls-tree -r --name-only origin/main | grep -v -E '\.(png|ic
+```
+
+Hasil:
+
+```
+/home/ubuntu/git/HanyaJasa_Antivirus         f377aee [fitur-v0.5.1]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0  1e046b7 [docs-arsip-v0.7.1]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0  e850f16 [fitur-v0.6.0]
+/home/ubuntu/git/HanyaJasa_Antivirus-v0.7.0  2548eaa [fitur-kill-virus]
+== /home/ubuntu/git/HanyaJasa_Antivirus
+## fitur-v0.5.1...origin/fitur-v0.5.1 [ahead 1]
+== /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0
+## docs-arsip-v0.7.1...origin/docs-arsip-v0.7.1
+== /home/ubuntu/git/HanyaJasa_Antivirus-v0.6.0
+## fitur-v0.6.0...origin/fitur-v0.6.0
+== /home/ubuntu/git/HanyaJasa_Antivirus-v0.7.0
+## fitur-kill-virus...origin/fitur-kill-virus
+558bb96 Merge pull request #11 from ryanbekabe/fitur-lindungi-folder-windows
+c6b28f6 v0.7.1: berkas di folder Windows tidak dikarantina otomatis
+16e0c88 Merge pull request #10 from ryanbekabe/fitur-pengaman-database-virus
+9b6c358 Database Virus: peringatkan hash yang mungkin program sah
+b84ea62 Merge pull request #9 from ryanbekabe/fitur-kill-virus
+2548eaa Gabungkan main (v0.6.1) ke fitur-kill-virus; teks unduhan 0.7.0
+99c5e66 Merge pull request #8 from ryanbekabe/fitur-statistik-ip
+f2cceed Merge pull request #7 from ryanbekabe/fitur-statistik-admin
+  origin/docs-arsip-v0.7.1
+  origin/fitur-kill-virus
+  origin/fitur-lindungi-folder-windows
+  origin/fitur-pengaman-database-virus
+  origin/fitur-statistik-admin
+… (234 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read the README and existing network features</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus; git show origin/main:README.md; git grep -n -i -E 'lan |jaringan|firewall|netsh|arp|smb' origin/main -- '*.go' | cut -c1-220 | head -90
+```
+
+Hasil:
+
+```
+# HanyaJasa Antivirus (versi sederhana)
+
+Antivirus + **Internet Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
+Unduhan ZIP ±6 MB; aplikasinya memasang dirinya sendiri dan antarmukanya berupa dasbor di peramban
+(`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
+Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.7.1**
+([riwayat versi](#riwayat-versi)).
+
+> ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
+> HanyaJasa Antivirus bisa berjalan berdampingan sebagai lapisan tambahan.
+
+## Fitur
+
+### Antivirus
+
+| Fitur | Cara kerja |
+|---|---|
+| Pemindaian tanda (signature) | SHA-256 berkas dicocokkan dengan basis tanda |
+| Pola gaya YARA | potongan teks/byte khas malware (skrip pengunduh PowerShell/VBS, perusak cadangan ransomware, autorun.inf, …), juga dalam teks UTF-16 (berkas `.lnk`) |
+| Heuristik | ekstensi ganda `Faktur.pdf.exe`, karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
+| Tanda Saya | pengguna menambah hash/pola sendiri dari dasbor (ambil hash berkas, buat pola, impor daftar); tersimpan di `tanda-saya.txt` di folder data. Tanda yang mengenai berkas Windows atau aplikasi ini ditolak |
+| Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
+| Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
+| Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
+| Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
+… (336 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Dasarnya `main` (v0.7.1). Saya buat worktree sendiri supaya tidak mengganggu sesi lain, lalu membaca kode yang terkait.
+
+<details><summary>🔧 Bash — Create a separate worktree and read network-related code</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Bash — Read the service and API code</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Bash — Read the dashboard HTML</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Read — (keluaran perintah sebelumnya)</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Read — (keluaran perintah sebelumnya)</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Read — (keluaran perintah sebelumnya)</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+Fondasinya jelas. Sekarang bagian yang akan saya sentuh: proses, pemasangan, dan titik mulai.
+
+<details><summary>🔧 Bash — Read startup, uninstall and process helpers</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; cat main.go; sed -n 200,260p pasang.go; cat sistem/proses_windows.go sistem/sistem.go; sed -n 1,75p sistem/registri_windows.go; cat sistem/registri.go
+```
+
+Hasil:
+
+```
+// HanyaJasa Antivirus — antivirus sederhana + Internet Security untuk Windows.
+package main
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"hanyajasa/antivirus/mesin"
+	"hanyajasa/antivirus/pembaruan"
+	"hanyajasa/antivirus/sistem"
+)
+
+// Versi aplikasi (tag rilis harus v<Versi>).
+// Variabel agar uji pembaruan bisa mengompilasi versi lain lewat -ldflags -X.
+var Versi = "0.7.1"
+
+var bantuan = `HanyaJasa Antivirus ` + Versi + `
+
+… (627 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read helpers, test conventions and version references</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; grep -rn "func keluaran" -A22 sistem/; grep -n "LazyDLL\|NewProc" -r sistem | head -30; cat virus_windows_test.go | head -70; sed -n 1,60p virus_test.go; grep -n "TestTeksPengguna" -A30 -r *.go; cat promosi/layanan-hanyajasa-com.json; grep -rn "0\.7\.1
+```
+
+Hasil:
+
+```
+sistem/sumber.go:182:func keluaran(nama string, arg ...string) (string, error) {
+sistem/sumber.go-183-	c := Perintah(nama, arg...)
+sistem/sumber.go-184-	var o bytes.Buffer
+sistem/sumber.go-185-	c.Stdout = &o
+sistem/sumber.go-186-	if err := c.Start(); err != nil {
+sistem/sumber.go-187-		return "", err
+sistem/sumber.go-188-	}
+sistem/sumber.go-189-	t := time.AfterFunc(90*time.Second, func() { c.Process.Kill() })
+sistem/sumber.go-190-	defer t.Stop()
+sistem/sumber.go-191-	err := c.Wait()
+sistem/sumber.go-192-	return teksKeluaran(o.Bytes()), err
+sistem/sumber.go-193-}
+sistem/sumber.go-194-
+sistem/sumber.go-195-const skripTugas = `[Console]::OutputEncoding=New-Object Text.UTF8Encoding $false;$ErrorActionPreference='Stop';` +
+sistem/sumber.go-196-	`$s=New-Object -ComObject Schedule.Service;$s.Connect();$o=New-Object Text.StringBuilder;` +
+sistem/sumber.go-197-	`function T($f){foreach($t in $f.GetTasks(1)){try{[void]$o.AppendLine('<!-- '+[Security.SecurityElement]::Escape($t.Path)+' -->').AppendLine($t.Xml)}catch{}};` +
+sistem/sumber.go-198-	`foreach($g in $f.GetFolders(0)){try{T $g}catch{}}};T $s.GetFolder('\');[Console]::Out.Write($o.ToString())`
+sistem/sumber.go-199-
+sistem/sumber.go-200-// xmlTugas mengambil definisi semua tugas terjadwal. schtasks.exe mengubah huruf non-Latin menjadi "?",
+sistem/sumber.go-201-// jadi hanya dipakai sebagai cadangan bila PowerShell dibatasi.
+sistem/sumber.go-202-func xmlTugas() (string, error) {
+sistem/sumber.go-203-	if out, err := keluaran("powershell", "-NoProfile", "-NonInteractive", "-Command", skripTugas); err == nil && strings.Contains(out, "<Task") {
+sistem/sumber.go-204-		return out, nil
+sistem/perintah_windows.go:48:var kotakPesan = user32.NewProc("MessageBoxW")
+sistem/pelacak_windows.go:15:	ntdll           = syscall.NewLazyDLL("ntdll.dll")
+… (230 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Write the LAN core package and LAN settings checks</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; mkdir -p lan
+cat > lan/jaringan.go <<'E'
+// Paket lan berisi "LAN Security": membaca keadaan jaringan lokal, mengenali serangan dari dalam
+// jaringan, dan menutup layanan Windows dari perangkat lain. Tidak ada data yang dikirim keluar.
+package lan
+
+import (
+	"encoding/binary"
+	"fmt"
+	"net"
+	"net/netip"
+	"strings"
+	"time"
+)
+
+// Tetangga adalah satu baris tabel ARP: perangkat yang pernah berbicara dengan komputer ini.
+type Tetangga struct {
+	Antarmuka int
+	IP        netip.Addr
+	MAC       string // AA-BB-CC-DD-EE-FF
+	Tetap     bool   // entri statis, mis. router yang dikunci
+}
+
+// Gerbang adalah router bawaan sebuah kartu jaringan.
+type Gerbang struct {
+	Antarmuka int
+	IP        netip.Addr
+}
+
+// Sambungan adalah satu baris tabel TCP.
+type Sambungan struct {
+	Dengar      bool // menunggu sambungan masuk
+	Lokal, Jauh netip.AddrPort
+	PID         int
+}
+
+// Antarmuka adalah kartu jaringan yang sedang menyala.
+type Antarmuka struct {
+	Indeks int
+	Nama   string
+… (812 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+sistem/sumber.go:171:func teksKeluaran(b []byte) string {
+sistem/sumber.go-172-	if bytes.HasPrefix(b, []byte{0xff, 0xfe}) || len(b) > 3 && b[1] == 0 && b[3] == 0 {
+sistem/sumber.go-173-		u := make([]uint16, len(b)/2)
+sistem/sumber.go-174-		for i := range u {
+sistem/sumber.go-175-			u[i] = binary.LittleEndian.Uint16(b[2*i:])
+sistem/sumber.go-176-		}
+sistem/sumber.go-177-		return strings.TrimPrefix(string(utf16.Decode(u)), "\ufeff")
+sistem/sumber.go-178-	}
+sistem/sumber.go-179-	return strings.TrimPrefix(string(b), "\ufeff")
+sistem/sumber.go-180-}
+sistem/sumber.go-181-
+sistem/sumber.go-182-func keluaran(nama string, arg ...string) (string, error) {
+sistem/sumber.go-183-	c := Perintah(nama, arg...)
+package sistem
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+func TestNilaiKeamanan(t *testing.T) {
+	const cv, svc = `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\`, `HKLM\SYSTEM\CurrentControlSet\Services\`
+	const nt, ts = `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`, `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server`
+	const hkcu, fw = `HKCU\Software\Microsoft\Windows\CurrentVersion\`, svc + `SharedAccess\Parameters\FirewallPolicy\`
+… (140 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Inti sudah lolos vet untuk Linux dan Windows. Sekarang menghubungkannya ke layanan, API, tray, dan pencopotan.
+
+<details><summary>🔧 Bash — Wire LAN Security into the service, API, tray and uninstall</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+cat > lan.go <<'E'
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"hanyajasa/antivirus/internet"
+	"hanyajasa/antivirus/lan"
+	"hanyajasa/antivirus/sistem"
+)
+
+// LAN Security: mengawasi jaringan lokal, menutup layanan Windows dari perangkat lain, dan mencatat
+// perangkat yang terhubung. Penjaga hanya memperingatkan; semua pemblokiran dipilih pengguna.
+
+// lanSistem membungkus bagian Windows agar alurnya bisa diuji di sistem lain.
+var lanSistem = struct {
+	baca     func() (*lan.Keadaan, error)
+	proses   func() ([]sistem.Proses, error)
+	kunci    func(int, netip.Addr, string) error
+	lepas    func(int, netip.Addr) error
+	blokirIP func(string, []netip.Prefix) ([]string, error)
+	tutup    func(nama, proto, port string, dari []string) error
+	hapus    func(string) error
+}{lan.Baca, sistem.DaftarProses, lan.KunciRouter, lan.LepasRouter, internet.BlokirIP, internet.TutupPort, internet.HapusAturan}
+
+const (
+… (915 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+module hanyajasa/antivirus
+
+go 1.22
+sistem/pelacak.go:83:func MilikWindows(j string) bool {
+sistem/pelacak.go-84-	r := os.Getenv("SystemRoot")
+sistem/pelacak.go-85-	if r == "" {
+sistem/pelacak.go-86-		r = `C:\Windows`
+sistem/pelacak.go-87-	}
+sistem/pelacak.go-88-	j = filepath.Clean(strings.TrimPrefix(j, `\\?\`))
+sistem/pelacak.go-89-	j, r = strings.ToLower(strings.ReplaceAll(j, "/", `\`)), strings.ToLower(strings.TrimRight(strings.ReplaceAll(r, "/", `\`), `\`))+`\`
+sistem/pelacak.go-90-	return strings.HasPrefix(j, r) && !strings.HasPrefix(j, r+`temp\`)
+sistem/pelacak.go-91-}
+sistem/pelacak.go-92-
+sistem/pelacak.go-93-// ProsesInti: membekukan atau mematikannya membuat Windows macet atau mati mendadak.
+sistem/pelacak.go-94-func ProsesInti(pid int, jalur string) bool {
+sistem/pelacak.go-95-	if pid <= 4 || jalur == "" || !strings.ContainsAny(jalur, `\/`) {
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Beberapa perbaikan dari pemeriksaan ulang: catatan galat berulang, IP penyerang yang tertukar dengan IP router, dan masa diam setelah mengunci. Lalu dasbornya.
+
+<details><summary>🔧 Bash — Fix review findings and add the LAN Security dashboard page</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+python3 - <<'E'
+def sub(f,*ps):
+    s=open(f).read()
+    for a,b in ps:
+        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)
+    open(f,'w').write(s)
+sub('lan.go',
+('''		if err := l.lepasKunciLAN(); err != nil && s.galat != err.Error() {
+			s.galat = err.Error()
+			l.catat("galat", "Kunci router: %v", err)
+		}
+''','''		if err := l.lepasKunciLAN(); err != nil {
+			l.catat("galat", "LAN Security: %v", err)
+			s.kunci.Sampai = kini.Add(10 * time.Minute) // coba lagi nanti
+		}
+'''),
+('		s.penjaga = lan.Penjaga{} // potret','		s.penjaga, s.alarm, s.galat = lan.Penjaga{}, nil, "" // potret'),
+('''			if t.Antarmuka != g.Antarmuka || !k.DiLAN(t.IP) {
+				continue
+			}
+''','''			if t.Antarmuka != g.Antarmuka || !k.DiLAN(t.IP) {
+				continue
+			}
+			// Satu router bisa memegang beberapa alamat, dan perangkat yang menyamar memegang alamat router:
+			// masing-masing dicatat dengan alamatnya sendiri.
+			if (t.MAC == m) != (t.IP == g.IP) {
+				continue
+			}
+'''),
+('''			// Router tetap ditampilkan dengan alamatnya sendiri walau satu alat memegang beberapa alamat.
+			if m == t.MAC && t.IP != g.IP {
+				continue
+			}
+''',''),
+('''	if aksi != "terima" { // setelah terima, perubahan berikutnya harus tetap diperingatkan
+		s.diam[a.k.Kunci()] = time.Now().Add(diamLAN)
+	}
+''','''	switch aksi {
+	case "terima": // perubahan berikutnya harus tetap diperingatkan
+… (74 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+230: if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur
+/usr/bin/node
+JS ok
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Sekarang ujinya: tabel mentah Windows, skenario serangan, alur keputusan, dan uji di Windows sungguhan (netsh, ARP, folder berbagi).
+
+<details><summary>🔧 Bash — Write LAN tests and run the full suite with the race detector</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+cat > lan/lan_test.go <<'E'
+package lan
+
+import (
+	"encoding/binary"
+	"fmt"
+	"net/netip"
+	"strings"
+	"testing"
+	"time"
+)
+
+func ip(s string) netip.Addr { return netip.MustParseAddr(s) }
+
+func potret(router string, lain ...string) *Keadaan {
+	k := &Keadaan{Antarmuka: []Antarmuka{{Indeks: 7, Nama: "Wi-Fi", Awalan: []netip.Prefix{netip.MustParsePrefix("192.168.1.5/24")}}},
+		Gerbang: []Gerbang{{7, ip("192.168.1.1")}}}
+	if router != "" {
+		k.Tetangga = append(k.Tetangga, Tetangga{Antarmuka: 7, IP: ip("192.168.1.1"), MAC: router})
+	}
+	for i := 0; i < len(lain); i += 2 {
+		k.Tetangga = append(k.Tetangga, Tetangga{Antarmuka: 7, IP: ip(lain[i]), MAC: lain[i+1]})
+	}
+	return k
+}
+
+func TestUraiTabel(t *testing.T) {
+	le := binary.LittleEndian
+	arp := le.AppendUint32(nil, 3)
+	for _, x := range []struct {
+		mac   [8]byte
+		ip    [4]byte
+		jenis uint32
+	}{{[8]byte{0x02, 1, 2, 3, 4, 5}, [4]byte{192, 168, 1, 1}, 3}, {[8]byte{255, 255, 255, 255, 255, 255}, [4]byte{192, 168, 1, 255}, 4}, {[8]byte{0, 1, 2, 3, 4, 5}, [4]byte{192, 168, 1, 9}, 2}} {
+		arp = le.AppendUint32(arp, 7)
+		arp = le.AppendUint32(arp, 6)
+		arp = append(append(arp, x.mac[:]...), x.ip[:]...)
+		arp = le.AppendUint32(arp, x.jenis)
+	}
+… (613 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+?   	hanyajasa/antivirus/alat/manifes	[no test files]
+?   	hanyajasa/antivirus/dasbor	[no test files]
+?   	hanyajasa/antivirus/pembaruan	[no test files]
+ok  	hanyajasa/antivirus	85.770s
+ok  	hanyajasa/antivirus/internet	1.033s
+ok  	hanyajasa/antivirus/lan	1.094s
+ok  	hanyajasa/antivirus/mesin	1.647s
+ok  	hanyajasa/antivirus/sistem	1.107s
+ok  	hanyajasa/antivirus/tanda	1.042s
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semua uji di Linux lulus, termasuk race detector. Sekarang README, teks layanan, dan langkah uji Windows di Actions, lalu memeriksa dasbor dengan data contoh tanpa peramban.
+
+<details><summary>🔧 Bash — Update docs and CI, check dashboard with stub data, build Windows binaries</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; S=$SCRATCH
+python3 - <<'E'
+def sub(f,*ps):
+    s=open(f).read()
+    for a,b in ps:
+        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)
+    open(f,'w').write(s)
+sub('README.md',
+('Antivirus + **Internet Security** ringan','Antivirus + **Internet Security** + **LAN Security** ringan'),
+('menjelaskan **v0.7.1**','menjelaskan **v0.8.0**'),
+('### Sistem\n','''### LAN Security
+
+Menjaga komputer dari perangkat lain di Wi-Fi atau kabel yang sama. Data jaringan (`lan.json`) hanya disimpan di komputer itu.
+
+| Fitur | Cara kerja |
+|---|---|
+| Penjaga LAN | **bawaan mati**; tiap 5 detik membaca tabel ARP dan TCP Windows. Memperingatkan bila alamat fisik router berubah (**ARP spoofing**), satu perangkat membuka ≥ 20 sambungan baru ke Remote Desktop/SMB/SSH/WinRM atau menyentuh ≥ 6 layanan dalam 2 menit, atau satu program menghubungi ≥ 15
+| Kunci router | memasang alamat fisik router yang asli secara tetap selama 1 jam agar balasan ARP palsu diabaikan; dilepas otomatis, lewat tombol, atau saat Windows dimulai ulang |
+| Perisai LAN | **bawaan mati**; menutup berbagi berkas & printer, Remote Desktop (mengikuti port yang dipakai), dan RPC/WinRM/SSH dari semua alamat selain yang diizinkan |
+| Perangkat di jaringan | daftar perangkat, nama, kapan terlihat, beri nama sendiri, blokir dari komputer ini, dan (opsional) kabari perangkat baru |
+| Pemeriksaan LAN | folder berbagi yang terbuka untuk siapa saja (bisa langsung dihentikan), jenis jaringan, akun tanpa kata sandi, akses anonim, login tamu, tanda tangan SMB, LLMNR, dan program yang menunggu sambungan |
+
+### Sistem
+'''),
+('hjav.exe autostart nyala | mati\n','hjav.exe lan                                (perangkat di jaringan, layanan terbuka, folder berbagi)\nhjav.exe autostart nyala | mati\n'),
+('jadwal.go        pindai','lan.go           LAN Security: peringatan, perisai, daftar perangkat\njadwal.go        pindai'),
+('sistem/          proses','lan/             tabel ARP/TCP Windows, pengenal serangan LAN, kunci router\nsistem/          proses'),
+('| 0.7.1 | Berkas','| 0.8.0 | LAN Security: Penjaga LAN, Perisai LAN, daftar & blokir perangkat, Pemeriksaan LAN |\n| 0.7.1 | Berkas'),
+('- Belum ada penanda tangan kode','''- Penjaga LAN memotret jaringan tiap 5 detik: sambungan yang lebih singkat, port tertutup yang dipindai, dan tebakan sandi
+  di dalam satu sambungan SMB tidak terlihat. Router yang sudah dipalsukan sebelum penjaga menyala dianggap asli, dan bila tidak
+  ada perangkat lain yang dikenali di jaringan itu, perubahan router dianggap pindah jaringan. Penyamaran lewat IPv6 atau DHCP belum dikenali.
+- Blokir perangkat berlaku per alamat IP; perangkat yang mendapat alamat baru perlu diblokir lagi.
+- Belum ada penanda tangan kode'''))
+sub('promosi/layanan-hanyajasa-com.json',
+('    "Cara memakai:",\n','''    "LAN Security:",
+    "• Penjaga LAN (opsional): memperingatkan bila ada perangkat yang menyamar sebagai router, mencoba masuk beruntun, atau program yang menyebar ke banyak perangkat",
+    "• Perisai LAN (opsional): tutup berbagi berkas, Remote Desktop, dan kendali jarak jauh dari perangkat lain, kecuali alamat yang Anda izinkan",
+    "• Lihat perangkat yang terhubung ke jaringan Anda, beri nama, dan blokir yang tidak dikenal dari komputer Anda",
+    "• Pemeriksaan LAN: temukan folder berbagi yang terbuka untuk siapa saja dan pengaturan jaringan yang rawan",
+    "",
+… (26 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+json ok
+#statusJudul 20 ok
+#rLan 12 ok
+#tblAlarmLan 1075 ok
+#lanTutup 127 ok
+#lanKunci 118 ok
+#lanIzin 118 ok
+#tblLan 975 ok
+#tblTerbuka 134 ok
+#tblLanAman 210 ok
+#tblBerbagi 364 ok
+ok  	hanyajasa/antivirus	29.328s
+ok  	hanyajasa/antivirus/internet	0.021s
+ok  	hanyajasa/antivirus/lan	0.049s
+ok  	hanyajasa/antivirus/mesin	0.527s
+ok  	hanyajasa/antivirus/sistem	0.045s
+ok  	hanyajasa/antivirus/tanda	0.005s
+total 17832
+-rw-r--r-- 1 ubuntu ubuntu 6074851 Dec 23 09:53 HanyaJasaAV-0.8.0-windows-386.zip
+-rw-r--r-- 1 ubuntu ubuntu 6377245 Dec 23 09:53 HanyaJasaAV-0.8.0-windows-amd64.zip
+-rw-r--r-- 1 ubuntu ubuntu 5797017 Dec 23 09:53 HanyaJasaAV-0.8.0-windows-arm64.zip
+-rw-r--r-- 1 ubuntu ubuntu     304 Dec 23 09:53 SHA256SUMS
+ M .github/workflows/build.yml
+ M README.md
+ M api.go
+… (15 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semuanya bersih dan kompilasi Windows berhasil. Saya catat statusnya untuk sesi berikutnya.
+
+<details><summary>🔧 Bash — Record project status in memory and detach the branch from main upstream</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+LAN Security sudah jadi sebagai **v0.8.0**, tetapi belum pernah dijalankan di Windows sungguhan, belum di-commit, dan belum dirilis. Menunya terpisah di dasbor, di sebelah Internet Security.
+
+## Isinya
+
+| Bagian | Fungsi |
+|---|---|
+| **Penjaga LAN** | Memperingatkan bila ada perangkat yang menyamar sebagai router (ARP spoofing), percobaan masuk beruntun atau pemindaian port, dan program yang menyebar seperti worm |
+| **Kunci router** | Saat router dipalsukan, satu tombol mengunci ke router asli selama 1 jam |
+| **Perisai LAN** | Menutup berbagi berkas/printer, Remote Desktop, dan RPC/WinRM/SSH dari perangkat lain, kecuali alamat yang Anda izinkan |
+| **Perangkat di jaringan** | Daftar perangkat, beri nama, blokir dari komputer ini, dan kabar bila ada perangkat baru |
+| **Pemeriksaan LAN** | Folder berbagi yang terbuka untuk siapa saja (bisa langsung dihentikan) dan pengaturan jaringan yang rawan |
+
+Ada juga perintah `hjav.exe lan`. Data jaringan hanya disimpan di komputer pengguna.
+
+## Pilihan yang saya ambil
+- **Bawaan mati:** Penjaga dan Perisai harus dinyalakan sendiri, karena pembaruan otomatis langsung sampai ke semua pengguna.
+- **Hanya memperingatkan:** Penjaga tidak memblokir apa pun sendiri; pengguna yang memutuskan.
+- **Remote Desktop lewat VPN ikut tertutup** bila Remote Desktop dipilih di Perisai, kecuali alamat VPN-nya diizinkan (misalnya `10.8.0.0/24`). Dasbor memperingatkan ini sebelum diterapkan.
+
+## Hasil uji
+- ✓ Semua uji di Linux lulus, dan kompilasi Windows 64-bit, 32-bit, dan ARM berhasil.
+- ✓ Isi halaman dasbor benar dengan data contoh.
+- ✗ Firewall, tabel ARP, kunci router, dan folder berbagi belum diuji di Windows. Ujinya sudah saya tulis dan akan berjalan di GitHub Actions setelah di-push.
+- ✗ Tampilan dasbor belum dilihat di peramban, dan belum dicoba di PC.
+
+## Batasannya
+- Router yang sudah dipalsukan sebelum Penjaga dinyalakan dianggap asli.
+- Serangan yang sangat singkat bisa terlewat karena jaringan diperiksa tiap 5 detik.
+- Blokir perangkat berlaku per alamat IP dan hanya memutusnya dari komputer itu, bukan dari Wi-Fi.
+
+Batasan lengkapnya ada di README. Kodenya di `/home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0`, cabang `fitur-lan-security`.
+
+Setelah uji Windows di Actions lulus, Anda coba dulu di PC, baru kita rilis.
+
+Boleh saya commit, push cabang `fitur-lan-security`, dan buka PR draft agar uji Windows berjalan?
+
+---
+
+## 🧑 Pengguna (2026-12-23 02:54 UTC)
+
+Ya, lalukan saja semua itu
+
+<details><summary>🔧 Bash — Commit, push the branch, and open a draft PR</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0 && git fetch -q && git log --oneline -1 origin/main && git add .github/workflows/build.yml README.md api.go dasbor/index.html internet/firewall.go konfigurasi.go layanan.go main.go pasang.go promosi/layanan-hanyajasa-com.json tray.go lan.go lan lan_test
+v0.8.0: LAN Security
+
+Penjaga LAN (ARP spoofing, percobaan masuk, penyebaran), kunci router,
+Perisai LAN, daftar & blokir perangkat, Pemeriksaan LAN, dan hjav.exe lan.
+Penjaga dan perisai bawaan mati.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git push -u origin fitur-lan-security 2>&1 | tail -2
+gh pr create --draft --base main --head fitur-lan-security --title "v0.8.0: LAN Security" --body-file - <<'E'
+Menambah menu **LAN Security** di samping Internet Security.
+
+- **Penjaga LAN** (bawaan mati): router palsu (ARP spoofing), percobaan masuk beruntun, pemindaian port, dan program yang menghubungi banyak perangkat. Hanya memperingatkan.
+- **Kunci router** ke alamat fisik asli selama 1 jam, dilepas otomatis.
+- **Perisai LAN** (bawaan mati): tutup SMB, Remote Desktop, dan RPC/WinRM/SSH kecuali dari alamat yang diizinkan.
+- **Perangkat di jaringan**: daftar, nama, blokir dari komputer ini.
+- **Pemeriksaan LAN**: folder berbagi dan pengaturan rawan; `hjav.exe lan`.
+
+## Uji
+- [x] Uji Linux dengan race detector, kompilasi amd64/386/arm64
+- [ ] `TestLANWindows` di Actions (firewall, ARP, kunci router, folder berbagi)
+- [ ] Dicoba di PC sebelum merge dan rilis
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+E
+sleep 15; gh run list --branch fitur-lan-security -L 2
+```
+
+Hasil:
+
+```
+558bb96 Merge pull request #11 from ryanbekabe/fitur-lindungi-folder-windows
+M  .github/workflows/build.yml
+M  README.md
+M  api.go
+M  dasbor/index.html
+M  internet/firewall.go
+M  konfigurasi.go
+A  lan.go
+A  lan/jaringan.go
+A  lan/jaringan_lain.go
+A  lan/jaringan_windows.go
+A  lan/lan_test.go
+A  lan/penjaga.go
+A  lan/perisai.go
+A  lan_test.go
+A  lan_windows_test.go
+M  layanan.go
+M  main.go
+M  pasang.go
+M  promosi/layanan-hanyajasa-com.json
+A  sistem/keamanan_lan.go
+A  sistem/keamanan_lan_test.go
+M  tray.go
+ * [new branch]      fitur-lan-security -> fitur-lan-security
+branch 'fitur-lan-security' set up to track 'origin/fitur-lan-security'.
+… (3 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+PR draft #13 sudah terbuka dan uji Windows sedang berjalan. Saya tunggu hasilnya.
+
+<details><summary>🔧 Bash — Wait for the Windows tests and show LAN results</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; timeout 580 gh run watch 51232547863 --exit-status --interval 20 >/dev/null 2>&1; echo "keluar $?"; gh run view 51232547863 | head -30; gh run view 51232547863 --log 2>/dev/null | grep -E "TestLANWindows|lan_windows_test|Contoh LAN|FAIL|panic" | cut -c
+```
+
+Hasil:
+
+```
+keluar 0
+
+✓ fitur-lan-security build ryanbekabe/HanyaJasa_Antivirus#13 · 51232547863
+Triggered via pull_request about 7 minutes ago
+
+JOBS
+✓ uji-windows in 3m55s (ID 158249222457)
+✓ kompilasi in 3m43s (ID 158251242350)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+uji-windows: .github#2
+
+! Restore cache failed: Dependencies file is not found in D:\a\HanyaJasa_Antivirus\HanyaJasa_Antivirus. Supported file pattern: go.sum
+uji-windows: .github#27
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+kompilasi: .github#2
+
+! Restore cache failed: Dependencies file is not found in /home/runner/work/HanyaJasa_Antivirus/HanyaJasa_Antivirus. Supported file pattern: go.sum
+kompilasi: .github#25
+
+
+ARTIFACTS
+HanyaJasaAV-windows
+… (65 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Update the project status note and confirm the tree is clean</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Bash — Repair the garbled status note</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+LAN Security v0.8.0 sudah di-commit dan di-push, PR draft-nya terbuka, dan **uji di Windows sungguhan lulus**: [PR #13](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/13). Belum di-merge dan belum dirilis, jadi pengguna masih memakai v0.7.1.
+
+## Yang terbukti di Windows
+- ✓ Router, perangkat, dan program yang menunggu sambungan terbaca.
+- ✓ Aturan firewall Perisai LAN terpasang dengan pengecualian alamat yang benar, lalu terhapus bersih.
+- ✓ Blokir perangkat dan kunci router bisa dipasang dan dilepas.
+- ✓ Folder berbagi yang terbuka untuk siapa saja dikenali dan bisa dihentikan, termasuk yang namanya memakai huruf non-Latin.
+
+Peringatan router palsu, percobaan masuk, dan worm baru diuji dengan data tiruan. Tampilan dasbornya juga belum dilihat di peramban.
+
+## Uji di PC Anda
+Unduh **HanyaJasaAV-windows** di bagian Artifacts pada [halaman hasil uji](https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51232547863), ekstrak, lalu pasang seperti biasa. Kemudian buka menu **LAN Security**:
+
+1. Nyalakan **Awasi jaringan**, pakai komputer seperti biasa beberapa jam, dan perhatikan apakah ada peringatan yang keliru.
+2. Klik **Cari perangkat**. Pastikan router, HP, dan perangkat lain muncul, lalu coba beri nama.
+3. Di **Perisai LAN**, tutup **Berbagi berkas & printer**. Folder berbagi di PC ini seharusnya tidak bisa dibuka dari komputer lain. Setelah itu isi IP komputer tersebut di daftar yang diizinkan dan coba lagi.
+4. Hapus centangnya, klik **Terapkan**, dan pastikan folder berbagi normal kembali.
+
+Jangan menutup **Remote Desktop** saat Anda sedang mengakses PC itu dari jauh, karena sambungannya bisa terputus.
+
+Kabari hasilnya, termasuk bila ada tampilan yang janggal. Kalau sudah baik, saya lanjutkan ke merge dan rilis v0.8.0.
+
+---
+
+## 🧑 Pengguna (2026-12-23 03:08 UTC)
+
+Untuk uji manual, sepertinya saat saya jalankan atau salin ke C:\Program Files\HanyaJasa Antivirus sepertinya lengket, bisakah agar langsung update saja?
+
+### 🤖 Asisten
+
+Saya periksa dulu apa yang terjadi saat versi baru dijalankan sementara versi lama masih terpasang dan menyala.
+
+<details><summary>🔧 Bash — Read install, takeover and version comparison code</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; git status -sb; sed -n 1,200p pasang.go; sed -n 245,330p pasang.go; cat klien.go pembaruan/pasang.go; cat pasang_windows_test.go; cat sistem/versi.go; grep -n "func.*[lL]ebihBaru\|func Bandingkan\|func.*Versi" -A14 pembaruan/pembaruan.go; cat buat_rili
+```
+
+Hasil:
+
+```
+## fitur-lan-security...origin/fitur-lan-security
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/user"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"hanyajasa/antivirus/internet"
+	"hanyajasa/antivirus/pembaruan"
+	"hanyajasa/antivirus/sistem"
+)
+
+const judul = "HanyaJasa Antivirus"
+
+func exeTerpasang() string { return filepath.Join(sistem.FolderPasang(), "HanyaJasaAV.exe") }
+
+// versiTerpasang menanyakan versi program di folder pemasangan; kosong bila belum terpasang.
+func versiTerpasang() string {
+	if _, err := os.Stat(exeTerpasang()); err != nil {
+		return ""
+… (634 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read self-update and Windows install helpers</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; cat aplikasi.go sistem/pasang_windows.go sistem/tunggal_windows.go; cat satu_test.go | head -80
+```
+
+Hasil:
+
+```
+package main
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"time"
+
+	"hanyajasa/antivirus/pembaruan"
+	"hanyajasa/antivirus/sistem"
+)
+
+// KeadaanAplikasi menjelaskan pembaruan program (bukan basis tanda) untuk dasbor.
+type KeadaanAplikasi struct {
+	Tersedia string `json:"tersedia,omitempty"` // versi baru yang belum dipasang
+	Dicek    string `json:"dicek,omitempty"`
+	Galat    string `json:"galat,omitempty"`
+	Proses   bool   `json:"proses"`
+}
+
+… (543 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Make running a new build replace the installed one directly, and add tests</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; grep -n "func MatikanProses" -B3 -A28 sistem/pelacak_windows.go; grep -n "func HashBerkas" mesin/*.go
+python3 - <<'E'
+def sub(f,*ps):
+    s=open(f).read()
+    for a,b in ps:
+        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)
+    open(f,'w').write(s)
+sub('pasang.go',
+('''	tanya := fmt.Sprintf("Pasang HanyaJasa Antivirus %s ke\\n%s?''','''	perbarui := perluPerbarui(ada, Versi, func() bool { return isiSama(exe, exeTerpasang()) })
+	tanya := fmt.Sprintf("Pasang HanyaJasa Antivirus %s ke\\n%s?'''),
+('''	if ada != "" {
+		tanya = fmt.Sprintf("HanyaJasa Antivirus %s sudah terpasang. Perbarui ke versi %s?", ada, Versi)
+	}
+	if (ada == "" || pembaruan.LebihBaru(Versi, ada)) && sistem.Tanya(judul, tanya) {
+''','''	// Yang sudah terpasang langsung diperbarui; izin Administrator dari Windows sudah menjadi konfirmasinya.
+	if perbarui || ada == "" && sistem.Tanya(judul, tanya) {
+'''),
+('''			sistem.BukaURL(alamatDasbor(c.port, c.token))
+		}
+		return true
+	}
+	if ada != "" {''','''			sistem.BukaURL(alamatDasbor(c.port, c.token))
+		} else {
+			sistem.PesanTunggu(judul, "Versi "+Versi+" belum menyala. Mulai ulang komputer, lalu jalankan lagi berkas ini.")
+		}
+		return true
+	}
+	if ada != "" {'''),
+('// mintaPasang menjalankan','''// perluPerbarui: versi lebih baru, atau versi sama dengan hasil kompilasi berbeda (uji manual).
+// Versi lebih lama tidak pernah menimpa yang terpasang.
+func perluPerbarui(ada, ini string, sama func() bool) bool {
+	return ada != "" && (pembaruan.LebihBaru(ini, ada) || ada == ini && !sama())
+}
+
+func isiSama(a, b string) bool {
+	x, err1 := mesin.HashBerkas(a)
+	y, err2 := mesin.HashBerkas(b)
+	return err1 == nil && err2 == nil && x == y
+}
+
+… (101 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+226-}
+227-
+228-// MatikanProses mengakhiri proses dan menunggu sampai benar-benar berhenti.
+229:func MatikanProses(pid int, jalur string, mulai int64) error {
+230-	h, _, err := bukaProses(pid, jalur, mulai, time.Time{})
+231-	if err != nil {
+232-		return err
+233-	}
+234-	defer syscall.CloseHandle(h)
+235-	if err := lepasKritis(pid, h); err != nil {
+236-		return err
+237-	}
+238-	if err := syscall.TerminateProcess(h, 1); err != nil {
+239-		return err
+240-	}
+241-	if s, _ := syscall.WaitForSingleObject(h, 5000); s != 0 {
+242-		return errors.New("proses belum berhenti")
+243-	}
+244-	return nil
+245-}
+mesin/saya.go:72:func HashBerkas(jalur string) (string, error) {
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+[HanyaJasa meminta sampel berkas] aneh.exe
+Buka dasbor untuk mengizinkan atau menolak.
+… (273 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Fix the Linux guard, retest, commit and push to the PR</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+python3 - <<'E'
+def sub(f,*ps):
+    s=open(f).read()
+    for a,b in ps:
+        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)
+    open(f,'w').write(s)
+sub('pasang.go',
+('''	galat := hentikanLewatAPI(dir)
+''','''	galat := hentikanLewatAPI(dir)
+	if sistem.FolderPasang() == "" { // bukan Windows
+		return galat
+	}
+'''),
+('''	if !sistem.KunciTunggal(dir) {
+		return errors.Join(''','''	bebas := false
+	for i := 0; i < 20 && !bebas; i++ { // kunci dilepas Windows sesaat setelah prosesnya berakhir
+		if bebas = sistem.KunciTunggal(dir); !bebas {
+			time.Sleep(250 * time.Millisecond)
+		}
+	}
+	if !bebas {
+		return errors.Join('''),
+('''		if err := mintaPasang(dir); err != nil {
+			sistem.PesanTunggu(''','''		pidLama := 0
+		if c, err := klienDari(dir); err == nil {
+			s, _ := c.status()
+			pidLama = s.PID
+		}
+		if err := mintaPasang(dir); err != nil {
+			sistem.PesanTunggu('''),
+('			return s.Versi == Versi && samaJalur(s.Exe, exeTerpasang())\n		}) {','			return s.Versi == Versi && s.PID != pidLama && samaJalur(s.Exe, exeTerpasang())\n		}) {'))
+E
+gofmt -l .; go vet ./... && GOOS=windows go vet ./... && GOOS=windows GOARCH=386 go vet . && go test -race ./... 2>&1 | grep -E "^(ok|FAIL|---|    \w+_test)" ; git status --short
+git add README.md aplikasi_test.go pasang.go pasang_windows_test.go && git commit -q -F - <<'E'
+Pemasangan manual langsung memperbarui yang terpasang
+
+Versi baru (atau hasil kompilasi berbeda dengan versi sama) langsung
+menggantikan setelah UAC, versi lama yang tidak menjawab ikut dihentikan,
+dan kegagalan kini ditampilkan.
+… (4 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+ok  	hanyajasa/antivirus	75.075s
+ok  	hanyajasa/antivirus/internet	(cached)
+ok  	hanyajasa/antivirus/lan	(cached)
+ok  	hanyajasa/antivirus/mesin	1.621s
+ok  	hanyajasa/antivirus/sistem	(cached)
+ok  	hanyajasa/antivirus/tanda	(cached)
+ M README.md
+ M aplikasi_test.go
+ M pasang.go
+ M pasang_windows_test.go
+in_progress		v0.8.0: LAN Security	build	fitur-lan-security	pull_request	51235346344	11s	2026-12-23T03:12:13Z
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — Wait for the Windows install test results</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; timeout 585 gh run watch 51235346344 --exit-status --interval 20 >/dev/null 2>&1; echo "keluar $?"; gh run view 51235346344 --json jobs -q '.jobs[]|.name+": "+.status+" "+(.conclusion//"")'; gh run view 51235346344 --log 2>/dev/null | grep -E "TestPasa
+```
+
+Hasil:
+
+```
+keluar 0
+uji-windows: completed success
+kompilasi: completed success
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	﻿2026-12-23T03:14:43.2627870Z ##[group]Run go test -count=1 -v -run "TestPasangCopot|TestTrayWindows" . ./sistem
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:14:43.2628388Z ^[[36;1mgo test -count=1 -v -run "TestPasangCopot|TestTrayWindows" . ./sistem^[[0m
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1970947Z === RUN   TestPasangCopot
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1972517Z     pasang_windows_test.go:57: HanyaJasaAV.exe [pasang]: Terpasang di C:\Program Files\HanyaJasa Antivirus
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1973914Z     pasang_windows_test.go:75: HanyaJasaAV.exe [latar]: 
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1975226Z     pasang_windows_test.go:76: HanyaJasaAV.exe [latar]: 
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1975962Z     pasang_windows_test.go:75: HanyaJasaAV.exe [latar]: 
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1976615Z     pasang_windows_test.go:76: HanyaJasaAV.exe [latar]: 
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1977390Z     pasang_windows_test.go:75: HanyaJasaAV.exe [latar]: 
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1978476Z     pasang_windows_test.go:76: HanyaJasaAV.exe [latar]: 
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1979798Z     pasang_windows_test.go:82: HanyaJasaAV.exe [pasang]: Terpasang di C:\Program Files\HanyaJasa Antivirus
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1980949Z     pasang_windows_test.go:90: HanyaJasaAV.exe [pasang]: Terpasang di C:\Program Files\HanyaJasa Antivirus
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1982529Z     pasang_windows_test.go:98: reg [add HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\HanyaJasaAV /v DisplayVersion /d 0.0.1 /f]: The operation completed successfu
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1984641Z     pasang_windows_test.go:106: HanyaJasaAV.exe [menu C:\Users\RUNNER~1\AppData\Local\Temp\TestPasangCopot1996267697\001\berkas uji.txt]: 
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1986478Z     pasang_windows_test.go:116: HanyaJasaAV.exe [copot C:\Users\runneradmin\AppData\Roaming\HanyaJasaAV --yakin]: HanyaJasa Antivirus sudah dicopot.
+uji-windows	Pasang & copot sungguhan (Program Files, Task Scheduler, menu Explorer, satu proses)	2026-12-23T03:15:02.1987498Z --- PASS: TestPasangCopot (17.37s)
+uji-windows	Pelacak ransomware sungguhan (audit, bekukan, lanjutkan, matikan)	2026-12-23T03:15:05.1028321Z     pelaku_windows_test.go:82: alarm selesai dalam 617.8346ms: &{ID:RW-FDC64C7A Waktu:2026-12-23 03:15:04 Berkas:[C:\Users\RUNNER~1\AppData\Local\Temp\TestPelacakWindows2082906212\002\Desktop\z
+uji-windows	LAN Security sungguhan (tabel ARP/TCP, firewall, kunci router, folder berbagi)	﻿2026-12-23T03:15:25.2152646Z ##[group]Run go test -count=1 -v -run "TestLANWindows" .
+uji-windows	LAN Security sungguhan (tabel ARP/TCP, firewall, kunci router, folder berbagi)	2026-12-23T03:15:25.2153205Z ^[[36;1mgo test -count=1 -v -run "TestLANWindows" .^[[0m
+uji-windows	LAN Security sungguhan (tabel ARP/TCP, firewall, kunci router, folder berbagi)	2026-12-23T03:15:26.6729081Z === RUN   TestLANWindows
+uji-windows	LAN Security sungguhan (tabel ARP/TCP, firewall, kunci router, folder berbagi)	2026-12-23T03:15:42.6198001Z --- PASS: TestLANWindows (16.12s)
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Bisa, dan sudah saya perbaiki: sekarang cukup **klik dua kali versi baru**, dan yang terpasang langsung diganti. Anda tidak perlu lagi menyalin apa pun ke Program Files.
+
+Uji pasang di Windows (GitHub Actions) lulus, termasuk saat versi lama tidak menjawab: tetap dihentikan, diganti, dan hanya tersisa satu proses. Alur klik dua kali dengan jendela izin Windows belum bisa diuji di sana, jadi perlu Anda coba di PC.
+
+## Kenapa terasa lengket
+Saya tidak bisa memastikan mana yang terjadi di PC Anda, tetapi ada tiga celah:
+
+| Penyebab | Sekarang |
+|---|---|
+| Windows mengunci `.exe` yang sedang berjalan, jadi menyalin manual gagal | Tidak perlu menyalin; aplikasi menghentikan versi lama lalu menggantinya sendiri |
+| Versi sama tetapi hasil kompilasi berbeda (0.8.0 di atas 0.8.0) diam-diam hanya membuka yang lama | Isinya dibandingkan; bila berbeda, langsung diganti |
+| Versi lama yang macet dianggap tidak berjalan, sehingga tetap hidup | Dihentikan paksa; bila tetap gagal, muncul pesan yang jelas |
+
+Versi yang lebih lama tetap tidak bisa menimpa versi yang lebih baru.
+
+## Cara mencobanya
+1. Unduh **HanyaJasaAV-windows** yang baru di bagian Artifacts pada [halaman hasil uji terbaru](https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51235346344). Unduhan sebelumnya belum berisi perbaikan ini.
+2. Ekstrak sampai ke folder yang berisi `HanyaJasaAV.exe`. Kebanyakan komputer memakai ZIP yang bertuliskan `amd64`.
+3. Klik dua kali **HanyaJasaAV.exe**, lalu pilih **Yes** pada izin Administrator.
+4. Tunggu sekitar setengah menit; dasbor terbuka sendiri. Pastikan tertulis **v0.8.0** di atas dan ada menu **LAN Security**.
+
+Izin Administrator tetap muncul sekali karena itu aturan Windows untuk menulis ke Program Files. Kalau muncul pesan galat, kirimkan tulisannya ke saya.
+
+Perbaikan ini sudah masuk ke [PR #13](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/13), yang masih draft. Setelah Anda coba dan hasilnya baik, saya lanjutkan ke merge dan rilis.
+
+---
+
+## 🧑 Pengguna (2026-12-23 03:24 UTC)
+
+Bisakah tambahkan fitur berikut yang mana yang paling mungkin untuk diterapkan untuk tambahan fitur dari LAN Security:
+Teknik deteksi
+
+• Sniffing (Wireshark, tcpdump, Zeek): merekam lalu lintas dari port mirroring/SPAN atau TAP.
+• IDS/IPS (Suricata, Snort): mencocokkan lalu lintas dengan pola serangan secara otomatis.
+• NetFlow/NDR: menemukan anomali volume dan arah koneksi.
+• EDR/antivirus: memantau proses dan file di komputer.
+• SIEM (Wazuh, ELK): mengorelasikan log dari banyak sumber.
+• Honeypot: sistem umpan untuk memancing penyerang.
+
+### 🤖 Asisten
+
+Yang paling cocok untuk aplikasi tanpa driver seperti ini adalah **honeypot** (port umpan). Kandidat kedua adalah versi kecil **SIEM**, yaitu membaca log login gagal di Windows. Saya cek dulu seberapa banyak kode pelacak log yang bisa dipakai ulang.
+
+<details><summary>🔧 Bash — Check existing Windows audit and event log helpers</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; git status -sb; git fetch -q; git log --oneline -3 origin/main; sed -n 1,226p sistem/pelacak_windows.go; cat sistem/pelacak.go; grep -n "AuditSemula" -B3 -A22 ransomware.go pelaku.go | head -200
+```
+
+Hasil:
+
+```
+## fitur-lan-security...origin/fitur-lan-security
+558bb96 Merge pull request #11 from ryanbekabe/fitur-lindungi-folder-windows
+c6b28f6 v0.7.1: berkas di folder Windows tidak dikarantina otomatis
+16e0c88 Merge pull request #10 from ryanbekabe/fitur-pengaman-database-virus
+//go:build windows
+
+package sistem
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+var (
+	ntdll           = syscall.NewLazyDLL("ntdll.dll")
+	procBekukan     = ntdll.NewProc("NtSuspendProcess")
+	procLanjutkan   = ntdll.NewProc("NtResumeProcess")
+	procAturProses  = ntdll.NewProc("NtSetInformationProcess")
+	procKritis      = kernel32.NewProc("IsProcessCritical")
+	procPindah      = kernel32.NewProc("MoveFileExW")
+	procTanyaAudit  = advapi32.NewProc("AuditQuerySystemPolicy")
+… (434 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Add LAN honeypot ports and failed-login watcher</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+python3 - <<'E'
+def sub(f,*ps):
+    s=open(f).read()
+    for a,b in ps:
+        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)
+    open(f,'w').write(s)
+# --- audit umum & pembaca event
+sub('sistem/pelacak_windows.go',
+('''	guidSistemBerks = syscall''','''	guidLogin       = syscall.GUID{Data1: 0x0CCE9215, Data2: 0x69AE, Data3: 0x11D9, Data4: [8]byte{0xBE, 0xD3, 0x50, 0x50, 0x54, 0x50, 0x30, 0x30}} // Logon/Logoff → Logon
+	guidSistemBerks = syscall'''),
+('''func AuditBerkas() (uint32, error) {
+''','''func AuditBerkas() (uint32, error) { return bacaAudit(&guidSistemBerks) }
+
+// AuditLogin membaca kebijakan audit "Logon" yang berlaku.
+func AuditLogin() (uint32, error) { return bacaAudit(&guidLogin) }
+
+func bacaAudit(sub *syscall.GUID) (uint32, error) {
+'''),
+('uintptr(unsafe.Pointer(&guidSistemBerks)), 1','uintptr(unsafe.Pointer(sub)), 1'),
+('''func AturAudit(isi uint32) error {
+''','''func AturAudit(isi uint32) error { return tulisAudit(guidSistemBerks, isi) }
+
+// AturAuditLogin menetapkan kebijakan audit "Logon".
+func AturAuditLogin(isi uint32) error { return tulisAudit(guidLogin, isi) }
+
+func tulisAudit(sub syscall.GUID, isi uint32) error {
+'''),
+('infoAudit{Sub: guidSistemBerks,','infoAudit{Sub: sub,'),
+('const hakProses =','''// LoginGagal membaca percobaan login lewat jaringan yang ditolak Windows (event 4625).
+func LoginGagal(lama time.Duration) ([]GagalLogin, error) {
+	out, err := keluaran("wevtutil", "qe", "Security", "/rd:true", "/c:3000", "/f:xml", "/uni:true",
+		fmt.Sprintf("/q:*[System[(EventID=4625) and TimeCreated[timediff(@SystemTime) <= %d]]]", lama.Milliseconds()))
+	if err != nil {
+		return nil, fmt.Errorf("log Security tidak bisa dibaca: %w", err)
+	}
+	return BacaLoginGagal(out), nil
+}
+
+const hakProses ='''))
+… (525 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Kompilasi bersih. Sekarang ujinya, termasuk login gagal dan port umpan sungguhan di Windows.
+
+<details><summary>🔧 Bash — Add tests and docs for the honeypot and login watcher, run everything</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; S=$SCRATCH
+cat > perangkap_test.go <<'E'
+package main
+
+import (
+	"errors"
+	"net"
+	"net/netip"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"hanyajasa/antivirus/lan"
+	"hanyajasa/antivirus/sistem"
+)
+
+func TestPerangkapLAN(t *testing.T) {
+	p, l, kini := pasangLAN(t), layananUji(t), time.Now()
+	if k := l.kfg.Ambil(); k.LANPerangkap || k.LANLogin || len(k.LANPort) == 0 {
+		t.Fatal("bawaan salah")
+	}
+	pesan := l.aturPelengkapLAN("lan_perangkap", true)
+	if !strings.Contains(pesan, "AKTIF di port 111, 1433, 5900") || !strings.Contains(pesan, "port 23 dilewati") {
+		t.Fatal(pesan)
+	}
+	if !l.kfg.Ambil().LANJaga || p.aturan[aturanPerangkap] != "izin 111,1433,5900" {
+		t.Fatalf("%+v", p.aturan)
+	}
+	// Sambungan sungguhan diterima lalu langsung ditutup. Dari komputer ini sendiri tidak dihitung.
+	c, err := net.Dial("tcp4", p.telinga[1433].Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := c.Read(make([]byte, 1)); err == nil || errors.Is(err, net.ErrClosed) {
+		t.Error("umpan mengirim sesuatu:", err)
+	}
+	c.Close()
+	for _, x := range []string{"192.168.1.5", "127.0.0.1", "8.8.8.8"} {
+… (219 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+ok  	hanyajasa/antivirus	80.825s
+ok  	hanyajasa/antivirus/internet	(cached)
+ok  	hanyajasa/antivirus/lan	1.108s
+ok  	hanyajasa/antivirus/mesin	(cached)
+ok  	hanyajasa/antivirus/sistem	1.489s
+ok  	hanyajasa/antivirus/tanda	(cached)
+#statusJudul 20 ok
+#rLan 12 ok
+#tblAlarmLan 1075 ok
+#lanTutup 127 ok
+#lanKunci 118 ok
+#lanIzin 118 ok
+#tblLan 975 ok
+#tblTerbuka 134 ok
+#tblLanAman 210 ok
+#tblBerbagi 364 ok
+3
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Uji Linux dan kompilasi Windows lulus. Saya push ke PR #13, seperti perbaikan sebelumnya, supaya uji Windows berjalan.
+
+<details><summary>🔧 Bash — Commit, push, and wait for Windows test results</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; git status --short; git add README.md api.go dasbor/index.html internet/firewall.go konfigurasi.go lan lan.go lan_test.go lan_windows_test.go main.go perangkap.go perangkap_test.go promosi/layanan-hanyajasa-com.json sistem && git commit -q -F - <<'E'
+LAN Security: port umpan (honeypot) dan pengawas login gagal
+
+Keduanya bawaan mati dan hanya memperingatkan. Port umpan dibuka untuk
+jaringan yang sama saja; audit login Windows dikembalikan saat dimatikan.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+E
+git push -q; sleep 12; R=$(gh run list --branch fitur-lan-security -L 1 --json databaseId -q '.[0].databaseId'); echo $R; git rev-parse --short HEAD; timeout 560 gh run watch $R --exit-status --interval 20 >/dev/null 2>&1; echo "keluar $?"; gh run view $R --json headSha,jobs -q '.headSha, (.jobs[]|.
+```
+
+Hasil:
+
+```
+ M README.md
+ M api.go
+ M dasbor/index.html
+ M internet/firewall.go
+ M konfigurasi.go
+ M lan.go
+ M lan/jaringan.go
+ M lan/penjaga.go
+ M lan_test.go
+ M lan_windows_test.go
+ M main.go
+ M promosi/layanan-hanyajasa-com.json
+ M sistem/lain.go
+ M sistem/pelacak.go
+ M sistem/pelacak_test.go
+ M sistem/pelacak_windows.go
+?? perangkap.go
+?? perangkap_test.go
+51238050519
+69aa648
+keluar 1
+69aa648a4d055d068115f05e9df7b9af836fa5da
+uji-windows: completed failure
+kompilasi: completed skipped
+--- FAIL: TestLANWindows (16.37s)
+… (4 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Use long program paths for firewall rules, push, and re-run Windows tests</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+python3 - <<'E'
+def sub(f,*ps):
+    s=open(f).read()
+    for a,b in ps:
+        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)
+    open(f,'w').write(s)
+sub('sistem/perintah_windows.go',('// Admin mengembalikan','''// JalurPanjang mengubah nama pendek (RUNNER~1) menjadi nama asli; Windows Firewall menolak nama pendek.
+func JalurPanjang(j string) string {
+	p, err := syscall.UTF16PtrFromString(j)
+	if err != nil {
+		return j
+	}
+	b := make([]uint16, 32768)
+	if n, err := syscall.GetLongPathName(p, &b[0], uint32(len(b))); err != nil || n == 0 || int(n) > len(b) {
+		return j
+	}
+	return syscall.UTF16ToString(b)
+}
+
+// Admin mengembalikan'''))
+sub('sistem/lain.go',('func PrioritasRendah() ','func JalurPanjang(j string) string { return j }\nfunc PrioritasRendah() '))
+sub('internet/firewall.go',
+('	return netsh("add", "rule", "name="+nama, "dir=in", "action=allow", "enable=yes", "profile=any", "protocol=TCP", "localport="+port, "remoteip=localsubnet", "program="+program)\n',
+'''	program = sistem.JalurPanjang(program)
+	if err := netsh("add", "rule", "name="+nama, "dir=in", "action=allow", "enable=yes", "profile=any", "protocol=TCP", "localport="+port, "remoteip=localsubnet", "program="+program); err != nil {
+		return fmt.Errorf("%w (%s)", err, program)
+	}
+	return nil
+'''),
+('	var dibuat []string\n	for _, arah := range []string{"out", "in"} {\n		n := nama','	program = sistem.JalurPanjang(program)\n	var dibuat []string\n	for _, arah := range []string{"out", "in"} {\n		n := nama'))
+E
+gofmt -w sistem internet; go vet ./... && GOOS=windows go vet ./... && go test ./internet ./sistem . 2>&1 | grep -E "^(ok|FAIL|---)"
+git add sistem internet && git commit -q -m "Firewall: pakai jalur program panjang, bukan nama pendek
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>" && git push -q; sleep 12; R=$(gh run list --branch fitur-lan-security -L 1 --json databaseId -q '.[0].databaseId'); timeout 480 gh run watch $R --exit-status --interval 20 >/dev/null 2>&1; echo "keluar $?"; gh run view $R --json headSha,jobs -q '.
+```
+
+Hasil:
+
+```
+ok  	hanyajasa/antivirus/internet	0.014s
+ok  	hanyajasa/antivirus/sistem	0.084s
+ok  	hanyajasa/antivirus	30.347s
+keluar 1
+4c193535e26de0f0683933cd8ee8b636206db4f5
+uji-windows: completed failure
+kompilasi: completed skipped
+51238720104
+--- FAIL: TestLANWindows (18.87s)
+    lan_windows_test.go:45: 1 perangkat di tabel ARP, router [{14 10.1.0.1}]
+    lan_windows_test.go:64: Inbound Block True 139 445 | 1.0.0.0-10.7.255.255 10.8.1.0-192.168.1.9 192.168.1.11-223.255.255.255 2000::/3 fc00::/7 fe80::/10
+    lan_windows_test.go:108: Perangkap LAN AKTIF di port 23, 111, 1433, 5900
+    lan_windows_test.go:162: 1 login gagal tercatat dari 10.1.0.119
+    lan_windows_test.go:165: audit login tidak dikembalikan
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — Fix audit policy restore, push, and re-run Windows tests</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+python3 - <<'E'
+s=open('sistem/pelacak_windows.go').read()
+a='''	if isi &^= auditKosong; isi == 0 {
+		isi = auditKosong
+	}
+	a := infoAudit{Sub: sub, Isi: isi}
+	r, _, err := procAturAudit.Call(uintptr(unsafe.Pointer(&a)), 1)
+	return galatWin(r&0xff, err)
+'''
+assert s.count(a)==1
+s=s.replace(a,'''	isi &^= auditKosong
+	kini, err := bacaAudit(&sub)
+	if err != nil {
+		return err
+	}
+	tulis := func(n uint32) error {
+		a := infoAudit{Sub: sub, Isi: n}
+		r, _, err := procAturAudit.Call(uintptr(unsafe.Pointer(&a)), 1)
+		return galatWin(r&0xff, err)
+	}
+	// Windows hanya menambahkan jenis yang disebut; untuk menguranginya, kosongkan dulu.
+	if isi == 0 || kini&^auditKosong&^isi != 0 {
+		if err := tulis(auditKosong); err != nil || isi == 0 {
+			return err
+		}
+	}
+	return tulis(isi)
+''')
+open('sistem/pelacak_windows.go','w').write(s)
+s=open('lan_windows_test.go').read()
+a='''	sistem.AturAuditLogin(semula &^ sistem.AuditGagal)
+'''
+assert s.count(a)==1
+s=s.replace(a,'''	for _, x := range []uint32{3, 1, 2, 0, 3, sistem.AuditSukses} { // berakhir tanpa pencatatan login gagal
+		if err := sistem.AturAuditLogin(x); err != nil {
+			t.Fatal(err)
+		}
+		if y, err := sistem.AuditLogin(); err != nil || y&3 != x {
+			t.Fatalf("audit %d terbaca %d %v", x, y, err)
+… (8 baris lagi dipotong)
+```
+
+Hasil:
+
+```
+keluar 0
+ed73c386d66db356b542718969f13552aaa9d6b1
+ed73c386d66db356b542718969f13552aaa9d6b1
+uji-windows: completed success
+kompilasi: completed success
+51239359761
+--- PASS: TestPasangCopot (15.89s)
+    pelaku_windows_test.go:82: alarm selesai dalam 907.6053ms: &{ID:RW-FFCF13E4 Waktu:2026-12-23 03:40:39 Berkas:[C:\Users\RUNNER~1\AppData\Local\Temp\TestPelacakWindows2250239606\002\Desktop\zz-umpan-hanyajasa-jangan-diubah.xlsx] Pelacak:true Pelaku:[{ID:1 PID:8 Mulai:1797997239459958400 Nama:penye
+--- PASS: TestPelacakWindows (10.96s)
+    lan_windows_test.go:45: 1 perangkat di tabel ARP, router [{14 10.1.0.1}]
+    lan_windows_test.go:64: Inbound Block True 139 445 | 1.0.0.0-10.7.255.255 10.8.1.0-192.168.1.9 192.168.1.11-223.255.255.255 2000::/3 fc00::/7 fe80::/10
+    lan_windows_test.go:108: Perangkap LAN AKTIF di port 23, 111, 1433, 5900
+    lan_windows_test.go:169: 2 login gagal tercatat dari 10.1.1.77
+    lan_windows_test.go:187: [perhatian] Folder berbagi: Izin berbagi mengubah isi diberikan kepada siapa saja: HJ Uji 'Кантор' $x. Ransomware di komputer lain bisa ikut mengunci isinya.
+    lan_windows_test.go:187: [baik] Jenis jaringan: Public atau domain; Windows membatasi akses dari perangkat lain.
+    lan_windows_test.go:187: [baik] Akun tanpa kata sandi: Tidak bisa dipakai masuk lewat jaringan.
+    lan_windows_test.go:187: [baik] Akses anonim: Dibatasi.
+    lan_windows_test.go:187: [tidak diketahui] Login tamu ke server berkas: Mengikuti bawaan edisi Windows ini.
+    lan_windows_test.go:187: [perhatian] Tanda tangan SMB: Tidak diwajibkan, sehingga login berbagi berkas bisa dibajak perangkat lain (serangan relay).
+    lan_windows_test.go:187: [perhatian] Pencarian nama LLMNR: Menyala (bawaan Windows). Perangkat jahat bisa menjawab nama palsu untuk mencuri hash kata sandi.
+    lan_windows_test.go:187: [baik] Folder berbagi: Tidak ada folder yang dibagikan.
+    lan_windows_test.go:187: [baik] Jenis jaringan: Public atau domain; Windows membatasi akses dari perangkat lain.
+    lan_windows_test.go:187: [baik] Akun tanpa kata sandi: Tidak bisa dipakai masuk lewat jaringan.
+    lan_windows_test.go:187: [baik] Akses anonim: Dibatasi.
+    lan_windows_test.go:187: [tidak diketahui] Login tamu ke server berkas: Mengikuti bawaan edisi Windows ini.
+… (4 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Update memory and the PR description</summary>
+
+(memori pribadi atau isi folder pengguna — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+Sudah saya tambahkan dua yang paling mungkin: **honeypot** dan **versi kecil SIEM**. Keduanya sudah di-push ke [PR #13](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/13), dan uji Windows di GitHub Actions lulus. Belum dicoba di PC dan belum dirilis.
+
+## Penilaian tiap teknik
+
+| Teknik | Keputusan | Alasan |
+|---|---|---|
+| **Honeypot** | ✅ Ditambahkan | Ringan, tanpa driver, dan jarang salah peringatan |
+| **SIEM** | ✅ Versi kecil | Membaca log login gagal Windows di komputer itu; belum menggabungkan log dari banyak komputer |
+| **NetFlow/NDR** | Sebagian sudah ada | Penjaga LAN mengenali arah koneksi yang janggal, tetapi belum mengukur volume |
+| **EDR/antivirus** | Sebagian sudah ada | Program berjalan, penghentian virus, dan pelacak ransomware |
+| **IDS/IPS** (Suricata, Snort) | ❌ Tidak cocok | Perlu driver penangkap paket dan terlalu berat untuk aplikasi ini |
+| **Sniffing** (SPAN/TAP) | ❌ Tidak cocok | Perlu driver, serta port mirroring di switch untuk melihat perangkat lain |
+
+## Fitur barunya
+Ada di menu **LAN Security**. Bawaannya mati, hanya memperingatkan, dan ikut menyalakan **Awasi jaringan**.
+
+- **Perangkap (port umpan):** membuka port palsu 23, 111, 1433, dan 5900. Perangkat di jaringan yang menyentuhnya dilaporkan dan bisa Anda blokir. Daftar port bisa diubah; jangan pakai port yang dibutuhkan program Anda, misalnya 3306 untuk XAMPP.
+- **Awasi login gagal:** memperingatkan bila satu alamat gagal login 8 kali dalam 10 menit, termasuk dari internet ke Remote Desktop.
+
+Uji Windows juga menemukan bug lama: pengaturan audit Windows tidak selalu kembali seperti semula setelah Perisai Ransomware dimatikan. Itu sudah diperbaiki.
+
+## Cara mencoba
+1. Unduh **HanyaJasaAV-windows** dari [hasil uji terbaru](https://github.com/ryanbekabe/HanyaJasa_Antivirus/actions/runs/51239359761), lalu klik dua kali `HanyaJasaAV.exe`. Versi 0.8.0 yang sudah terpasang akan langsung diganti.
+2. Nyalakan **Perangkap**. Dari komputer lain di jaringan yang sama, jalankan perintah ini di PowerShell: `Test-NetConnection <IP PC Anda> -Port 1433`. Peringatan seharusnya langsung muncul.
+3. Nyalakan **Awasi login gagal**. Dari komputer lain, buka folder berbagi PC ini dengan sandi salah minimal 8 kali. Peringatan muncul paling lama sekitar semenit. Pakai nama akun karangan agar akun asli Anda tidak terkunci.
+
+Suricata dan Wazuh lebih cocok menjadi **layanan terpisah** untuk kantor atau sekolah, dipasang di server lokal dengan port mirroring. VPS 2 GB Anda terlalu kecil untuk server Wazuh.
+
+Kabari hasil ujinya. Kalau sudah baik, saya lanjutkan ke merge dan rilis v0.8.0.
+
+---
+
+## 🧑 Pengguna (2026-12-23 03:51 UTC)
+
+Arsipkan percakapan ini agar masuk ke repo menjadi arsip saya, lalu lakukan commit merge dan rilis.
+
+### 🤖 Asisten
+
+(Pembuatan arsip ini, merge, dan rilis dikerjakan setelah titik ini, jadi tidak ikut terarsip.)
