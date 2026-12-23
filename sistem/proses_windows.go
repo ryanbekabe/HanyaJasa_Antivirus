@@ -14,32 +14,41 @@ var procNamaProses = kernel32.NewProc("QueryFullProcessImageNameW")
 
 // DaftarProses mengembalikan semua proses beserta induk dan waktu lahirnya.
 func DaftarProses() ([]Proses, error) {
+	var o []Proses
+	err := telusuriProses(func(p Proses, _ string, _ syscall.Handle) { o = append(o, p) })
+	return o, err
+}
+
+// telusuriProses memanggil f untuk setiap proses. h = 0 bila Windows menolak membukanya; hanya berlaku selama f berjalan.
+func telusuriProses(f func(p Proses, nama string, h syscall.Handle)) error {
 	nyalakanHak("SeDebugPrivilege") // proses milik akun lain; tanpa hak ini jalurnya kosong
 	h, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer syscall.CloseHandle(h)
 	var e syscall.ProcessEntry32
 	e.Size = uint32(unsafe.Sizeof(e))
-	var o []Proses
 	b := make([]uint16, 32768)
 	for err = syscall.Process32First(h, &e); err == nil; err = syscall.Process32Next(h, &e) {
 		p := Proses{PID: int(e.ProcessID), Induk: int(e.ParentProcessID)}
-		if x, err := syscall.OpenProcess(0x1000, false, e.ProcessID); err == nil { // PROCESS_QUERY_LIMITED_INFORMATION
-			n := uint32(len(b))
-			if r, _, _ := procNamaProses.Call(uintptr(x), 0, uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(&n))); r != 0 && n > 0 {
-				p.Jalur = jalurAsli(syscall.UTF16ToString(b[:n]))
-			}
-			var c, k, t, u syscall.Filetime
-			if syscall.GetProcessTimes(x, &c, &k, &t, &u) == nil {
-				p.Mulai = c.Nanoseconds()
-			}
-			syscall.CloseHandle(x)
+		x, err := syscall.OpenProcess(0x1000, false, e.ProcessID) // PROCESS_QUERY_LIMITED_INFORMATION
+		if err != nil {
+			f(p, syscall.UTF16ToString(e.ExeFile[:]), 0)
+			continue
 		}
-		o = append(o, p)
+		n := uint32(len(b))
+		if r, _, _ := procNamaProses.Call(uintptr(x), 0, uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(&n))); r != 0 && n > 0 {
+			p.Jalur = jalurAsli(syscall.UTF16ToString(b[:n]))
+		}
+		var c, k, t, u syscall.Filetime
+		if syscall.GetProcessTimes(x, &c, &k, &t, &u) == nil {
+			p.Mulai = c.Nanoseconds()
+		}
+		f(p, syscall.UTF16ToString(e.ExeFile[:]), x)
+		syscall.CloseHandle(x)
 	}
-	return o, nil
+	return nil
 }
 
 // ProgramBerjalan mengembalikan jalur program yang sedang berjalan, tanpa duplikat. Proses yang

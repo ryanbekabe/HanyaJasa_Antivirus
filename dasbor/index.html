@@ -7,12 +7,13 @@
 <style>
 :root{--hijau:#15803d;--kuning:#b45309;--merah:#b91c1c;--biru:#1d4ed8;--latar:#f4f6f8;--kartu:#fff;--teks:#1f2937;--redup:#6b7280;--garis:#e5e7eb}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--latar);color:var(--teks)}
-header{background:#0f172a;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}
+header{background:#0f172a;color:#fff;padding:14px var(--tepi);display:flex;align-items:center;gap:12px}
 header h1{font-size:18px;margin:0;font-weight:600}header small{color:#94a3b8}
-nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 24px;background:#fff;border-bottom:1px solid var(--garis)}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px calc(var(--tepi) - 14px);background:#fff;border-bottom:1px solid var(--garis)}
 nav button{background:none;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;color:var(--redup)}
 nav button.aktif{background:#e0e7ff;color:var(--biru);font-weight:600}
-main{max-width:1100px;margin:0 auto;padding:20px 24px}
+/* Judul, menu, dan isi memakai tepi kiri yang sama di layar lebar. */
+:root{--tepi:max(24px,calc(50% - 700px))}main{padding:20px var(--tepi)}
 section{display:none}section.aktif{display:block}
 .kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:18px;margin-bottom:16px}
 .kartu h2{font-size:16px;margin:0 0 10px}
@@ -37,6 +38,20 @@ input[type=text],textarea,select{width:100%;padding:8px;border:1px solid #cbd5e1
 textarea{min-height:90px;font-family:Consolas,monospace;font-size:13px}
 .baris{display:flex;gap:8px;margin:8px 0}.baris input,.baris select{flex:1;min-width:0}
 .redup{color:var(--redup);font-size:13px}.peringatan{background:#fef3c7;border:1px solid #fcd34d;padding:10px 14px;border-radius:8px;margin-bottom:16px}
+.kartu h2 button.tbl{font-size:13px}
+.sub{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--garis)}
+.sub button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;font:inherit;color:var(--redup)}
+.sub button.aktif{color:var(--biru);border-color:var(--biru);font-weight:600}
+.hal{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:13px}.hal .isi{flex:1;color:var(--redup)}
+.hal button{min-width:34px;padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font:inherit}
+.hal button.aktif{background:var(--biru);border-color:var(--biru);color:#fff}.hal button:disabled{opacity:.4;cursor:default}.hal select{width:auto;padding:4px 6px}
+a.kecil,button.kecil{border:0;background:none;padding:0;color:var(--biru);cursor:pointer;font:inherit;text-decoration:underline}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--biru);outline-offset:2px}
+#tblPohon{overflow-x:auto}#tblPohon th,#tblPohon td{white-space:nowrap;padding:3px 8px;overflow-wrap:normal}
+#tblPohon .angka{text-align:right;font-variant-numeric:tabular-nums}#tblPohon tr[data-p]{cursor:pointer}#tblPohon tr[data-p]:hover{background:#eef2ff}
+#tblPohon .potong{max-width:210px;overflow:hidden;text-overflow:ellipsis}#tblPohon .cmd{max-width:560px;font-family:Consolas,monospace;font-size:12px}
+#tblPohon .buka .potong{white-space:normal;overflow-wrap:anywhere}
+#tblPohon .lipat{display:inline-block;width:18px;border:0;background:none;padding:0;cursor:pointer;color:var(--redup);font:inherit}
 progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;display:none;max-width:420px}
 </style>
 </head>
@@ -60,6 +75,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <div class="peringatan" id="belumPasang" style="display:none">Aplikasi berjalan dari <b id="lokasiExe"></b>. Pasang ke <b id="lokasiPasang"></b> agar menyala otomatis dengan hak Administrator dan muncul di menu klik kanan Explorer. <button class="tbl" id="btnPasang">Pasang sekarang</button></div>
  <div class="peringatan" id="tanyaStatistik" style="display:none"><b>Bolehkah aplikasi mengirim statistik program ke HanyaJasa?</b><br><span id="statistikBaru" style="display:none"><b>Yang baru:</b> alamat IP internet komputer ini disimpan bersama statistik, agar kami bisa mengenali asal kiriman dan sebaran ancaman<span id="statistikBaruOS">; versi Windows juga ikut dikirim</span>. Statistik Anda saat ini tetap berjalan tanpa data itu sampai Anda menjawab. Bila tidak setuju, statistik dimatikan dan data Anda di server dihapus.<br></span>Hash program yang berjalan di komputer ini akan dicocokkan dengan basis data malware (misalnya VirusTotal dan MalwareBazaar) untuk menemukan ancaman baru.<br><b>Dikirim:</b> SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak. Server juga menyimpan <b>alamat IP</b> internet Anda dan waktu kiriman; alamat IP dihapus 90 hari setelah kiriman terakhir.<br><b>Tidak dikirim:</b> isi berkas, lokasi folder, nama pengguna, dan nama komputer.<br><span class="redup">Tidak wajib; semua perlindungan tetap bekerja bila ditolak. Bisa diubah kapan saja di menu Program Berjalan.</span><br><button class="tbl" onclick="jawabStatistik(true)">Setuju</button> <button class="tbl" onclick="jawabStatistik(false)">Tidak setuju</button> <button class="tbl abu" onclick="pratinjau()">Lihat data yang akan dikirim</button></div>
  <div class="peringatan" id="adaBuronan" style="display:none"><b>HanyaJasa meminta sampel <span id="nBuronan"></span> berkas di komputer ini.</b> Belum ada yang dikirim. <button class="tbl" onclick="buka('karantina');$('#kBuronan').scrollIntoView()">Lihat & putuskan</button></div>
+ <div class="peringatan" id="catatMati2" style="display:none"><b>Hentikan virus yang sedang berjalan belum bekerja penuh</b> karena pencatatan program mati. <button class="tbl" data-nyalakan="catat_program">Nyalakan</button></div>
  <div class="kartu status"><div class="lencana" id="lencana">✓</div><div><b id="statusJudul" style="font-size:18px">Memuat…</b><div class="redup" id="statusRinci"></div></div></div>
  <div class="grid">
   <div class="item"><div><b>Perlindungan waktu-nyata</b><span id="rPantau"></span></div><label class="saklar"><input type="checkbox" data-fitur="pantau"><i></i></label></div>
@@ -114,15 +130,22 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <textarea id="tImpor"></textarea><p><button class="tbl" id="btnImpor">Impor</button></p></div>
  <div class="kartu"><h2>Daftar Tanda Saya</h2><div id="tTolak"></div><div id="tblTanda"></div><p class="redup" id="tBerkas"></p></div></section>
 
-<section id="program"><div class="kartu"><h2>Pencatatan & statistik</h2><div class="grid">
+<section id="program"><div class="sub" id="subP"><button data-sub="jalan" class="aktif">Sedang berjalan</button><button data-sub="riwayat">Pernah berjalan <span id="nRiwayat"></span></button><button data-sub="atur">Pencatatan & statistik</button></div>
+ <div class="peringatan" id="catatMati" style="display:none"><b>Pencatatan program mati.</b> Program yang sedang berjalan tidak ikut diperiksa dan daftar Pernah berjalan tidak bertambah. <span id="catatVirus">Virus baru dihentikan bila berkasnya ditemukan lewat pemindaian. </span><button class="tbl" data-nyalakan="catat_program">Nyalakan</button></div>
+ <div data-panel="jalan">
+ <div class="kartu"><h2>Program yang sedang berjalan <label style="float:right;font-weight:400;font-size:13px"><input type="checkbox" id="pohonOto" checked> Segarkan tiap 3 detik</label></h2>
+ <p class="redup">Program anak ditampilkan di bawah program yang menjalankannya. Klik baris untuk melihat baris perintah selengkapnya. Data ini hanya ditampilkan, tidak disimpan atau dikirim; baris perintah bisa memuat kata sandi, jadi periksa dulu sebelum membagikan tangkapan layar.</p>
+ <div class="baris"><input type="text" id="cariPohon" placeholder="Saring nama, PID, perusahaan, atau baris perintah"></div><div id="rPohon"></div><div id="tblPohon"></div></div></div>
+ <div data-panel="riwayat" style="display:none">
+ <div class="kartu"><h2>Program yang pernah berjalan <button class="tbl abu" style="float:right" id="btnKosong">Kosongkan catatan</button></h2>
+ <p class="redup">Program yang hanya berjalan beberapa detik bisa terlewat. Tautan VirusTotal membuka situsnya dan mengirim hash program itu ke sana.</p>
+ <div class="baris"><input type="text" id="cariP" placeholder="Cari nama, lokasi, atau hash"><select id="saringP" style="flex:0 1 230px" aria-label="Tampilkan"><option value="">Semua program</option><option value="bahaya">Berbahaya / Mencurigakan</option><option value="jalan">Sedang berjalan</option><option value="saya">Saya tandai sendiri</option></select></div><div id="tblProgram"></div></div></div>
+ <div data-panel="atur" style="display:none"><div class="kartu"><h2>Pencatatan & statistik</h2><div class="grid">
   <div class="item"><div><b>Catat program yang berjalan</b><span>diperiksa tiap 15 detik, disimpan hanya di komputer ini</span></div><label class="saklar"><input type="checkbox" data-fitur="catat_program"><i></i></label></div>
   <div class="item"><div><b>Hentikan virus yang sedang berjalan</b><span>Berbahaya: langsung dimatikan dan dikarantina. Mencurigakan: dibekukan dulu, lalu Anda yang memutuskan. Program Windows hanya dilaporkan. Butuh pencatatan program menyala.</span></div><label class="saklar"><input type="checkbox" data-fitur="matikan_virus"><i></i></label></div>
   <div class="item"><div><b>Kirim statistik ke HanyaJasa</b><span id="rStatistik"></span></div><label class="saklar"><input type="checkbox" id="sStatistik"><i></i></label></div></div>
  <p class="redup">Statistik berisi SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak; server juga menyimpan alamat IP Anda (dihapus 90 hari setelah kiriman terakhir). Tanpa isi berkas, lokasi folder, nama pengguna, atau nama komputer. Bila dimatikan, data yang pernah dikirim dari komputer ini dihapus dari server. <a href="#" id="aPratinjau">Lihat data yang akan dikirim</a></p></div>
- <div class="kartu" id="kPratinjau" style="display:none"><h2>Data yang akan dikirim</h2><textarea id="tPratinjau" readonly style="min-height:200px"></textarea></div>
- <div class="kartu"><h2>Program yang pernah berjalan <button class="tbl abu" style="float:right" id="btnKosong">Kosongkan catatan</button></h2>
- <p class="redup">Program yang hanya berjalan beberapa detik bisa terlewat. Tautan VirusTotal membuka situsnya dan mengirim hash program itu ke sana.</p>
- <div class="baris"><input type="text" id="cariP" placeholder="Saring nama, lokasi, atau hash"></div><div id="tblProgram"></div></div></section>
+ <div class="kartu" id="kPratinjau" style="display:none"><h2>Data yang akan dikirim</h2><textarea id="tPratinjau" readonly style="min-height:200px"></textarea></div></div></section>
 
 <section id="keamanan"><div class="kartu"><h2>Pemeriksaan Keamanan Windows <button class="tbl abu" style="float:right" id="btnAman">Periksa lagi</button></h2>
  <p class="redup">Mencari pengaturan Windows yang memudahkan serangan. Hanya membaca, tidak mengubah apa pun, dan hasilnya tidak dikirim ke mana-mana.</p><div id="tblAman"></div></div></section>
@@ -200,9 +223,24 @@ async function api(u,o={}){const r=await fetch(u,{...o,headers:{'X-Token':tok,'C
 const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b)});
 function pesan(t){const p=$('#pesan');p.textContent=t;p.style.display='block';clearTimeout(p.t);p.t=setTimeout(()=>p.style.display='none',5000);}
 function buka(h){$$('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.h==h));$$('section').forEach(s=>s.classList.toggle('aktif',s.id==h));
- ({karantina:()=>{muatKarantina();muatBuronan()},tandasaya:muatTanda,program:muatProgram,keamanan:muatAman,pindai:muatJadwal,internet:()=>{muatFW();muatKoneksi()},lan:()=>{muatLan();periksaLan()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
+ ({karantina:()=>{muatKarantina();muatBuronan()},tandasaya:muatTanda,program:()=>{muatProgram();muatPohon()},keamanan:muatAman,pindai:muatJadwal,internet:()=>{muatFW();muatKoneksi()},lan:()=>{muatLan();periksaLan()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
 $$('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.h));
 function tabel(kolom,baris){if(!baris.length)return '<p class="redup">Kosong.</p>';return '<table><tr>'+kolom.map(k=>'<th>'+k+'</th>').join('')+'</tr>'+baris.join('')+'</table>';}
+
+// ---- Daftar berhalaman ----
+const daftarHal={},perHal=()=>+localStorage.getItem('perHal')||25;
+// berhalaman menampilkan satu halaman dari d; halaman yang sedang dibuka tetap saat isinya dimuat ulang.
+function berhalaman(id,kolom,d,baris){const h=daftarHal[id]??={n:1};Object.assign(h,{kolom,d,baris});
+ const per=perHal(),jml=Math.max(1,Math.ceil(d.length/per));h.n=Math.min(Math.max(1,h.n),jml);const a=(h.n-1)*per;
+ const no=[...new Set([1,h.n-1,h.n,h.n+1,jml])].filter(n=>n>=1&&n<=jml),t=(n,isi,x='')=>'<button data-hal="'+n+'" data-id="'+id+'" '+x+'>'+isi+'</button>';
+ $('#'+id).innerHTML=tabel(kolom,d.slice(a,a+per).map(baris))+(d.length<=25?'':'<div class="hal"><span class="isi">'+(a+1).toLocaleString('id')+'–'+Math.min(a+per,d.length).toLocaleString('id')+' dari '+d.length.toLocaleString('id')+'</span>'
+  +(jml<2?'':t(h.n-1,'‹ Sebelumnya',h.n<2?'disabled':'')+no.map((n,i)=>(i&&n-no[i-1]>1?'<span>…</span>':'')+t(n,n.toLocaleString('id'),n==h.n?'class="aktif" aria-current="page"':'')).join('')+t(h.n+1,'Berikutnya ›',h.n>=jml?'disabled':''))
+  +'<select data-per="'+id+'" aria-label="Jumlah per halaman">'+[25,50,100].map(n=>'<option value="'+n+'"'+(n==per?' selected':'')+'>'+n+' per halaman</option>').join('')+'</select></div>');}
+function keHal(id,n){const h=daftarHal[id];h.n=n;berhalaman(id,h.kolom,h.d,h.baris);}
+document.addEventListener('click',e=>{const b=e.target.dataset||{};if(b.hal){keHal(b.id,+b.hal);const k=$('#'+b.id).closest('.kartu');if(k.getBoundingClientRect().top<0)k.scrollIntoView();}
+ if(b.salin)navigator.clipboard.writeText(b.salin).then(()=>pesan('Hash disalin'),()=>pesan('Tidak bisa menyalin: '+b.salin));
+ if(b.nyalakan)$('input[data-fitur="'+b.nyalakan+'"]').click();});
+document.addEventListener('change',e=>{const id=e.target.dataset.per;if(!id)return;localStorage.setItem('perHal',e.target.value);keHal(id,1);});
 
 let st={},versiAwal;
 async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#statusJudul').textContent='Tidak terhubung: '+e.message;return;}
@@ -212,6 +250,7 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
 
  $('#adaBuronan').style.display=st.buronan?'block':'none';$('#nBuronan').textContent=st.buronan;
+ $('#catatMati').style.display=st.catat_program?'none':'block';$('#catatVirus').style.display=st.matikan_virus?'inline':'none';$('#catatMati2').style.display=st.matikan_virus&&!st.catat_program?'block':'none';
  tampilAlarm();tampilVirus();tampilAlarmLan();$('#rLan').textContent=st.lan_jaga?(st.lan_alarm.length?st.lan_alarm.length+' peringatan':'jaringan diawasi'):'mati; mengenali serangan dari jaringan lokal';
  const sb=st.statistik=='ya'&&!(st.statistik_os&&st.statistik_ip);$('#statistikBaruOS').style.display=st.statistik_os?'none':'inline';$('#statistikBaru').style.display=sb?'inline':'none';$('#tanyaStatistik').style.display=!st.statistik||sb?'block':'none';
  const ra=st.alarm_ransomware,aman=st.pantau&&st.web&&st.ip&&!ra;$('#lencana').style.background=ra?'var(--merah)':aman?'var(--hijau)':(st.pantau?'var(--kuning)':'var(--merah)');$('#lencana').textContent=aman?'✓':'!';
@@ -283,7 +322,7 @@ async function muatAman(){const t=$('#tblAman'),b=$('#btnAman');b.disabled=true;
 $('#btnAman').onclick=muatAman;
 async function pindai(j){try{await post('/api/pindai',{jenis:j,jalur:j=='jalur'?[$('#jalur').value]:[]});buka('pindai');muatStatus();}catch(e){pesan(e.message)}}
 
-async function muatKarantina(){const d=await api('/api/karantina');$('#tblKarantina').innerHTML=tabel(['Waktu','Ancaman','Lokasi asal','ID',''],d.map(i=>'<tr><td class="pas">'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl abu" data-s="'+esc(i.id)+'" data-n="'+esc(i.asal)+'">Kirim sampel</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>'));}
+async function muatKarantina(){const d=await api('/api/karantina');berhalaman('tblKarantina',['Waktu','Ancaman','Lokasi asal','ID',''],d,i=>'<tr><td class="pas">'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl abu" data-s="'+esc(i.id)+'" data-n="'+esc(i.asal)+'">Kirim sampel</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>');}
 $('#tblKarantina').onclick=async e=>{const p=e.target.dataset.p,h=e.target.dataset.h;if(e.target.dataset.s)return kirimSampel(e.target,{id:e.target.dataset.s},e.target.dataset.n);if(!p&&!h)return;
  if(p&&!confirm('Pulihkan berkas ini dan tandai sebagai aman? Lakukan hanya bila Anda yakin berkas ini tidak berbahaya.'))return;
  if(h&&!confirm('Hapus permanen berkas ini?'))return;
@@ -375,12 +414,14 @@ async function cariSumber(){const b=$('#btnCari'),d=$('#hasilSumber');b.disabled
  }catch(e){d.innerHTML='<p class="t-galat">'+esc(e.message)+'</p>'}b.disabled=false;}
 $('#btnCari').onclick=cariSumber;
 $('#hasilSumber').onclick=e=>matikanSumber(hs?.temuan[e.target.dataset.i],cariSumber);
-async function muatPeristiwa(){const d=await api('/api/peristiwa');$('#tblPeristiwa').innerHTML=tabel(['Waktu','Jenis','Keterangan'],d.map(p=>'<tr><td class="pas">'+esc(p.waktu)+'</td><td class="pas t-'+esc(p.jenis)+'">'+esc(p.jenis)+'</td><td>'+esc(p.pesan)+'</td></tr>'));}
+let peristiwaLalu='';
+async function muatPeristiwa(){const d=await api('/api/peristiwa'),j=JSON.stringify(d);if(j==peristiwaLalu)return;peristiwaLalu=j; // dimuat tiap 2 detik: jangan mengganggu bila tidak ada yang baru
+ berhalaman('tblPeristiwa',['Waktu','Jenis','Keterangan'],d,p=>'<tr><td class="pas">'+esc(p.waktu)+'</td><td class="pas t-'+esc(p.jenis)+'">'+esc(p.jenis)+'</td><td>'+esc(p.pesan)+'</td></tr>');}
 // ---- Tanda Saya ----
 let dt=[];
 async function muatTanda(){try{const r=await api('/api/tanda-saya');dt=r.daftar;$('#tBerkas').textContent='Tersimpan di '+r.berkas;}catch(e){pesan(e.message);return}
- $('#tblTanda').innerHTML=(dt.length>500?'<p class="redup">Menampilkan 500 terakhir dari '+dt.length.toLocaleString('id')+' tanda.</p>':'')+tabel(['Jenis','Nama','Isi',''],dt.map((t,i)=>{const b=t.split('|'),h=b[0]=='sha256';
-  return '<tr><td class="pas">'+(h?'Hash':'Pola, bobot '+esc(b[2]))+'</td><td>'+esc(h?b[2]:b[1])+'</td><td>'+esc(h?b[1]:(b[3]&&b[3]!='*'?b[3]+': ':'')+b.slice(4).join(' + '))+'</td><td><button class="tbl merah" data-i="'+i+'">Hapus</button></td></tr>'}).slice(-500).reverse());}
+ berhalaman('tblTanda',['Jenis','Nama','Isi',''],dt.map((t,i)=>[t,i]).reverse(),([t,i])=>{const b=t.split('|'),h=b[0]=='sha256';
+  return '<tr><td class="pas">'+(h?'Hash':'Pola, bobot '+esc(b[2]))+'</td><td>'+esc(h?b[2]:b[1])+'</td><td>'+esc(h?b[1]:(b[3]&&b[3]!='*'?b[3]+': ':'')+b.slice(4).join(' + '))+'</td><td><button class="tbl merah" data-i="'+i+'">Hapus</button></td></tr>'});}
 async function tambahTanda(baris){try{const r=await post('/api/tanda-saya/tambah',{baris});const x=r.tolak||[];
   $('#tTolak').innerHTML=x.length?'<div class="peringatan"><b>'+x.length+' baris ditolak</b><br>'+x.slice(0,20).map(esc).join('<br>')+(x.length>20?'<br>…':'')+'</div>':'';
   pesan(r.masuk?r.masuk+' tanda ditambahkan. Pindai ulang untuk mencari berkasnya.':'Tidak ada tanda yang ditambahkan'+(x.length==1?': '+x[0]:''));await muatTanda();muatStatus();return r.masuk;}catch(e){pesan(e.message);return 0}}
@@ -394,13 +435,17 @@ $('#btnImpor').onclick=async()=>{if(await tambahTanda($('#tImpor').value.split('
 // ---- Program Berjalan ----
 let dp=[],dpSaya={};
 const ditandaiSaya=x=>dpSaya[x.sha256]||(x.ancaman||'').startsWith('Saya.');
-async function muatProgram(){try{const r=await api('/api/program');dp=r.daftar;dpSaya=r.saya||{};$('#sStatistik').checked=r.statistik=='ya';
+async function muatProgram(){try{const r=await api('/api/program');dp=r.daftar;dpSaya=r.saya||{};$('#nRiwayat').textContent=dp.length?'('+dp.length.toLocaleString('id')+')':'';$('#sStatistik').checked=r.statistik=='ya';
   const n=dp.filter(x=>x.dikirim).length;$('#rStatistik').textContent=(r.statistik=='ya'?n+' hash sudah dikirim':r.menunggu_hapus?'mati; data di server sedang dihapus':'mati; tidak ada yang dikirim')+(r.galat?' · '+r.galat:'');tampilProgram();}catch(e){pesan(e.message)}}
-function tampilProgram(){const c=$('#cariP').value.toLowerCase(),u={Berbahaya:0,Mencurigakan:1};
- const d=dp.filter(x=>(x.nama+x.jalur+x.sha256).toLowerCase().includes(c)).sort((a,b)=>(u[a.tingkat]??2)-(u[b.tingkat]??2)||b.berjalan-a.berjalan);
- $('#tblProgram').innerHTML='<p><b>'+dp.filter(x=>x.berjalan).length+' sedang berjalan</b>, '+dp.length+' tercatat'+(d.length>300?' (menampilkan 300)':'')+'</p>'+tabel(['Program','SHA-256','Terakhir terlihat','Hasil pindai',''],d.slice(0,300).map(x=>
-  '<tr><td><b>'+esc(x.nama)+'</b><br><span class="redup">'+esc(x.jalur)+'</span></td><td>'+esc(x.sha256)+'<br><a href="https://www.virustotal.com/gui/file/'+esc(x.sha256)+'" target="_blank" rel="noopener noreferrer">Cek di VirusTotal</a></td><td class="pas">'+(x.berjalan?'sedang berjalan':esc(x.terakhir.slice(0,16)))+'</td><td class="t-'+esc(x.tingkat)+'">'+esc(x.tingkat)+' '+esc(x.ancaman||'')+'</td><td>'+(ditandaiSaya(x)?'<button class="tbl" data-b="'+esc(x.sha256)+'">Batalkan tanda</button>':'<button class="tbl abu" data-t="'+esc(x.sha256)+'">Tandai berbahaya</button>')+'</td></tr>'));}
-$('#cariP').oninput=tampilProgram;
+const saringan={bahaya:x=>['Berbahaya','Mencurigakan'].includes(x.tingkat),jalan:x=>x.berjalan,saya:ditandaiSaya};
+function tampilProgram(){const c=$('#cariP').value.trim().toLowerCase(),f=saringan[$('#saringP').value],u={Berbahaya:0,Mencurigakan:1};
+ const d=dp.filter(x=>(!f||f(x))&&(x.nama+' '+x.jalur+' '+x.sha256).toLowerCase().includes(c)).sort((a,b)=>(u[a.tingkat]??2)-(u[b.tingkat]??2)||b.berjalan-a.berjalan);
+ berhalaman('tblProgram',['Program','SHA-256','Terakhir terlihat','Hasil pindai',''],d,x=>
+  '<tr><td><b>'+esc(x.nama)+'</b><br><span class="redup">'+esc(x.jalur)+'</span></td><td class="pas"><span title="'+esc(x.sha256)+'">'+esc(x.sha256.slice(0,16))+'…</span><br><button class="kecil" data-salin="'+esc(x.sha256)+'">Salin</button> · <a class="kecil" href="https://www.virustotal.com/gui/file/'+esc(x.sha256)+'" target="_blank" rel="noopener noreferrer">Cek di VirusTotal</a></td><td class="pas">'+(x.berjalan?'sedang berjalan':esc(x.terakhir.slice(0,16)))+'</td><td class="t-'+esc(x.tingkat)+'">'+esc(x.tingkat)+' '+esc(x.ancaman||'')+'</td><td>'+(ditandaiSaya(x)?'<button class="tbl" data-b="'+esc(x.sha256)+'">Batalkan tanda</button>':'<button class="tbl abu" data-t="'+esc(x.sha256)+'">Tandai berbahaya</button>')+'</td></tr>');}
+function subProgram(n){$$('#subP button').forEach(b=>b.classList.toggle('aktif',b.dataset.sub==n));$$('#program [data-panel]').forEach(p=>p.style.display=p.dataset.panel==n?'block':'none');n=='jalan'?muatPohon():muatProgram();}
+$('#subP').onclick=e=>{const b=e.target.closest('button');if(b)subProgram(b.dataset.sub);};
+const saringUlang=()=>{(daftarHal.tblProgram??={}).n=1;tampilProgram();};
+$('#cariP').oninput=$('#saringP').onchange=saringUlang;
 $('#tblProgram').onclick=async e=>{const y=dp.find(p=>p.sha256==e.target.dataset.b);
  if(y){if(!confirm('Batalkan tanda berbahaya pada program ini?\n\n'+y.jalur+'\n\nBerkas yang dikarantina karena tanda ini dipulihkan ke tempat asalnya. Lakukan hanya bila Anda mengenal programnya.'))return;
   e.target.disabled=true;try{pesan((await post('/api/tanda-saya/batal',{baris:[y.sha256]})).ok);}catch(x){pesan(x.message)}muatProgram();muatStatus();return}
@@ -409,8 +454,35 @@ $('#tblProgram').onclick=async e=>{const y=dp.find(p=>p.sha256==e.target.dataset
 $('#btnKosong').onclick=async()=>{if(!confirm('Kosongkan catatan program di komputer ini?'))return;try{await post('/api/program/kosongkan',{});pesan('Catatan dikosongkan');}catch(e){pesan(e.message)}muatProgram();};
 async function jawabStatistik(s){try{await post('/api/program/statistik',{setuju:s});pesan(s?'Terima kasih. Statistik akan dikirim berkala.':'Baik, tidak ada yang dikirim.');}catch(e){pesan(e.message)}muatStatus();if($('#program').classList.contains('aktif'))setTimeout(muatProgram,1500);}
 $('#sStatistik').onchange=e=>jawabStatistik(e.target.checked);
-async function pratinjau(){try{const k=await api('/api/program/pratinjau');k.id=k.id||'(dibuat acak setelah Anda setuju)';buka('program');$('#kPratinjau').style.display='block';$('#tPratinjau').value=JSON.stringify(k,null,1);$('#kPratinjau').scrollIntoView();}catch(e){pesan(e.message)}}
+async function pratinjau(){try{const k=await api('/api/program/pratinjau');k.id=k.id||'(dibuat acak setelah Anda setuju)';buka('program');subProgram('atur');$('#kPratinjau').style.display='block';$('#tPratinjau').value=JSON.stringify(k,null,1);$('#kPratinjau').scrollIntoView();}catch(e){pesan(e.message)}}
 $('#aPratinjau').onclick=e=>{e.preventDefault();pratinjau();};
+// ---- Pohon proses ----
+let pohon=[],pohonLalu={},pohonJeda,pohonSibuk=false;
+const lipatan=new Set(),terbuka=new Set(),kunciP=x=>x.pid+'-'+x.mulai;
+const ukuranKB=b=>b?Math.round(b/1024).toLocaleString('id')+' K':'';
+async function muatPohon(){clearTimeout(pohonJeda);if(pohonSibuk||terkunci||!$('#program').classList.contains('aktif')||$('#program [data-panel=jalan]').style.display=='none')return;
+ const oto=$('#pohonOto').checked,pilih=getSelection();let lagi=3000;
+ // jangan mengganti isi tabel saat teksnya sedang disorot untuk disalin
+ if(!document.hidden&&!(pohon.length&&!pilih.isCollapsed&&$('#tblPohon').contains(pilih.anchorNode))){pohonSibuk=true;
+  try{const r=await api('/api/program/pohon'),kini={};
+   for(const x of r.daftar){const k=kunciP(x),l=pohonLalu[k];kini[k]={cpu:x.cpu,w:r.waktu};x.persen=l&&r.waktu>l.w?Math.min(100,(x.cpu-l.cpu)/(r.waktu-l.w)/r.inti*100):null;}
+   if(!pohon.length)lagi=1000; // persentase CPU butuh dua pembacaan
+   pohon=r.daftar;pohonLalu=kini;tampilPohon();}catch(e){$('#rPohon').innerHTML='<p class="redup">'+esc(e.message)+'</p>'}
+  pohonSibuk=false;}
+ if(oto||lagi==1000)pohonJeda=setTimeout(muatPohon,lagi);}
+function saringPohon(d,c){ // yang cocok beserta semua induknya; tanpa saringan, cabang yang dilipat disembunyikan
+ if(!c){let batas=-1;return d.filter(x=>{if(batas>=0&&x.dalam>batas)return false;batas=lipatan.has(kunciP(x))?x.dalam:-1;return true;});}
+ const o=[];let perlu=-1;for(let i=d.length-1;i>=0;i--){const x=d[i],k=(x.nama+' '+x.pid+' '+x.keterangan+' '+x.perusahaan+' '+x.jalur+' '+x.perintah).toLowerCase().includes(c);
+  if(k||x.dalam<perlu){o.unshift(x);perlu=x.dalam;}else if(x.dalam<=perlu)perlu=x.dalam;}
+ return o;}
+function tampilPohon(){const c=$('#cariPohon').value.trim().toLowerCase(),punya=new Set(pohon.filter((x,i)=>pohon[i+1]?.dalam>x.dalam).map(kunciP));
+ $('#rPohon').innerHTML='<p><b>'+pohon.length+' proses</b></p>';
+ $('#tblPohon').innerHTML=tabel(['Program','CPU','Memori privat','Memori kerja','PID','Keterangan','Perusahaan','Baris perintah'],saringPohon(pohon,c).map(x=>{const k=kunciP(x);
+  return '<tr data-p="'+esc(k)+'"'+(terbuka.has(k)?' class="buka"':'')+'><td title="'+esc(x.jalur)+'" style="padding-left:'+(8+x.dalam*18)+'px">'+(punya.has(k)&&!c?'<button class="lipat" data-l="'+esc(k)+'">'+(lipatan.has(k)?'▸':'▾')+'</button>':'<span class="lipat"></span>')+'<b>'+esc(x.nama)+'</b>'+(['Berbahaya','Mencurigakan'].includes(x.tingkat)?' <span class="t-'+x.tingkat+'">'+x.tingkat+' '+esc(x.ancaman)+'</span>':'')
+   +'</td><td class="angka">'+(x.persen==null?'':x.persen<.01?(x.persen>0?'&lt; 0,01':''):x.persen.toLocaleString('id',{maximumFractionDigits:2}))+'</td><td class="angka">'+ukuranKB(x.privat)+'</td><td class="angka">'+ukuranKB(x.memori)+'</td><td class="angka">'+x.pid
+   +'</td><td class="potong" title="'+esc(x.keterangan)+'">'+esc(x.keterangan)+'</td><td class="potong" title="'+esc(x.perusahaan)+'">'+esc(x.perusahaan)+'</td><td class="potong cmd">'+esc(x.perintah||x.jalur)+'</td></tr>'}));}
+$('#cariPohon').oninput=tampilPohon;$('#pohonOto').onchange=muatPohon;
+$('#tblPohon').onclick=e=>{const l=e.target.dataset.l,k=l||e.target.closest('tr[data-p]')?.dataset.p;if(!k||!l&&!getSelection().isCollapsed)return;const s=l?lipatan:terbuka;s.has(k)?s.delete(k):s.add(k);tampilPohon();};
 let kfg={};
 async function muatAtur(){kfg=await api('/api/konfigurasi');$('#aDarurat').value=st.darurat=='ya'?'ya':'tidak';$('#aKontak').value=st.kontak;$('#aIzin').textContent=st.ransom_diizinkan+' program diizinkan mengubah umpan.';
  $('#aPelacak').innerHTML='<b>Pelacak pelaku:</b> '+(st.pelacak?'aktif':!st.ransomware?'mati karena perisai belum dinyalakan':'tidak aktif'+esc(st.pelacak_galat?' ('+st.pelacak_galat+')':''));$('#aKO').checked=kfg.karantina_otomatis;$('#aKM').checked=kfg.karantina_mencurigakan;
