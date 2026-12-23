@@ -36,6 +36,7 @@ func LepasKunci() {
 
 var errWindows = errors.New("hanya tersedia di Windows")
 
+func JalurPanjang(j string) string                      { return j }
 func PrioritasRendah()                                  {}
 func MulaiTray(Tray) error                              { return errWindows }
 func AturTray(Warna, string)                            {}
