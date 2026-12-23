@@ -276,7 +276,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
-| (belum dirilis) | Cek tanda tangan digital program: mengurangi salah deteksi, mengenali program yang diubah setelah ditandatangani. Folder dipantau seketika. Asal unduhan ancaman. Program baru diperiksa seketika saat mulai berjalan. Deteksi perilaku |
+| 0.11.0 | **Deteksi perilaku** (peringatan; membekukan bawaan mati), program baru diperiksa seketika saat mulai berjalan, folder dipantau seketika, cek tanda tangan digital program untuk mengurangi salah deteksi, dan asal unduhan ancaman |
 | 0.10.0 | Tombol **Akhiri** di pohon proses, bisa beserta program anaknya. Perbaikan: klik berulang pada tombol Nyalakan mematikan lagi pencatatan program |
 | 0.9.0 | Pohon proses di Program Berjalan: induk ke anak, CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Daftar panjang (Pernah berjalan, Karantina, Tanda Saya, Riwayat) memakai halaman |
 | 0.8.1 | Tombol **Batalkan tanda** di Program Berjalan: tanda dicabut, berkas yang dikarantina karenanya dipulihkan |
