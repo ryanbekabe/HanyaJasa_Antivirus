@@ -147,7 +147,9 @@ manual lewat tombol **Cek versi baru** di Ringkasan. Pengaturan, karantina, dan 
 ## Menambah tanda virus
 
 **Hash** paling cepat lewat https://www.hanyajasa.com/admin/tanda.php (menu **Database Virus**, perlu login admin).
-Hash diperiksa dulu di MalwareBazaar dan CIRCL; berkas yang dikenal sah ditolak. Tambahannya disimpan di basis data
+Hash diperiksa dulu di MalwareBazaar dan CIRCL; berkas yang dikenal sah ditolak. Bila berkasnya terlihat di 3 komputer
+atau lebih, bernama sama dengan program Windows, dinilai sah oleh pencocokan harian, atau dideteksi kurang dari 5 mesin VirusTotal, admin harus mengetik
+`TETAP MASUKKAN`. Tambahannya disimpan di basis data
 server, jadi tidak hilang ketika versi baru diterbitkan.
 
 **Pola** ditambahkan lewat `tanda/tanda.txt` (format dijelaskan di kepala berkas): jalankan `go generate ./tanda`,
