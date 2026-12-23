@@ -21,7 +21,8 @@ var (
 	guidSesiProses = syscall.GUID{Data1: 0x6B1D5E0C, Data2: 0x2F6B, Data3: 0x4C57, Data4: [8]byte{0x9A, 0x4E, 0x48, 0x4A, 0x41, 0x56, 0x50, 0x31}}
 )
 
-const namaSesiProses = "HanyaJasaAV-Proses"
+// namaSesiProses: hanya satu sesi bernama sama yang bisa hidup; yang baru menghentikan yang lama.
+var namaSesiProses = "HanyaJasaAV-Proses"
 
 // sifatSesi adalah EVENT_TRACE_PROPERTIES beserta ruang namanya. WNODE_HEADER diawali 48 byte.
 type sifatSesi struct {
