@@ -51,8 +51,8 @@ func TestDatabaseVirus(t *testing.T) {
 	if o := jalankan(`buronan_db()->exec(stream_get_contents(STDIN));`); o != "" {
 		t.Fatal(o)
 	}
-	tambah := func(sha, nama string) string {
-		return jalankan(`echo tanda_tambah(buronan_db(), $argv[1], $argv[2]);`, sha, nama)
+	tambah := func(sha, nama string, lain ...string) string { // lain: hasil VirusTotal, ketikan penegasan
+		return jalankan(`echo tanda_tambah(buronan_db(), $argv[1], $argv[2], $argv[3] ?? "", $argv[4] ?? "");`, append([]string{sha, nama}, lain...)...)
 	}
 
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
@@ -82,7 +82,30 @@ func TestDatabaseVirus(t *testing.T) {
 		t.Error("isi sama dianggap berubah")
 	}
 
-	if o := tambah(jahat, "Trojan|Contoh\nsha256"); strings.HasPrefix(o, "TOLAK") {
+	// pengaman: berkas yang belum tercatat sebagai malware
+	for _, x := range [][]string{{"", "", "Buka VirusTotal"}, {"ngawur", "", "Buka VirusTotal"}, {"nol", "", "Tidak satu pun mesin"},
+		{"sedikit", "ya", "Hanya 1 sampai 4"}, {"tidak-ada", "", "belum pernah melihat"}} {
+		if o := tambah(jahat, "Trojan.X", x[0], x[1]); !strings.HasPrefix(o, "TOLAK") || !strings.Contains(o, x[2]) {
+			t.Errorf("%q: %s", x, o)
+		}
+	}
+	jalankan(`$d = buronan_db(); $d->exec("INSERT INTO program (sha, nama, ukuran, tingkat, pertama, hasil, rincian) VALUES ('$argv[1]', 'x.exe', 1, 'Bersih', 1, 'bersih', 'VirusTotal: 0 mesin')");
+		foreach ([1, 2, 3] as $i) $d->exec("INSERT INTO terlihat (sha, pemasang, waktu) VALUES ('$argv[1]', 'p$i', 1)");`, jahat)
+	if o := tambah(jahat, "Trojan.X", "banyak"); !strings.Contains(o, "Terlihat di 3 dari 3 komputer") || !strings.Contains(o, "menilai berkas ini sah") {
+		t.Errorf("banyak dipakai: %s", o)
+	}
+	if o := jalankan(`echo count(tanda_peringatan(buronan_db(), $argv[1], "berbahaya", null)), count(tanda_peringatan(buronan_db(), str_repeat("c", 64), "berbahaya", null));`, jahat); o != "10" {
+		t.Errorf("sudah tercatat malware: %s", o)
+	}
+	jalankan(`buronan_db()->exec("INSERT INTO program (sha, nama, ukuran, tingkat, pertama) VALUES ('" . str_repeat("d", 64) . "', 'LSASS.exe', 1, 'Bersih', 1)");`)
+	if o := tambah(strings.Repeat("d", 64), "Trojan.X", "banyak"); !strings.Contains(o, "bawaan Windows") {
+		t.Errorf("nama Windows: %s", o)
+	}
+	if o := jalankan(`echo count(tanda_daftar(buronan_db()));`); o != "0" {
+		t.Fatalf("ada yang lolos: %s", o)
+	}
+
+	if o := tambah(jahat, "Trojan|Contoh\nsha256", "nol", "TETAP MASUKKAN"); strings.HasPrefix(o, "TOLAK") {
 		t.Fatal(o)
 	}
 	for sha, mau := range map[string]string{sah: "berkas sah", mati: "tidak bisa dihubungi", jahat: "sudah ada", "x": "64 karakter"} {
