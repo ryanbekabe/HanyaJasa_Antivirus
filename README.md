@@ -303,6 +303,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.11.1 | Pemasang satu berkas `setup.exe` untuk Windows 64-bit, dengan mode senyap `/S` dan copot senyap |
 | 0.11.0 | **Deteksi perilaku** (peringatan; membekukan bawaan mati), program baru diperiksa seketika saat mulai berjalan, folder dipantau seketika, cek tanda tangan digital program untuk mengurangi salah deteksi, dan asal unduhan ancaman |
 | 0.10.0 | Tombol **Akhiri** di pohon proses, bisa beserta program anaknya. Perbaikan: klik berulang pada tombol Nyalakan mematikan lagi pencatatan program |
 | 0.9.0 | Pohon proses di Program Berjalan: induk ke anak, CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Daftar panjang (Pernah berjalan, Karantina, Tanda Saya, Riwayat) memakai halaman |
