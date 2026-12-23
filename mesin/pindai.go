@@ -16,6 +16,8 @@ import (
 	"sort"
 	"strings"
 	"sync"
+
+	"hanyajasa/antivirus/sistem"
 )
 
 // Tingkat hasil pemindaian.
@@ -32,6 +34,13 @@ const (
 	SkorMencurigakan = 60
 )
 
+// Pengaruh tanda tangan digital pada skor program.
+const (
+	potonganSah = 30 // penerbit dipercaya Windows; hanya mengurangi tanda-tanda lemah
+	skorRusak   = 35 // tidak cukup sendirian, atau bersama satu heuristik lemah
+	skorTolak   = 50
+)
+
 // Hasil pemindaian satu berkas.
 type Hasil struct {
 	Jalur   string   `json:"jalur"`
@@ -42,6 +51,12 @@ type Hasil struct {
 	SHA256  string   `json:"sha256,omitempty"`
 	Ukuran  int64    `json:"ukuran"`
 	Galat   string   `json:"galat,omitempty"`
+
+	TandaTangan string `json:"tanda_tangan,omitempty"` // sistem.TT*; kosong = belum diperiksa
+	Penanda     string `json:"penanda,omitempty"`
+
+	pasti bool // hash atau pola yang berdiri sendiri: tidak ditawar tanda tangan
+	samar bool // namanya menyamar: program sah pun tidak punya alasan untuk itu
 }
 
 // Ancam bernilai benar bila berkas mencurigakan atau berbahaya.
@@ -56,11 +71,12 @@ type Pemindai struct {
 	MaksZip      int64 // ukuran maksimum isi satu entri ZIP
 	Dikecualikan func(jalur string) bool
 	HashAman     func(sha string) bool
+	TandaTangan  func(f *os.File) (keadaan, penanda string)
 }
 
 // PemindaiBaru membuat pemindai dengan batas bawaan.
 func PemindaiBaru(b *Basis) *Pemindai {
-	return &Pemindai{basis: b, MaksUkuran: 200 << 20, MaksPola: 8 << 20, MaksZip: 20 << 20}
+	return &Pemindai{basis: b, MaksUkuran: 200 << 20, MaksPola: 8 << 20, MaksZip: 20 << 20, TandaTangan: sistem.TandaTangan}
 }
 
 // GantiBasis menukar basis tanda (setelah pembaruan) tanpa menghentikan pemindaian.
@@ -108,6 +124,7 @@ func (p *Pemindai) PindaiBerkas(jalur string) Hasil {
 		return h
 	}
 	p.analisis(&h, filepath.Base(jalur), jalur, kepala)
+	p.nilaiTandaTangan(&h, f, kepala)
 
 	// Periksa isi arsip ZIP (satu tingkat, dengan batas ukuran agar aman dari bom zip).
 	if !h.Ancam() && !p.Basis().Aman[h.SHA256] && int64(len(kepala)) == h.Ukuran && bytes.HasPrefix(kepala, []byte("PK\x03\x04")) {
@@ -148,6 +165,53 @@ func (p *Pemindai) pindaiZip(h *Hasil, data []byte) {
 		if h.Tingkat == Berbahaya {
 			return
 		}
+	}
+}
+
+// nilaiTandaTangan mengubah skor program menurut tanda tangan digitalnya. Hanya diperiksa bila bisa mengubah hasil,
+// karena seluruh berkas harus dihitung ulang. Program tanpa tanda tangan tidak dihukum: banyak program kecil yang sah
+// (termasuk aplikasi ini) tidak memilikinya. Tanda tangan sah bukan jaminan, karena sertifikat bisa dicuri.
+func (p *Pemindai) nilaiTandaTangan(h *Hasil, f *os.File, kepala []byte) {
+	if p.TandaTangan == nil || h.pasti || !bytes.HasPrefix(kepala, []byte("MZ")) || h.Skor < SkorMencurigakan-skorTolak {
+		return
+	}
+	h.TandaTangan, h.Penanda = p.TandaTangan(f)
+	switch h.TandaTangan {
+	case sistem.TTSah:
+		if h.samar || !h.Ancam() {
+			return
+		}
+		// tanda-tanda lemah yang bertumpuk tidak cukup untuk mengarantina program bertanda tangan sah secara otomatis
+		h.Skor = min(h.Skor-potonganSah, SkorBerbahaya-1)
+		h.Alasan = append(h.Alasan, "skor dikurangi: tanda tangan digital sah ("+h.Penanda+")")
+	case sistem.TTRusak:
+		h.tambah(skorRusak, "Heur.TandaTanganRusak", "isi program berubah setelah ditandatangani")
+	case sistem.TTTolak:
+		h.tambah(skorTolak, "Heur.SertifikatDitolak", "sertifikat penanda tangannya dicabut atau dilarang")
+	default:
+		return
+	}
+	h.tetapkan()
+}
+
+func (h *Hasil) tambah(skor int, ancaman, alasan string) {
+	h.Skor += skor
+	h.Alasan = append(h.Alasan, alasan)
+	if ancaman != "" && (h.Ancaman == "" || skor >= SkorBerbahaya) {
+		h.Ancaman = ancaman
+	}
+}
+
+// tetapkan menurunkan tingkat dari skor.
+func (h *Hasil) tetapkan() {
+	switch {
+	case h.Skor >= SkorBerbahaya:
+		h.Tingkat = Berbahaya
+	case h.Skor >= SkorMencurigakan:
+		h.Tingkat = Mencurigakan
+	default:
+		h.Tingkat = Bersih
+		h.Ancaman = ""
 	}
 }
 
@@ -219,14 +283,9 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 		h.Alasan = []string{"rilis resmi HanyaJasa Antivirus"}
 		return
 	}
-	tambah := func(skor int, ancaman, alasan string) {
-		h.Skor += skor
-		h.Alasan = append(h.Alasan, alasan)
-		if ancaman != "" && (h.Ancaman == "" || skor >= SkorBerbahaya) {
-			h.Ancaman = ancaman
-		}
-	}
+	tambah := h.tambah
 	if n, ok := b.Hash[h.SHA256]; ok {
+		h.pasti = true
 		tambah(SkorBerbahaya, n, "cocok dengan tanda SHA-256 "+n)
 	}
 	ext := ekstensi(nama)
@@ -238,6 +297,7 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 		}
 		if pl.cocok(data, kecil) {
 			sudah[pl.Nama] = true
+			h.pasti = h.pasti || pl.Bobot >= SkorBerbahaya || strings.HasPrefix(pl.Nama, "Saya.")
 			tambah(pl.Bobot, pl.Nama, "pola "+pl.Nama)
 		}
 	}
@@ -245,12 +305,15 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 	// Heuristik nama & isi
 	pe := len(data) >= 2 && data[0] == 'M' && data[1] == 'Z'
 	if strings.ContainsAny(nama, "\u202d\u202e\u2066\u2067\u2068") {
+		h.samar = true
 		tambah(60, "Heur.NamaTerbalik", "nama memakai karakter pembalik arah (RLO dan sejenisnya) untuk menyamarkan ekstensi")
 	}
 	if reGanda.MatchString(tanpaSpasiSamar(nama)) {
+		h.samar = true
 		tambah(45, "Heur.EkstensiGanda", "ekstensi ganda menyamar sebagai dokumen ("+nama+")")
 	}
 	if pe && extDokumen[ext] {
+		h.samar = true
 		tambah(50, "Heur.ProgramMenyamar", "isi berupa program Windows tetapi berekstensi ."+ext)
 	}
 	if pe && entropi(data) > 7.4 {
@@ -260,15 +323,7 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 		tambah(10, "", "program berada di folder Temp/Startup")
 	}
 
-	switch {
-	case h.Skor >= SkorBerbahaya:
-		h.Tingkat = Berbahaya
-	case h.Skor >= SkorMencurigakan:
-		h.Tingkat = Mencurigakan
-	default:
-		h.Tingkat = Bersih
-		h.Ancaman = ""
-	}
+	h.tetapkan()
 }
 
 func lokasiRawan(jalur string) bool {

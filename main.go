@@ -31,6 +31,7 @@ Pemakaian:
   hjav.exe perbarui               unduh tanda virus, daftar domain & IP berbahaya terbaru
   hjav.exe karantina daftar|pulihkan <id>|hapus <id>
   hjav.exe sumber <program>       cari apa yang membuat program berjalan otomatis (Registry, Service, dll.)
+  hjav.exe tandatangan <berkas>   periksa tanda tangan digital sebuah program
   hjav.exe startup                daftar semua program yang berjalan otomatis
   hjav.exe periksa                periksa pengaturan keamanan Windows (hanya membaca)
   hjav.exe lan                    perangkat di jaringan, layanan terbuka, dan folder berbagi (hanya membaca)
@@ -81,6 +82,8 @@ func main() {
 		for _, g := range galat {
 			fmt.Println("Galat:", g)
 		}
+	case "tandatangan":
+		cliTandaTangan(strings.Join(arg[1:], " "))
 	case "periksa":
 		cliPeriksa()
 	case "lan":
@@ -232,6 +235,22 @@ func cliPindai(dir string, arg []string) int {
 		return 1
 	}
 	return 0
+}
+
+func cliTandaTangan(jalur string) {
+	if st, err := os.Stat(jalur); err != nil {
+		gagal(err)
+	} else if st.IsDir() {
+		gagal(fmt.Errorf("%s adalah folder", jalur))
+	}
+	k, p := sistem.TandaTanganBerkas(jalur)
+	if k == sistem.TTTakTau {
+		k = "tidak bisa diperiksa"
+	}
+	fmt.Println("Tanda tangan:", k)
+	if p != "" {
+		fmt.Println("Penanda     :", p)
+	}
 }
 
 func cliPeriksa() {
