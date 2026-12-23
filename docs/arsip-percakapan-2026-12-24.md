@@ -1,11 +1,12 @@
-# Arsip percakapan 24 Desember 2026: rilis v0.11.0, setup.exe, dan rilis v0.11.1
+# Arsip percakapan 24 Desember 2026: rilis v0.11.0, setup.exe, rilis v0.11.1, dan kebijakan privasi
 
 Lanjutan [Bagian 7 arsip 23 Desember](arsip-percakapan-2026-12-23.md). Langkah kerja diringkas menjadi judulnya saja; kodenya ada di PR yang disebut.
 
 1. **Penggabungan dan rilis v0.11.0** (PR #14, #18 – #22).
 2. **setup.exe 64-bit** (PR #23): syarat Microsoft Store untuk pemasang EXE, rancangan, mode senyap, kode keluar, dan ujinya di Windows.
 3. **Rilis v0.11.1** (PR #24) ke GitHub dan hanyajasa.com.
-4. **Sisa untuk Microsoft Store:** sertifikat code signing dan halaman kebijakan privasi.
+4. **Halaman kebijakan privasi** antivirus di www.hanyajasa.com (PR #26 dan repo situs).
+5. **Sisa untuk Microsoft Store:** sertifikat code signing.
 
 ---
 
@@ -424,5 +425,215 @@ Arsipkan percakapan ini agar masuk ke repo lalu commit dan push
 - Baca panduan arsip, skrip, dan arsip yang ada
 
 </details>
+
+### 🤖 Asisten
+
+Arsip sebelumnya berhenti pada 23 Des 15:54 UTC. Lanjutannya (rilis v0.11.0 sampai v0.11.1) saya tulis ke berkas tanggal 24 Desember, dan tautan Partner Center Anda disamarkan.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Susun arsip 24 Desember dan periksa rahasia
+
+</details>
+
+### 🤖 Asisten
+
+Bersih dari rahasia. Saya commit berkas arsipnya saja dan push.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Commit, push arsip, buka PR draf, catat memori
+
+</details>
+
+### 🤖 Asisten
+
+Percakapan ini sudah diarsipkan, di-commit, dan di-push ke cabang `docs-arsip-2026-12-24`. Arsipnya **belum masuk ke `main`**; saya buka [PR #25](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/25) sebagai draf.
+
+- **Berkas:** `docs/arsip-percakapan-2026-12-24.md`, 428 baris.
+- **Isi:** penggabungan PR #14 dan #18–#21, rilis v0.11.0, pembuatan `setup.exe`, syarat Microsoft Store, dan rilis v0.11.1. Ini lanjutan langsung dari Bagian 7 di arsip 23 Desember.
+- **Bentuk:** pesan Anda dan jawaban saya tersimpan utuh, sedangkan langkah kerja diringkas menjadi judulnya saja.
+- **Privasi:** tautan Partner Center Anda disamarkan. Kunci penerbit dan token GitHub sudah saya periksa dan tidak ada di dalamnya.
+
+PR ini hanya menambah satu dokumen, jadi tidak mengubah aplikasi dan tidak merilis apa pun ke pengguna.
+
+Boleh saya gabungkan PR #25 ke `main`?
+
+---
+
+## 🧑 Pengguna (2026-12-23 19:07 UTC)
+
+Ya, gabungkan PR #25 ke main
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Gabungkan PR #25 dan pastikan arsip ada di main
+
+</details>
+
+### 🤖 Asisten
+
+PR #25 sudah digabung, dan `docs/arsip-percakapan-2026-12-24.md` sekarang ada di `main` (`42404f9`).
+
+Saya menggabungkannya saat uji otomatis PR itu masih berjalan, karena isinya hanya satu dokumen dan tidak menyentuh kode aplikasi. Tidak ada rilis baru, jadi pengguna tetap di v0.11.1.
+
+Yang masih tersisa:
+1. **Coba di PC:** klik dua kali `setup.exe` v0.11.1, dan pastikan PC yang memakai 0.11.0 memperbarui dirinya sendiri.
+2. **Sertifikat code signing:** wajib ada sebelum mengajukan ke Microsoft Store.
+3. **Halaman kebijakan privasi:** juga diwajibkan Store, dan bisa saya buatkan kapan saja Anda minta.
+
+---
+
+## 🧑 Pengguna (2026-12-23 19:09 UTC)
+
+Buatkan halaman kebijakan privasi di untuk konten entry halaman HanyaJasa Antivirus di www.hanyajasa.com
+
+### 🤖 Asisten
+
+Kebijakan privasi harus sesuai dengan perilaku aplikasi dan server yang sebenarnya. Jadi saya baca dulu kode pengiriman data, penyimpanannya di server, dan struktur situsnya.
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Baca alur data aplikasi dan struktur situs
+- Baca panduan situs dan halaman layanan
+
+</details>
+
+### 🤖 Asisten
+
+Situs sudah punya `kebijakan-privasi.php` umum. Saya pakai sebagai pola, lalu mencocokkan isinya dengan kode pengirim dan penerima data.
+
+<details><summary>🔧 6 langkah kerja</summary>
+
+- Baca kebijakan umum dan kode penerima data
+- Baca kode pengiriman data dan teks persetujuan
+- Baca pencocokan, penghapusan data, dan retensi log
+- Baca kebijakan umum dan kode server lengkap
+- Baca muatan kiriman dan teks persetujuan
+- Pastikan rincian laporan darurat, retensi, dan pencadangan
+
+</details>
+
+### 🤖 Asisten
+
+Semua perilaku data sudah jelas dari kodenya. Sekarang saya buat halamannya di `/kebijakan-privasi/antivirus`. Saya tambahkan ringkasan bahasa Inggris untuk peninjau Microsoft Store.
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Tulis halaman kebijakan dan cek klaimnya ke kode
+- Cek label pencabutan persetujuan dan isi kiriman sampel
+
+</details>
+
+### 🤖 Asisten
+
+Langkah mencabut persetujuan saya sesuaikan dengan label di dasbor. Setelah itu saya aktifkan alamatnya dan tautkan dari halaman layanan.
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Aktifkan halaman, tautkan dari layanan, dan verifikasi
+- Catat halaman kebijakan privasi di memori
+
+</details>
+
+### 🤖 Asisten
+
+Halaman kebijakan privasi HanyaJasa Antivirus sudah aktif, dan tautannya sudah tampil di halaman layanan antivirus:
+
+**https://www.hanyajasa.com/kebijakan-privasi/antivirus**
+
+Alamat ini bisa dipakai di kolom **Privacy policy URL** di Partner Center. Di bagian bawahnya ada ringkasan bahasa Inggris untuk peninjau Microsoft.
+
+## Isinya
+Saya menyusunnya dari kode aplikasi dan server, bukan dari contoh umum:
+- **Tetap di komputer:** pengaturan, karantina, riwayat, dan catatan program.
+- **Dikirim hanya dengan izin:** statistik program, sampel berkas, dan laporan darurat ransomware, lengkap dengan rincian datanya.
+- **Pihak lain:** Telegram, MalwareBazaar, CIRCL, VirusTotal bila dipakai, dan penyedia daftar blokir.
+- **Lama simpan:** alamat IP pada statistik dihapus setelah 90 hari, dan catatan server sekitar 14 hari.
+- **Cara menghapus data dan kontak:** memakai email yang sudah tampil di situs, `(email disamarkan)`.
+
+Halaman baru, halaman layanan, beranda, dan beberapa halaman lain sudah saya cek dan terbuka normal. Kebijakan privasi umum juga saya beri tautan ke halaman ini.
+
+## Yang perlu Anda baca dulu
+1. **Janji penghapusan:** sampel dan laporan yang masuk ke Telegram tidak terhapus otomatis. Halaman ini menyatakan data itu dihapus bila pengguna meminta, jadi tim Anda harus menghapusnya secara manual.
+2. **Perubahan berikutnya:** bila data yang dikirim aplikasi berubah, halaman ini harus ikut diperbarui.
+3. **Aspek hukum:** saya bukan penasihat hukum. Sebaiknya minta orang yang paham UU Pelindungan Data Pribadi untuk memeriksanya.
+
+Perubahannya sudah aktif di situs, tetapi belum di-commit. Di repo situs ada perubahan lain yang belum di-commit dan bukan dari pekerjaan ini, termasuk di `.htaccess`, jadi saya hanya akan memasukkan bagian saya.
+
+Boleh saya commit dan push halaman kebijakan privasi ke `main` di repo situs, serta teks layanannya ke repo HanyaJasa Antivirus lewat PR draf?
+
+---
+
+## 🧑 Pengguna (2026-12-23 19:13 UTC)
+
+Ya, commit dan push keduanya
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Commit dan push bagian sendiri di kedua repo
+
+</details>
+
+### 🤖 Asisten
+
+Keduanya sudah di-commit dan di-push.
+
+| Repo | Isi | Status |
+|---|---|---|
+| Situs (`hanyajasa.com_2026`) | halaman kebijakan privasi antivirus, alamat `/kebijakan-privasi/antivirus`, dan tautan dari kebijakan umum | sudah di `main` (`65be3f7`) |
+| HanyaJasa Antivirus | tautan kebijakan privasi di teks layanan | [PR #26](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/26), masih draf |
+
+- **Perubahan lain di repo situs tidak ikut:** dari `.htaccess` hanya satu baris milik halaman ini yang masuk. Perubahan yang sudah ada sebelumnya, misalnya OCR, admin, dan pesanan, tetap di server dan belum di-commit.
+- **Situs tetap normal:** halaman kebijakan privasi masih terbuka setelah push.
+- **PR #26 tidak mendesak:** teksnya sudah tampil di situs, dan aplikasinya tidak berubah.
+
+Untuk Microsoft Store, halaman kebijakan privasi sudah siap. Yang masih menghalangi pengajuan adalah **sertifikat code signing**.
+
+Boleh saya gabungkan PR #26 ke `main` setelah ujinya lulus?
+
+---
+
+## 🧑 Pengguna (2026-12-23 19:14 UTC)
+
+Ya, gabungkan PR #26 setelah ujinya lulus
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Tunggu uji PR #26, gabungkan hanya bila lulus
+
+</details>
+
+### 🤖 Asisten
+
+PR #26 **belum digabung**; saya masih menunggu ujinya, biasanya sekitar 10 menit.
+
+- **Kalau semua lulus:** PR langsung digabung ke `main` secara otomatis.
+- **Kalau ada yang gagal:** PR tidak digabung, dan saya periksa penyebabnya.
+
+Saya kabari hasilnya begitu selesai. Penggabungan ini tidak merilis versi baru, jadi pengguna tetap di v0.11.1.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Read
+
+</details>
+
+### 🤖 Asisten
+
+PR #26 sudah digabung ke `main` (`47d027c`) setelah semua ujinya lulus: uji Windows, uji Linux dan kompilasi, serta pasang dan copot `setup.exe`. Tidak ada versi baru yang dirilis, jadi pengguna tetap di v0.11.1.
+
+Yang tersisa sekarang ada di pihak Anda:
+1. **Coba v0.11.1 di PC:** klik dua kali `setup.exe`, dan pastikan PC yang memakai 0.11.0 memperbarui dirinya sendiri.
+2. **Beli sertifikat code signing** dengan kunci di awan. Sebelum membayar, tanyakan ke penerbitnya apakah identitas dari Indonesia diterima dan berapa biaya layanan awannya.
+3. **Simpan pengajuan Partner Center sebagai draf** sampai versi bertanda tangan terbit. Alamat kebijakan privasinya sudah bisa diisi: `https://www.hanyajasa.com/kebijakan-privasi/antivirus`
+
+Setelah sertifikatnya ada, kabari saya nama penerbitnya. Kunci dan sandinya jangan dikirim ke percakapan ini; nanti saya pandu menyimpannya di GitHub Secrets, lalu saya siapkan rilis bertanda tangan untuk diajukan ke Store.
+
+---
+
+## 🧑 Pengguna (2026-12-23 19:24 UTC)
+
+Arsipkan percakapan ini agar masuk ke repo lalu commit dan push
 
 (Pembuatan arsip ini dikerjakan setelah titik ini, jadi tidak ikut terarsip.)
