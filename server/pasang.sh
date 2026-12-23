@@ -53,10 +53,19 @@ install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/tanda.php "$SITUS/api
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/unduh/antivirus/.htaccess "$SITUS/unduh/antivirus/.htaccess"
 echo "Terpasang: https://www.hanyajasa.com/admin/tanda.php"
 
+# Asal IP (negara & provider) dari basis data offline, dipakai kedua halaman statistik di bawah
+for f in asal_inti.php asal_perbarui.php; do php7.4 -l "$f"; install -o root -g root -m 644 "$f" "/usr/local/lib/hanyajasa-antivirus/$f"; done
+install -o root -g root -m 644 hanyajasa-antivirus-asal.service hanyajasa-antivirus-asal.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now hanyajasa-antivirus-asal.timer
+[ -f "$D/asal-ip.db" ] || systemctl start hanyajasa-antivirus-asal.service || echo "Basis asal IP belum terunduh; kolom Asal kosong sampai jadwal berikutnya"
+
 # Statistik program (isi api/program.php) dengan saringan & halaman. Menunya ada di admin/partials/layout.php (repo situs)
 php7.4 -l www.hanyajasa.com/admin/program.php
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/program.php "$SITUS/admin/program.php"
-echo "Terpasang: https://www.hanyajasa.com/admin/program.php"
+php7.4 -l www.hanyajasa.com/admin/program-komputer.php
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/program-komputer.php "$SITUS/admin/program-komputer.php"
+echo "Terpasang: https://www.hanyajasa.com/admin/program.php dan program-komputer.php"
 
 # Pencocokan hash harian. Salinan di /usr/local/lib agar tidak ikut berubah saat repo berpindah cabang.
 php7.4 -l cocokkan.php

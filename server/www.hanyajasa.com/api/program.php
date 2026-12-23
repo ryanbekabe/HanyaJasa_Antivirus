@@ -1,9 +1,10 @@
 <?php
 /**
  * Penerima statistik hash program dari HanyaJasa Antivirus (hanya dikirim setelah pengguna setuju):
- *   POST /api/program.php  {"aksi":"kirim","id":"<32 heks>","versi":"0.5.1","os":"Windows 11 24H2 (build 26100) x64","program":[{sha256,nama,ukuran,tingkat}]}
+ *   POST /api/program.php  {"aksi":"kirim","id":"<32 heks>","versi":"0.5.1","os":"Windows 11 24H2 (build 26100) x64","simpan_ip":true,"program":[{sha256,nama,ukuran,tingkat}]}
  *   POST /api/program.php  {"aksi":"hapus","id":"<32 heks>"}   persetujuan dicabut
- * Isinya kiriman anonim yang bisa dipalsukan: jangan dipakai untuk menyatakan berkas aman atau berbahaya
+ * Alamat IP hanya disimpan bila "simpan_ip" bernilai true, yaitu pengguna menyetujui teks persetujuan v0.6.1.
+ * Isinya kiriman tak terverifikasi yang bisa dipalsukan: jangan dipakai untuk menyatakan berkas aman atau berbahaya
  * tanpa pencocokan (server/cocokkan.php). Basis data dibuat oleh server/pasang.sh. Mandiri, PHP 7.4 + pdo_sqlite.
  */
 declare(strict_types=1);
@@ -56,6 +57,7 @@ try {
     $pemasang = hash('sha256', $id);
     if ($aksi === 'hapus') {
         $db->prepare('DELETE FROM terlihat WHERE pemasang = ?')->execute([$pemasang]);
+        $db->prepare('DELETE FROM komputer WHERE pemasang = ?')->execute([$pemasang]);
         $db->exec('DELETE FROM program WHERE NOT EXISTS (SELECT 1 FROM terlihat t WHERE t.sha = program.sha)');
         $db->commit();
         jawab(200, 'Data dihapus.');
@@ -79,6 +81,12 @@ try {
     $os = is_string($q['os'] ?? null) && preg_match('/^[A-Za-z0-9 .()_-]{1,80}$/D', $q['os']) ? $q['os'] : '';
     $t = $db->prepare("INSERT INTO terlihat (sha, pemasang, waktu, os) VALUES (?, ?, ?, ?)
         ON CONFLICT (sha, pemasang) DO UPDATE SET os = excluded.os WHERE excluded.os <> ''");
+    $versi = is_string($q['versi'] ?? null) && preg_match('/^[0-9A-Za-z.-]{1,20}$/D', $q['versi']) ? $q['versi'] : '';
+    // Tanpa persetujuan IP, yang pernah tersimpan pun dikosongkan
+    $alamat = ($q['simpan_ip'] ?? false) === true ? (string) ($_SERVER['REMOTE_ADDR'] ?? '') : '';
+    $db->prepare("INSERT INTO komputer (pemasang, ip, versi, os, pertama, terakhir) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT (pemasang) DO UPDATE SET ip = excluded.ip, versi = excluded.versi, terakhir = excluded.terakhir,
+        os = CASE excluded.os WHEN '' THEN os ELSE excluded.os END")->execute([$pemasang, $alamat, $versi, $os, $kini, $kini]);
     $n = 0;
     foreach ($item as $x) {
         if (!is_array($x) || !is_string($x['sha256'] ?? null) || !preg_match('/^[0-9a-f]{64}$/D', $x['sha256'])) continue;

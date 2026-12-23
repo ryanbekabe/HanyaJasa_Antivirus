@@ -28,18 +28,20 @@ function buronan_sha(string $sha): string
     return $sha;
 }
 
-/** Jumlah komputer per OS, mis. "Windows 11: 3, Windows 10: 1". $di = syarat SQL atas tabel program, bukan masukan pengguna. */
-function buronan_os(PDO $db, string $di, array $isi = []): string
+/** Jumlah komputer per OS, mis. "Windows 11: 3, Windows 10: 1"; $rinci: rilis, build, dan arsitektur, satu per baris, 4 terbanyak. $di = syarat SQL atas tabel program, bukan masukan pengguna. */
+function buronan_os(PDO $db, string $di, array $isi = [], bool $rinci = false): string
 {
     $s = $db->prepare("SELECT os, COUNT(DISTINCT pemasang) AS n FROM terlihat WHERE sha IN (SELECT sha FROM program WHERE $di) GROUP BY os");
     $s->execute($isi);
     $o = [];
     foreach ($s->fetchAll(PDO::FETCH_NUM) as [$os, $n]) {
-        $nama = preg_match('/^Windows( Server)?( [\d.]+)?( R2)?(?= |$)/', $os, $m) ? $m[0] : ($os ?: 'OS tidak diketahui');
+        $nama = !$rinci && preg_match('/^Windows( Server)?( [\d.]+)?( R2)?(?= |$)/', $os, $m) ? $m[0] : ($os ?: 'OS tidak diketahui');
         $o[$nama] = ($o[$nama] ?? 0) + (int) $n;
     }
     arsort($o);
-    return implode(', ', array_map(function ($k, $n) { return "$k: $n"; }, array_keys($o), $o));
+    $lain = $rinci ? count($o) - 4 : 0;
+    if ($lain > 0) $o = array_slice($o, 0, 4, true);
+    return implode($rinci ? "\n" : ', ', array_map(function ($k, $n) { return "$k: $n"; }, array_keys($o), $o)) . ($lain > 0 ? "\n… dan $lain versi lain" : '');
 }
 
 /** Alasan sampelnya tidak akan pernah datang, atau ''. */
