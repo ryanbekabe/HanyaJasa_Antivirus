@@ -252,6 +252,23 @@ func (l *Layanan) rute() *http.ServeMux {
 		}
 		kirimJSON(w, map[string]any{"daftar": d, "waktu": time.Now().UnixMilli(), "inti": runtime.NumCPU()})
 	})
+	m.HandleFunc("POST /api/program/akhiri", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			PID   int   `json:"pid"`
+			Mulai int64 `json:"mulai,string"`
+			Anak  bool  `json:"anak"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		pesan, err := l.akhiriProses(q.PID, q.Mulai, q.Anak)
+		if err != nil {
+			kirimGalat(w, 409, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]string{"pesan": pesan})
+	})
 	m.HandleFunc("GET /api/program/pratinjau", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.calonStatistik()) })
 	m.HandleFunc("POST /api/program/{aksi}", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
