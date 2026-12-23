@@ -2,7 +2,9 @@
 /** Admin: statistik program HanyaJasa Antivirus (isi api/program.php) dengan saringan dan halaman. Sumber: repo HanyaJasa_Antivirus, dipasang server/pasang.sh. */
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require __DIR__ . '/partials/layout.php';
+require dirname(__DIR__) . '/includes/ip_penyerang.php';
 require (getenv('HJ_ANTIVIRUS_INTI') ?: '/usr/local/lib/hanyajasa-antivirus') . '/buronan_inti.php';
+require (getenv('HJ_ANTIVIRUS_INTI') ?: '/usr/local/lib/hanyajasa-antivirus') . '/asal_inti.php';
 require_login();
 
 $teks = function (string $k): string { $v = $_REQUEST[$k] ?? ''; return is_string($v) ? trim($v) : ''; };
@@ -22,6 +24,7 @@ $f = [
     'q' => mb_substr($teks('q'), 0, 100),
     'tingkat' => in_array($teks('tingkat'), $TINGKAT, true) ? $teks('tingkat') : '',
     'hasil' => isset($HASIL[$teks('hasil')]) ? $teks('hasil') : '',
+    'pc' => preg_match('/^[0-9a-f]{12}$/D', $teks('pc')) ? $teks('pc') : '',
     'urut' => isset($URUT[$teks('urut')]) ? $teks('urut') : 'komputer',
     'per' => in_array((int) $teks('per'), $PER, true) ? (int) $teks('per') : 25,
 ];
@@ -86,6 +89,7 @@ try {
     }
     if ($f['tingkat'] !== '') { $di[] = 'p.tingkat = ?'; $isi[] = $f['tingkat']; }
     if ($f['hasil'] !== '') { $di[] = 'p.hasil = ?'; $isi[] = $f['hasil'] === 'belum' ? '' : $f['hasil']; }
+    if ($f['pc'] !== '') { $di[] = 'p.sha IN (SELECT sha FROM terlihat WHERE pemasang LIKE ?)'; $isi[] = $f['pc'] . '%'; }
     $where = $di ? 'WHERE ' . implode(' AND ', $di) : '';
 
     $s = $db->prepare("SELECT COUNT(*) FROM program p $where");
@@ -100,7 +104,12 @@ try {
         FROM program p $where ORDER BY {$URUT[$f['urut']][1]} LIMIT {$f['per']} OFFSET " . (($hal - 1) * $f['per']));
     $s->execute($isi);
     $baris = $s->fetchAll();
-    foreach ($baris as $i => $r) $baris[$i]['os'] = buronan_os($db, 'sha = ?', [$r['sha']]);
+    $s = $db->prepare('SELECT k.pemasang, k.ip FROM terlihat t JOIN komputer k ON k.pemasang = t.pemasang WHERE t.sha = ? ORDER BY k.terakhir DESC LIMIT 3');
+    foreach ($baris as $i => $r) {
+        $baris[$i]['os'] = buronan_os($db, 'sha = ?', [$r['sha']], true);
+        $s->execute([$r['sha']]);
+        $baris[$i]['pc'] = $s->fetchAll();
+    }
 } catch (DomainException $e) {
     $galat = $e->getMessage();
 } catch (Throwable $e) {
@@ -145,27 +154,28 @@ admin_header('Statistik Antivirus', 'program');
 <?php if ($ringkas): ?>
 <div class="stat-grid">
   <a class="panel stat" href="<?= e(url('admin/program.php')) ?>"><span class="stat-icon"><?= icon('file', 'icon', 20) ?></span><span><b><?= $angka($ringkas['program']) ?></b><small>Program tercatat</small></span></a>
-  <div class="panel stat"><span class="stat-icon"><?= icon('server', 'icon', 20) ?></span><span><b><?= $angka($ringkas['komputer']) ?></b><small>Komputer mengirim</small></span></div>
+  <a class="panel stat" href="<?= e(url('admin/program-komputer.php')) ?>"><span class="stat-icon"><?= icon('server', 'icon', 20) ?></span><span><b><?= $angka($ringkas['komputer']) ?></b><small>Komputer mengirim · lihat IP</small></span></a>
   <a class="panel stat <?= $ringkas['berbahaya'] + $ringkas['curiga'] ? 'warn' : '' ?>" href="<?= e(url('admin/program.php?tingkat=Berbahaya')) ?>"><span class="stat-icon"><?= icon('shield', 'icon', 20) ?></span><span><b><?= $angka($ringkas['berbahaya']) ?> <i>+ <?= $angka($ringkas['curiga']) ?> curiga</i></b><small>Dinilai berbahaya oleh aplikasi</small></span></a>
   <a class="panel stat <?= $ringkas['temuan'] ? 'warn' : '' ?>" href="<?= e(url('admin/program.php?hasil=berbahaya')) ?>"><span class="stat-icon"><?= icon('shield', 'icon', 20) ?></span><span><b><?= $angka($ringkas['temuan']) ?> <i>· <?= $angka($ringkas['belum']) ?> belum dicek</i></b><small>Temuan pencocokan server</small></span></a>
 </div>
 <?php endif; ?>
 
 <form class="panel pg-saring" method="get">
+  <?php if ($f['pc'] !== ''): ?><input type="hidden" name="pc" value="<?= e($f['pc']) ?>"><?php endif; ?>
   <label>Cari<input type="search" name="q" value="<?= e($f['q']) ?>" placeholder="Nama berkas, awal hash, atau nama ancaman"></label>
   <label>Tingkat (aplikasi)<select name="tingkat"><option value="">Semua</option><?php foreach ($TINGKAT as $t): ?><option<?= $f['tingkat'] === $t ? ' selected' : '' ?>><?= e($t) ?></option><?php endforeach; ?></select></label>
   <label>Hasil pencocokan server<select name="hasil"><option value="">Semua</option><?php foreach ($HASIL as $k => $v): ?><option value="<?= e($k) ?>"<?= $f['hasil'] === $k ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select></label>
   <label>Urutkan<select name="urut"><?php foreach ($URUT as $k => $v): ?><option value="<?= e($k) ?>"<?= $f['urut'] === $k ? ' selected' : '' ?>><?= e($v[0]) ?></option><?php endforeach; ?></select></label>
   <label>Per halaman<select name="per"><?php foreach ($PER as $p): ?><option<?= $f['per'] === $p ? ' selected' : '' ?>><?= $p ?></option><?php endforeach; ?></select></label>
   <button class="btn btn-primary" type="submit">Terapkan</button>
-  <?php if ($f['q'] !== '' || $f['tingkat'] !== '' || $f['hasil'] !== ''): ?><a class="btn" href="<?= e(url('admin/program.php')) ?>">Hapus saringan</a><?php endif; ?>
+  <?php if ($f['q'] !== '' || $f['tingkat'] !== '' || $f['hasil'] !== '' || $f['pc'] !== ''): ?><a class="btn" href="<?= e(url('admin/program.php')) ?>">Hapus saringan</a><?php endif; ?>
 </form>
 
-<p class="muted" style="margin:14px 0 8px"><?= $total ? 'Menampilkan ' . $angka(($hal - 1) * $f['per'] + 1) . '–' . $angka(($hal - 1) * $f['per'] + count($baris)) . ' dari ' . $angka($total) . ' program' : 'Tidak ada program yang cocok.' ?></p>
+<p class="muted" style="margin:14px 0 8px"><?= $total ? 'Menampilkan ' . $angka(($hal - 1) * $f['per'] + 1) . '–' . $angka(($hal - 1) * $f['per'] + count($baris)) . ' dari ' . $angka($total) . ' program' : 'Tidak ada program yang cocok.' ?><?= $f['pc'] !== '' ? ' dari komputer <b>' . e(substr($f['pc'], 0, 8)) . '</b>' : '' ?></p>
 
 <div class="panel table-wrap">
   <table class="table">
-    <thead><tr><th>Program</th><th>Komputer</th><th>Pertama terlihat</th><th>Tingkat (aplikasi)</th><th>Pencocokan server</th><th></th></tr></thead>
+    <thead><tr><th>Program</th><th>Komputer & IP</th><th>Pertama terlihat</th><th>Tingkat (aplikasi)</th><th>Pencocokan server</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($baris as $r): ?>
       <tr>
@@ -173,7 +183,9 @@ admin_header('Statistik Antivirus', 'program');
           <div class="pg-sha"><?= e($r['sha']) ?></div>
           <?php if ($r['virus'] !== null): ?><div class="pg-kecil" style="color:var(--danger, #dc2626)">Di database virus: <?= e($r['virus']) ?></div><?php endif; ?>
           <?php if ($r['buron'] !== null): ?><div class="pg-kecil">Buronan: <?= (int) $r['buron'] > 0 ? 'sampel sudah diterima' : 'sampel sedang dicari' ?></div><?php endif; ?></td>
-        <td><b><?= (int) $r['n'] ?></b><div class="pg-kecil"><?= e($r['os']) ?></div></td>
+        <td><b><?= (int) $r['n'] ?></b><div class="pg-kecil"><?= nl2br(e($r['os'])) ?></div>
+          <?php foreach ($r['pc'] as $k): ?><div class="pg-kecil"><a href="<?= e(url('admin/program-komputer.php?q=' . substr($k['pemasang'], 0, 12))) ?>" style="color:var(--primary)"><?= e($k['ip'] ?: 'PC ' . substr($k['pemasang'], 0, 8) . ' (tanpa IP)') ?></a><?php if ($k['ip'] !== '' && ($asal = asal_ip($k['ip']))): ?><br><?= e(trim(ipp_bendera($asal['kode']) . ' ' . $asal['negara'] . ($asal['provider'] !== '' ? ' · ' . $asal['provider'] : ''))) ?><?php endif; ?></div><?php endforeach; ?>
+          <?php if ($r['n'] > count($r['pc'])): ?><div class="pg-kecil">… dan <?= $r['n'] - count($r['pc']) ?> lagi</div><?php endif; ?></td>
         <td class="pg-kecil"><?= e($waktu($r['pertama'])) ?><?= $r['baru'] > $r['pertama'] ? '<br>komputer terbaru ' . e($waktu($r['baru'])) : '' ?></td>
         <td><b style="color:<?= $warna[$r['tingkat']] ?? 'inherit' ?>"><?= e($r['tingkat']) ?></b></td>
         <td><?php if ($r['hasil'] === ''): ?><span class="pg-kecil">belum dicek</span><?php else: ?>
@@ -207,5 +219,5 @@ admin_header('Statistik Antivirus', 'program');
 </nav>
 <?php endif; ?>
 
-<p class="muted small" style="margin-top:12px"><b>Tingkat (aplikasi)</b>: penilaian aplikasi saat hash pertama kali dikirim, termasuk dari Tanda Saya milik satu pengguna; mengubahnya di sini hanya mengubah catatan statistik, bukan deteksi di komputer pengguna. <b>Pencocokan server</b>: hasil MalwareBazaar, CIRCL, dan VirusTotal dari pencocokan harian. Data hanya berisi hash, nama berkas, ukuran, dan versi Windows, tanpa nama pengguna atau lokasi folder.</p>
+<p class="muted small" style="margin-top:12px"><b>Tingkat (aplikasi)</b>: penilaian aplikasi saat hash pertama kali dikirim, termasuk dari Tanda Saya milik satu pengguna; mengubahnya di sini hanya mengubah catatan statistik, bukan deteksi di komputer pengguna. <b>Pencocokan server</b>: hasil MalwareBazaar, CIRCL, dan VirusTotal dari pencocokan harian. Data berisi hash, nama berkas, ukuran, versi Windows, dan alamat IP (hanya dari pengguna yang menyetujuinya, sejak aplikasi v0.6.1), tanpa nama pengguna atau lokasi folder. <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" style="color:var(--primary)">IP Geolocation by DB-IP</a>.</p>
 <?php admin_footer(); ?>

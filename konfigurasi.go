@@ -59,6 +59,7 @@ type Konfigurasi struct {
 	Kontak                string     `json:"kontak"`                     // hanya dikirim bersama laporan darurat
 	Jadwal                Jadwal     `json:"jadwal"`                     // pindai cepat terjadwal
 	StatistikOS           bool       `json:"statistik_os"`               // persetujuan itu sudah mencakup versi Windows (sejak v0.5.1)
+	StatistikIP           bool       `json:"statistik_ip"`               // ... dan penyimpanan alamat IP di server (sejak v0.6.1)
 	Buronan               string     `json:"buronan"`                    // sampel yang diminta HanyaJasa: "" tanya tiap berkas | ya | tidak
 	BuronanDijawab        []string   `json:"buronan_dijawab,omitempty"`  // SHA-256 yang sudah dikirim atau ditolak
 	VersiGagal            string     `json:"versi_gagal,omitempty"`

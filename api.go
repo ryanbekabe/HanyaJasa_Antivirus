@@ -99,7 +99,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"ip": k.IPAktif, "ip_daftar": l.daftarIP().Jumlah(),
 			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
 			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
-			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik": k.Statistik,
+			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik_ip": k.StatistikIP, "statistik": k.Statistik,
 			"matikan_virus": k.MatikanVirus, "virus": l.daftarVirus(),
 			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
 			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),

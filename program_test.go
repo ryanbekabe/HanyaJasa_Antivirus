@@ -225,6 +225,30 @@ func TestStatistikServer(t *testing.T) {
 	if s := kueri("SELECT DISTINCT os FROM terlihat ORDER BY os"); s != osUji[1]+"\n"+osUji[0] {
 		t.Errorf("OS: %s", s)
 	}
+	if s := kueri("SELECT DISTINCT ip, versi FROM komputer"); s != "127.0.0.1|"+Versi {
+		t.Errorf("IP pengirim: %q", s)
+	}
+	// Persetujuan dari sebelum v0.6.1 belum mencakup IP: server tidak menyimpannya sampai disetujui lagi
+	for _, l := range p {
+		l.kfg.Ubah(func(k *Konfigurasi) { k.StatistikIP = false })
+		l.belumDikirim()
+		if err := l.urusStatistik(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s := kueri("SELECT COUNT(*), SUM(ip <> '') FROM komputer"); s != "2|0" {
+		t.Errorf("IP tersimpan tanpa persetujuan: %s", s)
+	}
+	for i, l := range p {
+		osKini = osUji[i]
+		l.aturStatistik(true)
+		if err := l.urusStatistik(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s := kueri("SELECT COUNT(*), SUM(ip = '127.0.0.1') FROM komputer"); s != "2|2" {
+		t.Errorf("IP tidak dilengkapi setelah setuju: %s", s)
+	}
 	// Persetujuan dari sebelum v0.5.1 belum mencakup OS: tidak dikirim sampai disetujui lagi, lalu dilengkapi
 	kueri("DELETE FROM terlihat")
 	for _, l := range p {
@@ -335,6 +359,21 @@ func TestStatistikServer(t *testing.T) {
 	}
 	if p[0].kfg.Ambil().StatistikID != "" || kueri("SELECT COUNT(*),(SELECT COUNT(*) FROM terlihat) FROM program") != "2|2" {
 		t.Error("data belum terhapus: " + kueri("SELECT * FROM terlihat"))
+	}
+
+	if s := kueri("SELECT COUNT(*) FROM komputer"); s != "1" {
+		t.Errorf("baris komputer tidak ikut terhapus: %s", s)
+	}
+	// IP dihapus 90 hari setelah kiriman terakhir
+	kueri("UPDATE komputer SET terakhir = terakhir - 89*86400")
+	cocok()
+	if s := kueri("SELECT ip FROM komputer"); s != "127.0.0.1" {
+		t.Errorf("IP terhapus terlalu cepat: %q", s)
+	}
+	kueri("UPDATE komputer SET terakhir = terakhir - 2*86400")
+	cocok()
+	if s := kueri("SELECT COUNT(*), SUM(ip <> '') FROM komputer"); s != "1|0" {
+		t.Errorf("IP lama tidak dihapus: %s", s)
 	}
 
 	// Kiriman tidak sah

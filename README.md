@@ -67,7 +67,7 @@ bisa diatur ikut dikarantina).
 |---|---|
 | Kirim sampel | atas persetujuan pengguna, berkas dikirim sebagai ZIP bersandi (`infected`) ke server HanyaJasa, diteruskan ke tim HanyaJasa untuk diperiksa dan dapat disimpan sebagai sampel; salinan di server langsung dihapus |
 | Sampel buronan | daftar SHA-256 dari `www.hanyajasa.com/api/buronan.php` dicocokkan **di komputer pengguna** tiap jam dengan program yang pernah berjalan & isi karantina. Bila cocok, pengguna ditanya; pilihan lain: kirim otomatis (hanya berkas program) atau jangan pernah |
-| Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`. Mencabut persetujuan menghapus datanya di server |
+| Statistik program | **hanya bila pengguna setuju**: SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak dikirim ke `www.hanyajasa.com/api/program.php`; sejak v0.6.1 server juga menyimpan alamat IP pengirim, hanya bila pengguna menyetujui teks persetujuan yang baru. Mencabut persetujuan menghapus datanya di server |
 | Data OS | laporan darurat dan sampel memuat versi Windows (rilis, build, x86/x64/ARM64), tagar seperti `#Windows11`, dan rekap 30 hari per versi. Server hanya menyimpan jumlahnya (`rekap-os.json`, 90 hari) |
 
 ## Data yang dikirim ke HanyaJasa
@@ -79,7 +79,7 @@ Isi berkas dan catatan program tidak pernah dikirim tanpa persetujuan. Semua pil
 | Sampel virus | tiap kali pengguna menekan kirim | isi berkas (maks. 20 MB), nama tanpa folder, hasil deteksi, catatan, versi aplikasi & Windows |
 | Sampel buronan | bawaan: ditanya per berkas | sama seperti di atas; bila tidak cocok atau ditolak, server tidak diberi tahu |
 | Laporan darurat | otomatis bila disetujui, atau lewat tombol | rincian pelaku & berkas programnya, daftar umpan yang kena, catatan tebusan, kontak yang diisi pengguna |
-| Statistik program | tiap jam bila disetujui | SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi & Windows, pengenal acak; tanpa isi berkas atau foldernya |
+| Statistik program | tiap jam bila disetujui | SHA-256, nama berkas, ukuran, hasil pindai, versi aplikasi & Windows, pengenal acak, alamat IP (sejak v0.6.1, dihapus 90 hari setelah kiriman terakhir); tanpa isi berkas atau foldernya |
 
 Selain itu aplikasi hanya **mengunduh**: tanda virus, daftar domain & IP, daftar buronan, dan versi baru.
 
@@ -175,7 +175,7 @@ journalctl -u hanyajasa-antivirus-cocokkan            # catatan jadwal harian
 CIRCL hashlookup dipakai tanpa kunci. Kunci MalwareBazaar (`ABUSECH_KEY`) dan VirusTotal (`VIRUSTOTAL_KEY`) diisi di
 `/etc/hanyajasa-notif/program.conf` (root:www-data 0640, komentar memakai `;`). **API gratis VirusTotal tidak boleh dipakai
 dalam produk atau layanan komersial**; untuk itu perlu API Premium. Syarat pemakaian komersial abuse.ch juga perlu diperiksa.
-Kiriman bersifat anonim dan bisa dipalsukan, jadi periksa dulu sebelum menambahkan tanda untuk semua pengguna.
+Kiriman tidak diverifikasi dan bisa dipalsukan, jadi periksa dulu sebelum menambahkan tanda untuk semua pengguna.
 
 ## Meminta sampel buronan
 
@@ -242,6 +242,7 @@ docs/            arsip percakapan pengembangan
 | Versi | Yang baru |
 |---|---|
 | 0.7.0 | Virus yang sedang berjalan dihentikan beserta proses anaknya; yang mencurigakan dibekukan lalu ditanyakan |
+| 0.6.1 | Statistik: alamat IP pengirim disimpan dengan persetujuan baru; halaman admin Komputer Pengirim dengan asal IP (negara & provider dari basis data offline [DB-IP Lite](https://db-ip.com), CC BY 4.0) |
 | 0.6.0 | Pelacak pelaku ransomware (bekukan, matikan & karantina), laporan darurat, sampel buronan, database virus lewat halaman admin, versi Windows pada sampel & statistik |
 | 0.5.0 | Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal |
 | 0.4.0 | Tanda Saya, catatan program berjalan, statistik dengan persetujuan |
