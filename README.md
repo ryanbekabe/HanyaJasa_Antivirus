@@ -19,6 +19,7 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0*
 | Pola gaya YARA | potongan teks/byte khas malware (skrip pengunduh PowerShell/VBS, perusak cadangan ransomware, autorun.inf, …), juga dalam teks UTF-16 (berkas `.lnk`) |
 | Heuristik | ekstensi ganda `Faktur.pdf.exe`, karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
 | Tanda Saya | pengguna menambah hash/pola sendiri dari dasbor (ambil hash berkas, buat pola, impor daftar); tersimpan di `tanda-saya.txt` di folder data. Tanda yang mengenai berkas Windows atau aplikasi ini ditolak |
+| Tanda tangan digital | program Windows yang tampak mencurigakan diperiksa tanda tangannya (Authenticode dan katalog Windows). **Sah**: tanda-tanda lemah dikurangi 30 dan tidak lagi memicu karantina otomatis. **Rusak** (isi berubah setelah ditandatangani) atau **sertifikat dilarang**: skor bertambah. Tidak pernah membatalkan kecocokan hash, pola berbobot 100, Tanda Saya, atau nama yang menyamar. Tanpa tanda tangan tidak dihukum. Penanda tangan tampil di Program Berjalan → Pernah berjalan; `hjav.exe tandatangan <berkas>` memeriksa satu berkas |
 | Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
 | Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
 | Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
@@ -264,6 +265,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| (belum dirilis) | Cek tanda tangan digital program: mengurangi salah deteksi, mengenali program yang diubah setelah ditandatangani |
 | 0.10.0 | Tombol **Akhiri** di pohon proses, bisa beserta program anaknya. Perbaikan: klik berulang pada tombol Nyalakan mematikan lagi pencatatan program |
 | 0.9.0 | Pohon proses di Program Berjalan: induk ke anak, CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Daftar panjang (Pernah berjalan, Karantina, Tanda Saya, Riwayat) memakai halaman |
 | 0.8.1 | Tombol **Batalkan tanda** di Program Berjalan: tanda dicabut, berkas yang dikarantina karenanya dipulihkan |
@@ -295,7 +297,9 @@ Perubahan yang disiapkan sebagai v0.5.1 dirilis bersama v0.6.0.
 - Isi paket jaringan tidak direkam atau dicocokkan (sniffing, Suricata/Snort): itu perlu driver, dan untuk melihat lalu lintas
   perangkat lain perlu port mirroring di switch atau router.
 - Blokir perangkat berlaku per alamat IP; perangkat yang mendapat alamat baru perlu diblokir lagi.
-- Belum ada penanda tangan kode (code signing).
+- Pemeriksaan tanda tangan tidak memakai jaringan: sertifikat yang baru dicabut masih tampak sah, dan penerbit yang sertifikat
+  akarnya belum ada di komputer itu tampak tidak tepercaya. Hanya program Windows (`.exe`, `.dll`, `.scr`, …) yang dinilai, bukan skrip atau MSI.
+- Aplikasi ini sendiri belum bertanda tangan (code signing).
 - Terpasang untuk satu akun Windows (yang memasang); akun lain tidak punya ikon dan autostart sendiri.
 - Folder data tetap di `%APPDATA%` milik pengguna walau aplikasi berhak admin, jadi program jahat yang sudah
   berjalan di akun yang sama masih bisa mengubah pengaturannya.

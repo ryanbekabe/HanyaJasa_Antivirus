@@ -45,6 +45,9 @@ type CatatanProgram struct {
 	Terakhir string `json:"terakhir"`
 	Dikirim  bool   `json:"dikirim"`
 	Berjalan bool   `json:"berjalan"`
+
+	TandaTangan string `json:"tanda_tangan,omitempty"` // seperti jalur, tidak pernah dikirim
+	Penanda     string `json:"penanda,omitempty"`
 }
 
 type ciriBerkas struct {
@@ -150,6 +153,9 @@ func (l *Layanan) catatProgram(ctx context.Context, jalur []string, jeda time.Du
 					continue
 				}
 			}
+			if h.TandaTangan == "" {
+				h.TandaTangan, h.Penanda = sistem.TandaTanganBerkas(mesin.JalurMentah(j))
+			}
 			c = ciriBerkas{st.Size(), st.ModTime().UnixNano(), h.SHA256}
 			p.mu.Lock()
 			p.ciri[j] = c
@@ -161,6 +167,7 @@ func (l *Layanan) catatProgram(ctx context.Context, jalur []string, jeda time.Du
 			}
 			lapor := h.Ancam() && x.Tingkat != h.Tingkat
 			x.Nama, x.Jalur, x.Tingkat, x.Ancaman = filepath.Base(j), j, h.Tingkat, h.Ancaman
+			x.TandaTangan, x.Penanda = h.TandaTangan, h.Penanda
 			p.mu.Unlock()
 			baru = true
 			if h.Ancam() {

@@ -33,6 +33,8 @@ jobs:
         run: go test -count=1 -v -run "TestPelacakWindows" .
       - name: Hentikan virus aktif sungguhan (pohon proses, bekukan, karantina, proses kritis)
         run: go test -count=1 -v -run "TestVirusWindows|TestProsesKritisWindows" . ./sistem
+      - name: Tanda tangan digital sungguhan (tertanam, katalog Windows, diubah, buatan sendiri)
+        run: go test -count=1 -v -run "TestTandaTanganWindows" ./sistem
       - name: LAN Security sungguhan (tabel ARP/TCP, firewall, kunci router, folder berbagi)
         run: go test -count=1 -v -run "TestLANWindows" .
       - name: Contoh LAN Security di Windows sungguhan

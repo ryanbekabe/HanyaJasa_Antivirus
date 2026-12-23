@@ -76,3 +76,4 @@ func MatikanProses(int, string, int64) error               { return errWindows }
 func DaftarProses() ([]Proses, error)                      { return nil, errWindows }
 func DaftarRinci() ([]ProsesRinci, error)                  { return nil, errWindows }
 func HapusSaatNyala(string) error                          { return errWindows }
+func TandaTangan(*os.File) (keadaan, penanda string)       { return TTTakTau, "" }
