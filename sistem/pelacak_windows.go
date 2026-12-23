@@ -100,12 +100,23 @@ func tulisAudit(sub syscall.GUID, isi uint32) error {
 	if err := nyalakanHak("SeSecurityPrivilege"); err != nil {
 		return err
 	}
-	if isi &^= auditKosong; isi == 0 {
-		isi = auditKosong
+	isi &^= auditKosong
+	kini, err := bacaAudit(&sub)
+	if err != nil {
+		return err
 	}
-	a := infoAudit{Sub: sub, Isi: isi}
-	r, _, err := procAturAudit.Call(uintptr(unsafe.Pointer(&a)), 1)
-	return galatWin(r&0xff, err)
+	tulis := func(n uint32) error {
+		a := infoAudit{Sub: sub, Isi: n}
+		r, _, err := procAturAudit.Call(uintptr(unsafe.Pointer(&a)), 1)
+		return galatWin(r&0xff, err)
+	}
+	// Windows hanya menambahkan jenis yang disebut; untuk menguranginya, kosongkan dulu.
+	if isi == 0 || kini&^auditKosong&^isi != 0 {
+		if err := tulis(auditKosong); err != nil || isi == 0 {
+			return err
+		}
+	}
+	return tulis(isi)
 }
 
 // TandaiLacak meminta Windows mencatat siapa pun yang menulis, menghapus, atau mengganti nama berkas ini.

@@ -136,7 +136,14 @@ func TestLANWindows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sistem.AturAuditLogin(semula &^ sistem.AuditGagal)
+	for _, x := range []uint32{3, 1, 2, 0, 3, sistem.AuditSukses} { // berakhir tanpa pencatatan login gagal
+		if err := sistem.AturAuditLogin(x); err != nil {
+			t.Fatal(err)
+		}
+		if y, err := sistem.AuditLogin(); err != nil || y&3 != x {
+			t.Fatalf("audit %d terbaca %d %v", x, y, err)
+		}
+	}
 	if s := l.aturPelengkapLAN("lan_login", true); s != "Pengawas login gagal AKTIF" {
 		t.Fatal(s)
 	}
@@ -161,7 +168,7 @@ func TestLANWindows(t *testing.T) {
 	}
 	t.Logf("%d login gagal tercatat dari %s", len(gagal), gagal[0].IP)
 	l.aturPelengkapLAN("lan_login", false)
-	if x, _ := sistem.AuditLogin(); x&sistem.AuditGagal != 0 {
+	if x, _ := sistem.AuditLogin(); x&3 != sistem.AuditSukses {
 		t.Fatal("audit login tidak dikembalikan")
 	}
 	sistem.AturAuditLogin(semula)
