@@ -25,7 +25,7 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0*
 | Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
 | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
 | Program berjalan | hash program yang berjalan dicatat tiap 15 detik di komputer itu dan ikut dipindai |
-| Pohon proses | semua proses yang berjalan dari induk ke anak beserta CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Hanya dibaca selama halamannya dibuka, tidak disimpan atau dikirim |
+| Pohon proses | semua proses yang berjalan dari induk ke anak beserta CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Hanya dibaca selama halamannya dibuka, tidak disimpan atau dikirim. Proses bisa diakhiri (beserta anaknya bila dipilih); proses inti Windows dan aplikasi ini dilindungi |
 | Hentikan virus aktif | **Berbahaya**: semua proses dari berkas itu dan proses yang dijalankannya dibekukan bersamaan, dimatikan, lalu berkasnya dikarantina (bila terkunci: dihapus saat komputer dinyalakan ulang) dan entri startup-nya ditawarkan untuk dimatikan. **Mencurigakan**: dibekukan, pengguna memilih Matikan atau Lanjutkan. Program di folder Windows hanya dilaporkan; proses inti Windows tidak pernah dihentikan. Skrip dan kode yang menumpang di proses lain belum ditangani |
 | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
 | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
@@ -264,6 +264,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.10.0 | Tombol **Akhiri** di pohon proses, bisa beserta program anaknya. Perbaikan: klik berulang pada tombol Nyalakan mematikan lagi pencatatan program |
 | 0.9.0 | Pohon proses di Program Berjalan: induk ke anak, CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Daftar panjang (Pernah berjalan, Karantina, Tanda Saya, Riwayat) memakai halaman |
 | 0.8.1 | Tombol **Batalkan tanda** di Program Berjalan: tanda dicabut, berkas yang dikarantina karenanya dipulihkan |
 | 0.8.0 | LAN Security: Penjaga LAN, Perangkap LAN, pengawas login gagal, Perisai LAN, daftar & blokir perangkat, Pemeriksaan LAN |

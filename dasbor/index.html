@@ -51,6 +51,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 #tblPohon .angka{text-align:right;font-variant-numeric:tabular-nums}#tblPohon tr[data-p]{cursor:pointer}#tblPohon tr[data-p]:hover{background:#eef2ff}
 #tblPohon .potong{max-width:210px;overflow:hidden;text-overflow:ellipsis}#tblPohon .cmd{max-width:560px;font-family:Consolas,monospace;font-size:12px}
 #tblPohon .buka .potong{white-space:normal;overflow-wrap:anywhere}
+#tblPohon .akhiri{padding:1px 8px;border:1px solid #fca5a5;border-radius:5px;background:#fff;color:var(--merah);cursor:pointer;font:inherit}#tblPohon .akhiri:hover{background:var(--merah);color:#fff}
+dialog{border:0;border-radius:10px;padding:22px;max-width:520px;width:calc(100% - 32px);box-shadow:0 10px 40px #0005;overflow-wrap:anywhere}dialog::backdrop{background:#0f172a99}dialog h2{margin:0 0 10px;font-size:17px}dialog .aksi{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 #tblPohon .lipat{display:inline-block;width:18px;border:0;background:none;padding:0;cursor:pointer;color:var(--redup);font:inherit}
 progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;display:none;max-width:420px}
 </style>
@@ -207,6 +209,10 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <p><button class="tbl" onclick="simpanAtur()">Simpan</button> <span class="redup" id="aData"></span></p>
 </div></section>
 </main>
+<dialog id="dlgAkhiri" aria-labelledby="akJudul"><h2 id="akJudul"></h2><div class="redup" id="akJalur"></div><p>Pekerjaan yang belum disimpan di program itu hilang. Berkas programnya tidak dihapus.</p>
+ <div class="peringatan" id="akWindows"><b>Ini program bawaan Windows.</b> Mengakhirinya bisa membuat sebagian fungsi Windows terganggu sampai komputer dinyalakan ulang.</div>
+ <label id="akAnak"><input type="checkbox" id="akIkut"> Akhiri juga <span id="akJumlah"></span></label>
+ <div class="aksi"><button class="tbl abu" id="akBatal" autofocus>Batal</button><button class="tbl merah" id="akYa">Akhiri</button></div></dialog>
 <div id="pesan"></div>
 <script>
 // Token datang dari aplikasi (#t=…), lalu diingat peramban ini agar tab baru & bookmark tetap berfungsi.
@@ -239,18 +245,22 @@ function berhalaman(id,kolom,d,baris){const h=daftarHal[id]??={n:1};Object.assig
 function keHal(id,n){const h=daftarHal[id];h.n=n;berhalaman(id,h.kolom,h.d,h.baris);}
 document.addEventListener('click',e=>{const b=e.target.dataset||{};if(b.hal){keHal(b.id,+b.hal);const k=$('#'+b.id).closest('.kartu');if(k.getBoundingClientRect().top<0)k.scrollIntoView();}
  if(b.salin)navigator.clipboard.writeText(b.salin).then(()=>pesan('Hash disalin'),()=>pesan('Tidak bisa menyalin: '+b.salin));
- if(b.nyalakan)$('input[data-fitur="'+b.nyalakan+'"]').click();});
+ if(b.nyalakan)nyalakan(e.target);});
+// Selalu meminta "nyala", bukan membalik saklar: klik berulang tidak boleh mematikannya lagi.
+async function nyalakan(t){if(t.disabled)return;t.disabled=true;try{pesan((await post('/api/atur',{fitur:t.dataset.nyalakan,aktif:true})).pesan);}catch(e){pesan(e.message)}urutStatus++;await muatStatus();t.disabled=false;}
+function tampilCatat(){const mati=st.catat_program===false; // di tab pengaturan saklarnya sudah terlihat
+ $('#catatMati').style.display=mati&&$('#program [data-panel=atur]').style.display=='none'?'block':'none';$('#catatMati2').style.display=mati&&st.matikan_virus?'block':'none';$('#catatVirus').style.display=st.matikan_virus?'inline':'none';}
 document.addEventListener('change',e=>{const id=e.target.dataset.per;if(!id)return;localStorage.setItem('perHal',e.target.value);keHal(id,1);});
 
-let st={},versiAwal;
-async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#statusJudul').textContent='Tidak terhubung: '+e.message;return;}
+let st={},versiAwal,urutStatus=0; // urutStatus naik setiap pengaturan diubah: jawaban yang diminta sebelumnya sudah basi
+async function muatStatus(){const u=urutStatus;try{const s=await api('/api/status');if(u!=urutStatus)return;st=s;}catch(e){$('#statusJudul').textContent='Tidak terhubung: '+e.message;return;}
  versiAwal??=st.versi;if(st.versi!==versiAwal){location.reload();return;} // aplikasi baru saja diperbarui
  $('#versi').textContent='v'+st.versi+' · '+st.os;$('#bukanAdmin').style.display=st.admin?'none':'block';
  $('#belumPasang').style.display=!st.terpasang&&st.bisa_pasang?'block':'none';$('#lokasiExe').textContent=st.exe;$('#lokasiPasang').textContent=st.bisa_pasang;
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
 
  $('#adaBuronan').style.display=st.buronan?'block':'none';$('#nBuronan').textContent=st.buronan;
- $('#catatMati').style.display=st.catat_program?'none':'block';$('#catatVirus').style.display=st.matikan_virus?'inline':'none';$('#catatMati2').style.display=st.matikan_virus&&!st.catat_program?'block':'none';
+ tampilCatat();
  tampilAlarm();tampilVirus();tampilAlarmLan();$('#rLan').textContent=st.lan_jaga?(st.lan_alarm.length?st.lan_alarm.length+' peringatan':'jaringan diawasi'):'mati; mengenali serangan dari jaringan lokal';
  const sb=st.statistik=='ya'&&!(st.statistik_os&&st.statistik_ip);$('#statistikBaruOS').style.display=st.statistik_os?'none':'inline';$('#statistikBaru').style.display=sb?'inline':'none';$('#tanyaStatistik').style.display=!st.statistik||sb?'block':'none';
  const ra=st.alarm_ransomware,aman=st.pantau&&st.web&&st.ip&&!ra;$('#lencana').style.background=ra?'var(--merah)':aman?'var(--hijau)':(st.pantau?'var(--kuning)':'var(--merah)');$('#lencana').textContent=aman?'✓':'!';
@@ -272,7 +282,7 @@ $('#tugasAncaman').onclick=async e=>{const j=e.target.dataset.k;if(!j||!yakinWin
 $$('input[data-fitur]').forEach(i=>i.onchange=async()=>{i.dataset.sibuk=1;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=true);
  if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi'&&i.dataset.fitur!='usb'&&i.dataset.fitur!='ransomware'&&i.dataset.fitur!='catat_program'&&!i.dataset.fitur.startsWith('lan_'))pesan('Memproses… (bisa beberapa detik)');
  try{const r=await post('/api/atur',{fitur:i.dataset.fitur,aktif:i.checked});pesan(r.pesan);}catch(e){pesan(e.message)}
- delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();if($('#lan').classList.contains('aktif'))muatLan(true);});
+ urutStatus++;delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();if($('#lan').classList.contains('aktif'))muatLan(true);});
 $('#btnPerbarui').onclick=async e=>{e.target.disabled=true;pesan('Mengunduh pembaruan…');try{const r=await api('/api/perbarui',{method:'POST',body:'{}'});pesan(r.join('\n'));}catch(x){pesan(x.message)}e.target.disabled=false;muatStatus();};
 $('#btnApp').onclick=async()=>{try{if(st.app?.tersedia){await post('/api/aplikasi/pasang',{});pesan('Mengunduh & memasang versi baru. Aplikasi akan memulai ulang sendiri.');}
  else{const a=await post('/api/aplikasi/cek',{});pesan(a.tersedia?'Versi baru tersedia: v'+a.tersedia:'Aplikasi sudah versi terbaru');}}catch(e){pesan(e.message)}muatStatus();};
@@ -442,7 +452,7 @@ function tampilProgram(){const c=$('#cariP').value.trim().toLowerCase(),f=saring
  const d=dp.filter(x=>(!f||f(x))&&(x.nama+' '+x.jalur+' '+x.sha256).toLowerCase().includes(c)).sort((a,b)=>(u[a.tingkat]??2)-(u[b.tingkat]??2)||b.berjalan-a.berjalan);
  berhalaman('tblProgram',['Program','SHA-256','Terakhir terlihat','Hasil pindai',''],d,x=>
   '<tr><td><b>'+esc(x.nama)+'</b><br><span class="redup">'+esc(x.jalur)+'</span></td><td class="pas"><span title="'+esc(x.sha256)+'">'+esc(x.sha256.slice(0,16))+'…</span><br><button class="kecil" data-salin="'+esc(x.sha256)+'">Salin</button> · <a class="kecil" href="https://www.virustotal.com/gui/file/'+esc(x.sha256)+'" target="_blank" rel="noopener noreferrer">Cek di VirusTotal</a></td><td class="pas">'+(x.berjalan?'sedang berjalan':esc(x.terakhir.slice(0,16)))+'</td><td class="t-'+esc(x.tingkat)+'">'+esc(x.tingkat)+' '+esc(x.ancaman||'')+'</td><td>'+(ditandaiSaya(x)?'<button class="tbl" data-b="'+esc(x.sha256)+'">Batalkan tanda</button>':'<button class="tbl abu" data-t="'+esc(x.sha256)+'">Tandai berbahaya</button>')+'</td></tr>');}
-function subProgram(n){$$('#subP button').forEach(b=>b.classList.toggle('aktif',b.dataset.sub==n));$$('#program [data-panel]').forEach(p=>p.style.display=p.dataset.panel==n?'block':'none');n=='jalan'?muatPohon():muatProgram();}
+function subProgram(n){$$('#subP button').forEach(b=>b.classList.toggle('aktif',b.dataset.sub==n));$$('#program [data-panel]').forEach(p=>p.style.display=p.dataset.panel==n?'block':'none');tampilCatat();n=='jalan'?muatPohon():muatProgram();}
 $('#subP').onclick=e=>{const b=e.target.closest('button');if(b)subProgram(b.dataset.sub);};
 const saringUlang=()=>{(daftarHal.tblProgram??={}).n=1;tampilProgram();};
 $('#cariP').oninput=$('#saringP').onchange=saringUlang;
@@ -477,12 +487,19 @@ function saringPohon(d,c){ // yang cocok beserta semua induknya; tanpa saringan,
  return o;}
 function tampilPohon(){const c=$('#cariPohon').value.trim().toLowerCase(),punya=new Set(pohon.filter((x,i)=>pohon[i+1]?.dalam>x.dalam).map(kunciP));
  $('#rPohon').innerHTML='<p><b>'+pohon.length+' proses</b></p>';
- $('#tblPohon').innerHTML=tabel(['Program','CPU','Memori privat','Memori kerja','PID','Keterangan','Perusahaan','Baris perintah'],saringPohon(pohon,c).map(x=>{const k=kunciP(x);
+ $('#tblPohon').innerHTML=tabel(['Program','','CPU','Memori privat','Memori kerja','PID','Keterangan','Perusahaan','Baris perintah'],saringPohon(pohon,c).map(x=>{const k=kunciP(x);
   return '<tr data-p="'+esc(k)+'"'+(terbuka.has(k)?' class="buka"':'')+'><td title="'+esc(x.jalur)+'" style="padding-left:'+(8+x.dalam*18)+'px">'+(punya.has(k)&&!c?'<button class="lipat" data-l="'+esc(k)+'">'+(lipatan.has(k)?'▸':'▾')+'</button>':'<span class="lipat"></span>')+'<b>'+esc(x.nama)+'</b>'+(['Berbahaya','Mencurigakan'].includes(x.tingkat)?' <span class="t-'+x.tingkat+'">'+x.tingkat+' '+esc(x.ancaman)+'</span>':'')
-   +'</td><td class="angka">'+(x.persen==null?'':x.persen<.01?(x.persen>0?'&lt; 0,01':''):x.persen.toLocaleString('id',{maximumFractionDigits:2}))+'</td><td class="angka">'+ukuranKB(x.privat)+'</td><td class="angka">'+ukuranKB(x.memori)+'</td><td class="angka">'+x.pid
+   +'</td><td>'+(x.lindung?'':'<button class="akhiri" data-akhiri="'+esc(k)+'" aria-label="Akhiri '+esc(x.nama)+'">Akhiri</button>')+'</td><td class="angka">'+(x.persen==null?'':x.persen<.01?(x.persen>0?'&lt; 0,01':''):x.persen.toLocaleString('id',{maximumFractionDigits:2}))+'</td><td class="angka">'+ukuranKB(x.privat)+'</td><td class="angka">'+ukuranKB(x.memori)+'</td><td class="angka">'+x.pid
    +'</td><td class="potong" title="'+esc(x.keterangan)+'">'+esc(x.keterangan)+'</td><td class="potong" title="'+esc(x.perusahaan)+'">'+esc(x.perusahaan)+'</td><td class="potong cmd">'+esc(x.perintah||x.jalur)+'</td></tr>'}));}
+let akhiri; // disalin saat dialog dibuka: pohon terus dimuat ulang di belakangnya
+function keturunan(i){const o=[];let lewati=-1;for(let j=i+1;j<pohon.length&&pohon[j].dalam>pohon[i].dalam;j++){const x=pohon[j];if(lewati>=0&&x.dalam>lewati)continue;lewati=x.lindung?x.dalam:-1;if(!x.lindung)o.push(x);}return o;}
+function tanyaAkhiri(k){const i=pohon.findIndex(x=>kunciP(x)==k);if(i<0){pesan('Proses itu sudah tidak berjalan');return}
+ akhiri=pohon[i];const a=keturunan(i);$('#akJudul').textContent='Akhiri '+akhiri.nama+' (PID '+akhiri.pid+')?';$('#akJalur').textContent=akhiri.jalur;$('#akWindows').style.display=akhiri.windows?'block':'none';
+ $('#akAnak').style.display=a.length?'block':'none';$('#akIkut').checked=false;$('#akJumlah').textContent=a.length+' program anaknya: '+a.slice(0,6).map(x=>x.nama).join(', ')+(a.length>6?', …':'');$('#dlgAkhiri').showModal();}
+$('#akBatal').onclick=()=>$('#dlgAkhiri').close();
+$('#akYa').onclick=async e=>{e.target.disabled=true;try{pesan((await post('/api/program/akhiri',{pid:akhiri.pid,mulai:akhiri.mulai,anak:$('#akIkut').checked})).pesan);}catch(x){pesan(x.message)}e.target.disabled=false;$('#dlgAkhiri').close();muatPohon();};
 $('#cariPohon').oninput=tampilPohon;$('#pohonOto').onchange=muatPohon;
-$('#tblPohon').onclick=e=>{const l=e.target.dataset.l,k=l||e.target.closest('tr[data-p]')?.dataset.p;if(!k||!l&&!getSelection().isCollapsed)return;const s=l?lipatan:terbuka;s.has(k)?s.delete(k):s.add(k);tampilPohon();};
+$('#tblPohon').onclick=e=>{if(e.target.dataset.akhiri)return tanyaAkhiri(e.target.dataset.akhiri);const l=e.target.dataset.l,k=l||e.target.closest('tr[data-p]')?.dataset.p;if(!k||!l&&!getSelection().isCollapsed)return;const s=l?lipatan:terbuka;s.has(k)?s.delete(k):s.add(k);tampilPohon();};
 let kfg={};
 async function muatAtur(){kfg=await api('/api/konfigurasi');$('#aDarurat').value=st.darurat=='ya'?'ya':'tidak';$('#aKontak').value=st.kontak;$('#aIzin').textContent=st.ransom_diizinkan+' program diizinkan mengubah umpan.';
  $('#aPelacak').innerHTML='<b>Pelacak pelaku:</b> '+(st.pelacak?'aktif':!st.ransomware?'mati karena perisai belum dinyalakan':'tidak aktif'+esc(st.pelacak_galat?' ('+st.pelacak_galat+')':''));$('#aKO').checked=kfg.karantina_otomatis;$('#aKM').checked=kfg.karantina_mencurigakan;

@@ -72,12 +72,15 @@ func TestLANWindows(t *testing.T) {
 	// Alamat yang tidak dipakai siapa pun di jaringan yang sama.
 	g := k.Gerbang[0]
 	var bebas netip.Addr
-	for a := g.IP.Next(); !bebas.IsValid(); a = a.Next() {
+	for a, n := g.IP.Next(), 0; n < 3; a = a.Next() { // DiLAN menolak alamat komputer ini sendiri
+		if !a.IsValid() || !k.DiLAN(a) && !k.MilikSendiri(a) {
+			t.Fatal("tidak ada alamat bebas di jaringan ini:", g, a)
+		}
 		if k.DiLAN(a) && !slices.ContainsFunc(k.Tetangga, func(x lan.Tetangga) bool { return x.IP == a }) {
 			bebas = a
+			n++
 		}
 	}
-	bebas = bebas.Next().Next()
 	if err := l.blokirPerangkat(bebas.String()); err != nil || hitung() != "2" {
 		t.Fatal("blokir perangkat", err)
 	}

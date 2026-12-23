@@ -530,3 +530,15 @@ func TestPohonProgram(t *testing.T) {
 		}
 	}
 }
+
+func TestSaklarCatatProgram(t *testing.T) {
+	l := layananUji(t)
+	for _, aktif := range []string{"false", "true", "true"} { // meminta nyala dua kali tetap nyala
+		w := httptest.NewRecorder()
+		l.rute().ServeHTTP(w, httptest.NewRequest("POST", "/api/atur", strings.NewReader(`{"fitur":"catat_program","aktif":`+aktif+`}`)))
+		l2, err := layananBaru(l.dir) // bertahan setelah aplikasi dimulai ulang
+		if w.Code != 200 || err != nil || l2.kfg.Ambil().CatatProgram != (aktif == "true") {
+			t.Fatal(aktif, w.Code, err)
+		}
+	}
+}

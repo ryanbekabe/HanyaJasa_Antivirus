@@ -252,6 +252,8 @@ type BarisPohon struct {
 	sistem.ProsesRinci
 	Tingkat string `json:"tingkat"`
 	Ancaman string `json:"ancaman"`
+	Lindung bool   `json:"lindung"` // tidak bisa diakhiri dari dasbor
+	Windows bool   `json:"windows"` // program bawaan Windows
 }
 
 // pohonProgram hanya dibaca saat diminta dasbor; tidak ada yang disimpan atau dikirim.
@@ -266,7 +268,7 @@ func (l *Layanan) pohonProgram() ([]BarisPohon, error) {
 	l.muatProgram()
 	o := make([]BarisPohon, len(d))
 	for i, x := range d {
-		o[i].ProsesRinci = x
+		o[i].ProsesRinci, o[i].Lindung, o[i].Windows = x, l.lindungiProses(x), sistem.MilikWindows(x.Jalur)
 		if c := p.d[p.ciri[x.Jalur].sha]; c != nil {
 			o[i].Tingkat, o[i].Ancaman = c.Tingkat, c.Ancaman
 		}
