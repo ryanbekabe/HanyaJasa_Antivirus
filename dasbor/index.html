@@ -392,16 +392,20 @@ $('#btnPola').onclick=async()=>{const s=$('#pSyarat').value.split('\n').map(x=>x
  if(await tambahTanda([['pola',$('#pNama').value.trim(),$('#pBobot').value,$('#pExt').value.replace(/\s/g,'')||'*',...s.map(x=>/^(hex|teks):/.test(x)?x:'teks:'+x)].join('|')]))$('#pNama').value=$('#pExt').value=$('#pSyarat').value='';};
 $('#btnImpor').onclick=async()=>{if(await tambahTanda($('#tImpor').value.split('\n')))$('#tImpor').value='';};
 // ---- Program Berjalan ----
-let dp=[];
-async function muatProgram(){try{const r=await api('/api/program');dp=r.daftar;$('#sStatistik').checked=r.statistik=='ya';
+let dp=[],dpSaya={};
+const ditandaiSaya=x=>dpSaya[x.sha256]||(x.ancaman||'').startsWith('Saya.');
+async function muatProgram(){try{const r=await api('/api/program');dp=r.daftar;dpSaya=r.saya||{};$('#sStatistik').checked=r.statistik=='ya';
   const n=dp.filter(x=>x.dikirim).length;$('#rStatistik').textContent=(r.statistik=='ya'?n+' hash sudah dikirim':r.menunggu_hapus?'mati; data di server sedang dihapus':'mati; tidak ada yang dikirim')+(r.galat?' · '+r.galat:'');tampilProgram();}catch(e){pesan(e.message)}}
 function tampilProgram(){const c=$('#cariP').value.toLowerCase(),u={Berbahaya:0,Mencurigakan:1};
  const d=dp.filter(x=>(x.nama+x.jalur+x.sha256).toLowerCase().includes(c)).sort((a,b)=>(u[a.tingkat]??2)-(u[b.tingkat]??2)||b.berjalan-a.berjalan);
  $('#tblProgram').innerHTML='<p><b>'+dp.filter(x=>x.berjalan).length+' sedang berjalan</b>, '+dp.length+' tercatat'+(d.length>300?' (menampilkan 300)':'')+'</p>'+tabel(['Program','SHA-256','Terakhir terlihat','Hasil pindai',''],d.slice(0,300).map(x=>
-  '<tr><td><b>'+esc(x.nama)+'</b><br><span class="redup">'+esc(x.jalur)+'</span></td><td>'+esc(x.sha256)+'<br><a href="https://www.virustotal.com/gui/file/'+esc(x.sha256)+'" target="_blank" rel="noopener noreferrer">Cek di VirusTotal</a></td><td class="pas">'+(x.berjalan?'sedang berjalan':esc(x.terakhir.slice(0,16)))+'</td><td class="t-'+esc(x.tingkat)+'">'+esc(x.tingkat)+' '+esc(x.ancaman||'')+'</td><td><button class="tbl abu" data-t="'+esc(x.sha256)+'">Tandai berbahaya</button></td></tr>'));}
+  '<tr><td><b>'+esc(x.nama)+'</b><br><span class="redup">'+esc(x.jalur)+'</span></td><td>'+esc(x.sha256)+'<br><a href="https://www.virustotal.com/gui/file/'+esc(x.sha256)+'" target="_blank" rel="noopener noreferrer">Cek di VirusTotal</a></td><td class="pas">'+(x.berjalan?'sedang berjalan':esc(x.terakhir.slice(0,16)))+'</td><td class="t-'+esc(x.tingkat)+'">'+esc(x.tingkat)+' '+esc(x.ancaman||'')+'</td><td>'+(ditandaiSaya(x)?'<button class="tbl" data-b="'+esc(x.sha256)+'">Batalkan tanda</button>':'<button class="tbl abu" data-t="'+esc(x.sha256)+'">Tandai berbahaya</button>')+'</td></tr>'));}
 $('#cariP').oninput=tampilProgram;
-$('#tblProgram').onclick=async e=>{const x=dp.find(p=>p.sha256==e.target.dataset.t);if(!x||!confirm('Tandai program ini sebagai Berbahaya di komputer ini?\n\n'+x.jalur+'\n\n'+(st.matikan_virus?'Bila sedang berjalan, program itu langsung dimatikan (pekerjaan yang belum disimpan hilang) dan berkasnya dikarantina.':'Berkasnya akan dikarantina bila ditemukan saat pemindaian.')))return;
- await tambahTanda(['sha256|'+x.sha256+'|Saya.'+x.nama.replace(/[|\s]+/g,'_').slice(0,90)]);};
+$('#tblProgram').onclick=async e=>{const y=dp.find(p=>p.sha256==e.target.dataset.b);
+ if(y){if(!confirm('Batalkan tanda berbahaya pada program ini?\n\n'+y.jalur+'\n\nBerkas yang dikarantina karena tanda ini dipulihkan ke tempat asalnya. Lakukan hanya bila Anda mengenal programnya.'))return;
+  e.target.disabled=true;try{pesan((await post('/api/tanda-saya/batal',{baris:[y.sha256]})).ok);}catch(x){pesan(x.message)}muatProgram();muatStatus();return}
+ const x=dp.find(p=>p.sha256==e.target.dataset.t);if(!x||!confirm('Tandai program ini sebagai Berbahaya di komputer ini?\n\n'+x.jalur+'\n\n'+(st.matikan_virus?'Bila sedang berjalan, program itu langsung dimatikan (pekerjaan yang belum disimpan hilang) dan berkasnya dikarantina.':'Berkasnya akan dikarantina bila ditemukan saat pemindaian.')))return;
+ await tambahTanda(['sha256|'+x.sha256+'|Saya.'+x.nama.replace(/[|\s]+/g,'_').slice(0,90)]);muatProgram();};
 $('#btnKosong').onclick=async()=>{if(!confirm('Kosongkan catatan program di komputer ini?'))return;try{await post('/api/program/kosongkan',{});pesan('Catatan dikosongkan');}catch(e){pesan(e.message)}muatProgram();};
 async function jawabStatistik(s){try{await post('/api/program/statistik',{setuju:s});pesan(s?'Terima kasih. Statistik akan dikirim berkala.':'Baik, tidak ada yang dikirim.');}catch(e){pesan(e.message)}muatStatus();if($('#program').classList.contains('aktif'))setTimeout(muatProgram,1500);}
 $('#sStatistik').onchange=e=>jawabStatistik(e.target.checked);

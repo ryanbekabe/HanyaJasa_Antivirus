@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -149,10 +150,120 @@ func (l *Layanan) hapusTandaSaya(baris string) error {
 				return err
 			}
 			l.catat("info", "Tanda Saya dihapus: %s", potong(x, 120))
+			if b := strings.Split(x, "|"); len(b) == 3 && b[0] == "sha256" {
+				l.nilaiUlangProgram(b[1], b[2])
+			}
 			return nil
 		}
 	}
 	return fmt.Errorf("tanda tidak ditemukan")
+}
+
+// awalanTanda dipakai tombol "Tandai berbahaya" di Program Berjalan.
+const awalanTanda = "Saya."
+
+// batalTanda mencabut tanda hash buatan pengguna dan mengembalikan akibatnya: proses yang dibekukan dilanjutkan,
+// berkas yang dikarantina karena tanda itu dipulihkan, dan hasil pindai di catatan program diperbarui.
+// Hash tidak dimasukkan ke daftar yang diizinkan, jadi tanda dari sumber lain tetap berlaku.
+func (l *Layanan) batalTanda(sha string) (string, error) {
+	sha = strings.ToLower(strings.TrimSpace(sha))
+	nama, err := l.cabutTandaHash(sha)
+	if err != nil {
+		return "", err
+	}
+	if nama == "" { // tandanya sudah dihapus lewat menu Tanda Saya, tetapi akibatnya masih ada
+		l.program.mu.Lock()
+		l.muatProgram()
+		if c := l.program.d[sha]; c != nil && strings.HasPrefix(c.Ancaman, awalanTanda) {
+			nama = c.Ancaman
+		}
+		l.program.mu.Unlock()
+		if nama == "" {
+			return "", fmt.Errorf("program itu tidak Anda tandai sendiri")
+		}
+	}
+	l.catat("info", "Tanda dibatalkan: %s (SHA-256 %s)", nama, sha)
+	if n := l.pemindai.Basis().Hash[sha]; n != "" {
+		l.nilaiUlangProgram(sha, nama)
+		return "Tanda Anda dibatalkan, tetapi berkas ini tetap dianggap berbahaya oleh basis tanda: " + n, nil
+	}
+
+	l.virus.kerja.Lock()
+	defer l.virus.kerja.Unlock()
+	pesan := "Tanda dibatalkan."
+	var galat []error
+	pulih := map[string]string{}
+	for _, it := range l.karantina.Daftar() {
+		if !strings.EqualFold(it.SHA256, sha) || it.Ancaman != nama {
+			continue
+		}
+		j, err := l.karantina.Pulihkan(it.ID)
+		if err != nil {
+			galat = append(galat, fmt.Errorf("%s gagal dipulihkan, coba lagi dari menu Karantina: %w", filepath.Base(it.Asal), err))
+			continue
+		}
+		pulih[it.ID] = j
+		pesan += " Berkas dipulihkan ke " + j + "."
+		l.catat("info", "Dipulihkan karena tandanya dibatalkan: %s", j)
+	}
+	for _, t := range l.daftarVirus() {
+		if !strings.EqualFold(t.SHA256, sha) || t.Ancaman != nama {
+			continue
+		}
+		switch j := pulih[t.Karantina]; {
+		case t.hitung(pelakuBeku) > 0:
+			if err := lanjutkanBeku(&t); err != nil {
+				galat = append(galat, fmt.Errorf("sebagian gagal dilanjutkan: %w", err))
+			} else {
+				t.Status, t.Ket = pelakuLanjut, "Tandanya dibatalkan pengguna."
+				pesan += " " + t.Nama + " dilanjutkan."
+			}
+		case j != "":
+			t.Karantina, t.Ket = "", "Tandanya dibatalkan pengguna, berkasnya dipulihkan ke "+j
+		default:
+			continue
+		}
+		l.taruhVirus(&t)
+	}
+	l.nilaiUlangProgram(sha, nama)
+	if len(galat) > 0 {
+		return "", fmt.Errorf("%s Namun: %w", pesan, errors.Join(galat...))
+	}
+	return pesan, nil
+}
+
+// cabutTandaHash menghapus tanda hash dari Tanda Saya dan mengembalikan namanya; kosong bila tidak ada.
+func (l *Layanan) cabutTandaHash(sha string) (nama string, err error) {
+	l.kunciTanda.Lock()
+	defer l.kunciTanda.Unlock()
+	d, err := l.tandaSaya()
+	if err != nil {
+		return "", err
+	}
+	sisa := []string{}
+	for _, x := range d {
+		if b := strings.Split(x, "|"); len(b) == 3 && b[0] == "sha256" && b[1] == sha {
+			nama = b[2]
+			continue
+		}
+		sisa = append(sisa, x)
+	}
+	if nama == "" {
+		return "", nil
+	}
+	return nama, l.simpanTandaSaya(sisa)
+}
+
+// hashSaya adalah semua hash yang ditandai sendiri oleh pengguna.
+func (l *Layanan) hashSaya() map[string]bool {
+	o := map[string]bool{}
+	d, _ := l.tandaSaya()
+	for _, x := range d {
+		if b := strings.Split(x, "|"); b[0] == "sha256" && len(b) > 1 {
+			o[b[1]] = true
+		}
+	}
+	return o
 }
 
 func potong(s string, n int) string {

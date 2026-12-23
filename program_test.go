@@ -408,3 +408,103 @@ func TestStatistikServer(t *testing.T) {
 		t.Errorf("batas per IP: HTTP %d", n)
 	}
 }
+
+func TestBatalTanda(t *testing.T) {
+	l, k := layananUji(t), pasangPalsu(t)
+	j := tulis(t, filepath.Join(t.TempDir(), "winbox.exe"), "program sah yang salah ditandai")
+	k.p[50001] = sistem.Proses{PID: 50001, Jalur: j, Mulai: 10}
+	ctx := context.Background()
+	l.catatProgram(ctx, []string{j}, 0)
+	sha := l.daftarProgram()[0].SHA256
+	tandai := func() {
+		t.Helper()
+		if n, tolak, err := l.tambahTandaSaya([]string{"sha256|" + sha + "|Saya.winbox.exe"}); n != 1 {
+			t.Fatal(tolak, err)
+		}
+	}
+	hasil := func(tingkat, ancaman string) {
+		t.Helper()
+		if p := l.daftarProgram()[0]; p.Tingkat != tingkat || p.Ancaman != ancaman {
+			t.Errorf("hasil pindai: %+v", p)
+		}
+	}
+	if _, err := l.batalTanda(sha); err == nil {
+		t.Error("program yang tidak ditandai harus ditolak")
+	}
+
+	// ditandai saat berjalan: dimatikan dan dikarantina, lalu semuanya kembali
+	tandai()
+	l.catatProgram(ctx, []string{j}, 0)
+	hasil(mesin.Berbahaya, "Saya.winbox.exe")
+	if _, err := os.Stat(j); !os.IsNotExist(err) || !l.hashSaya()[sha] {
+		t.Fatal("belum dikarantina atau tidak tercatat di Tanda Saya")
+	}
+	if _, err := l.batalTanda(strings.ToUpper(sha)); err != nil {
+		t.Fatal(err)
+	}
+	hasil(mesin.Bersih, "")
+	if h, err := mesin.HashBerkas(j); err != nil || h != sha || len(l.karantina.Daftar()) != 0 || len(l.hashSaya()) != 0 {
+		t.Errorf("tidak kembali seperti semula: %v", err)
+	}
+	if l.hashAman(sha) {
+		t.Error("membatalkan tanda tidak boleh mengizinkan hash selamanya")
+	}
+
+	// karantina otomatis mati: dibekukan, lalu dilanjutkan
+	l.kfg.Ubah(func(k *Konfigurasi) { k.KarantinaOtomatis = false })
+	k.p[50002] = sistem.Proses{PID: 50002, Jalur: j, Mulai: 20}
+	tandai()
+	l.catatProgram(ctx, []string{j}, 0)
+	if k.beku[50002] != 1 {
+		t.Fatalf("belum dibekukan: %+v", l.daftarVirus())
+	}
+	w := httptest.NewRecorder()
+	l.rute().ServeHTTP(w, httptest.NewRequest("POST", "/api/tanda-saya/batal", strings.NewReader(`{"baris":["`+sha+`"]}`)))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "dilanjutkan") || k.beku[50002] != 0 {
+		t.Errorf("belum dilanjutkan: %d %s", w.Code, w.Body)
+	}
+	l.catatProgram(ctx, []string{j}, 0)
+	if k.beku[50002] != 0 {
+		t.Error("dibekukan lagi setelah dibatalkan")
+	}
+	hasil(mesin.Bersih, "")
+
+	// dihapus lewat menu Tanda Saya: hasil pindai ikut diperbarui
+	k.p = map[int]sistem.Proses{}
+	tandai()
+	l.catatProgram(ctx, []string{j}, 0)
+	hasil(mesin.Berbahaya, "Saya.winbox.exe")
+	if err := l.hapusTandaSaya("sha256|" + sha + "|Saya.winbox.exe"); err != nil {
+		t.Fatal(err)
+	}
+	hasil(mesin.Bersih, "")
+
+	// catatan lama dari versi sebelumnya: tandanya sudah tidak ada, hasilnya masih Berbahaya, berkasnya hilang
+	l.program.d[sha].Tingkat, l.program.d[sha].Ancaman = mesin.Berbahaya, "Saya.winbox.exe"
+	os.Remove(j)
+	if _, err := l.batalTanda(sha); err != nil {
+		t.Error(err)
+	}
+	hasil(mesin.Dilewati, "")
+
+	// hash yang juga dikenal basis tanda tidak dipulihkan
+	tulis(t, j, "program sah yang salah ditandai")
+	l.kfg.Ubah(func(k *Konfigurasi) { k.KarantinaOtomatis = true })
+	tandai()
+	l.catatProgram(ctx, []string{j}, 0)
+	if len(l.karantina.Daftar()) != 1 {
+		t.Fatal("belum dikarantina")
+	}
+	for _, x := range l.kfg.Ambil().Sumber {
+		if x.Jenis == "tanda" && x.Aktif {
+			os.MkdirAll(filepath.Dir(l.berkasUmpan(x)), 0o700)
+			tulis(t, l.berkasUmpan(x), "sha256|"+sha+"|Trojan.Basis\n")
+			break
+		}
+	}
+	pesan, err := l.batalTanda(sha)
+	if err != nil || !strings.Contains(pesan, "Trojan.Basis") || len(l.hashSaya()) != 0 || len(l.karantina.Daftar()) != 1 {
+		t.Errorf("%q %v", pesan, err)
+	}
+	hasil(mesin.Berbahaya, "Trojan.Basis")
+}

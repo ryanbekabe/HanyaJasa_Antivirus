@@ -263,6 +263,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.8.1 | Tombol **Batalkan tanda** di Program Berjalan: tanda dicabut, berkas yang dikarantina karenanya dipulihkan |
 | 0.8.0 | LAN Security: Penjaga LAN, Perangkap LAN, pengawas login gagal, Perisai LAN, daftar & blokir perangkat, Pemeriksaan LAN |
 | 0.7.1 | Berkas di folder Windows (kecuali `Windows\Temp`) tidak pernah dikarantina otomatis, hanya dilaporkan |
 | 0.7.0 | Virus yang sedang berjalan dihentikan beserta proses anaknya; yang mencurigakan dibekukan lalu ditanyakan |

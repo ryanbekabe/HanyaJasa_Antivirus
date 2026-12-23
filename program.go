@@ -212,6 +212,38 @@ func (l *Layanan) daftarProgram() []CatatanProgram {
 	return o
 }
 
+// nilaiUlangProgram memperbarui hasil pindai yang berasal dari tanda bernama ancaman setelah tanda itu dicabut.
+// Program yang tidak sedang berjalan tidak dipindai berkala, jadi hasil lamanya akan menetap tanpa ini.
+func (l *Layanan) nilaiUlangProgram(sha, ancaman string) {
+	p := &l.program
+	p.mu.Lock()
+	l.muatProgram()
+	c, jalur := p.d[sha], ""
+	if c != nil && c.Ancaman == ancaman {
+		jalur = c.Jalur
+	}
+	p.mu.Unlock()
+	if jalur == "" {
+		return
+	}
+	h := l.pemindai.PindaiBerkas(jalur)
+	if h.SHA256 != sha { // berkasnya sudah tidak ada, berganti isi, atau terlalu besar: hanya hash yang bisa dinilai
+		h = mesin.Hasil{Tingkat: mesin.Dilewati}
+		if n := l.pemindai.Basis().Hash[sha]; n != "" {
+			h.Tingkat, h.Ancaman = mesin.Berbahaya, n
+		}
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if c = p.d[sha]; c == nil {
+		return
+	}
+	c.Tingkat, c.Ancaman = h.Tingkat, h.Ancaman
+	if err := l.simpanProgram(); err != nil {
+		fmt.Fprintln(os.Stderr, "catatan program:", err)
+	}
+}
+
 func (l *Layanan) kosongkanProgram() error {
 	l.program.mu.Lock()
 	defer l.program.mu.Unlock()
