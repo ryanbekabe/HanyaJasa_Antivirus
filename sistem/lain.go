@@ -3,6 +3,7 @@
 package sistem
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -63,17 +64,19 @@ func regAda(string) bool                                { return false }
 func regHapusNilai(kunci, nama string) error            { return errWindows }
 func autostartRegistri() bool                           { return false }
 
-func AuditBerkas() (uint32, error)                         { return 0, errWindows }
-func AturAudit(uint32) error                               { return errWindows }
-func AuditLogin() (uint32, error)                          { return 0, errWindows }
-func AturAuditLogin(uint32) error                          { return errWindows }
-func LoginGagal(time.Duration) ([]GagalLogin, error)       { return nil, errWindows }
-func TandaiLacak(string) error                             { return errWindows }
-func JejakUmpan([]string, time.Time) ([]JejakTulis, error) { return nil, errWindows }
-func BekukanProses(int, string, time.Time) (int64, error)  { return 0, errWindows }
-func LanjutkanProses(int, string, int64) error             { return errWindows }
-func MatikanProses(int, string, int64) error               { return errWindows }
-func DaftarProses() ([]Proses, error)                      { return nil, errWindows }
-func DaftarRinci() ([]ProsesRinci, error)                  { return nil, errWindows }
-func HapusSaatNyala(string) error                          { return errWindows }
-func TandaTangan(*os.File) (keadaan, penanda string)       { return TTTakTau, "" }
+func AuditBerkas() (uint32, error)                                              { return 0, errWindows }
+func AturAudit(uint32) error                                                    { return errWindows }
+func AuditLogin() (uint32, error)                                               { return 0, errWindows }
+func AturAuditLogin(uint32) error                                               { return errWindows }
+func LoginGagal(time.Duration) ([]GagalLogin, error)                            { return nil, errWindows }
+func TandaiLacak(string) error                                                  { return errWindows }
+func JejakUmpan([]string, time.Time) ([]JejakTulis, error)                      { return nil, errWindows }
+func BekukanProses(int, string, time.Time) (int64, error)                       { return 0, errWindows }
+func LanjutkanProses(int, string, int64) error                                  { return errWindows }
+func MatikanProses(int, string, int64) error                                    { return errWindows }
+func DaftarProses() ([]Proses, error)                                           { return nil, errWindows }
+func DaftarRinci() ([]ProsesRinci, error)                                       { return nil, errWindows }
+func HapusSaatNyala(string) error                                               { return errWindows }
+func SedangDitulis(string) bool                                                 { return false }
+func PantauPerubahan(context.Context, string, func(), func(string, bool)) error { return errWindows }
+func TandaTangan(*os.File) (keadaan, penanda string)                            { return TTTakTau, "" }

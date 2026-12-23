@@ -23,7 +23,8 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0*
 | Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
 | Pindai cepat / penuh / jalur | cepat = Downloads, Desktop, Documents, Temp, AppData, Startup + program startup |
 | Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
-| Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
+| Perlindungan waktu-nyata | Windows mengabarkan perubahan di folder rawan seketika (`ReadDirectoryChangesW`): program dan skrip dipindai ±0,3 detik setelah selesai ditulis, berkas lain ±2 detik. Program di subfolder yang dalam ikut diperiksa. Pemotretan folder tetap berjalan sebagai cadangan (tiap 30 detik; tiap 3 detik bila kabar seketika tidak tersedia) |
+| Asal unduhan | bila peramban mencatatnya (`Zone.Identifier`), situs asal ancaman ditampilkan di notifikasi, hasil pindai, dan karantina. Parameter alamat dibuang; hanya dipakai di komputer itu |
 | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
 | Program berjalan | hash program yang berjalan dicatat tiap 15 detik di komputer itu dan ikut dipindai |
 | Pohon proses | semua proses yang berjalan dari induk ke anak beserta CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Hanya dibaca selama halamannya dibuka, tidak disimpan atau dikirim. Proses bisa diakhiri (beserta anaknya bila dipilih); proses inti Windows dan aplikasi ini dilindungi |
@@ -265,7 +266,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
-| (belum dirilis) | Cek tanda tangan digital program: mengurangi salah deteksi, mengenali program yang diubah setelah ditandatangani |
+| (belum dirilis) | Cek tanda tangan digital program: mengurangi salah deteksi, mengenali program yang diubah setelah ditandatangani. Folder dipantau seketika. Asal unduhan ancaman |
 | 0.10.0 | Tombol **Akhiri** di pohon proses, bisa beserta program anaknya. Perbaikan: klik berulang pada tombol Nyalakan mematikan lagi pencatatan program |
 | 0.9.0 | Pohon proses di Program Berjalan: induk ke anak, CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Daftar panjang (Pernah berjalan, Karantina, Tanda Saya, Riwayat) memakai halaman |
 | 0.8.1 | Tombol **Batalkan tanda** di Program Berjalan: tanda dicabut, berkas yang dikarantina karenanya dipulihkan |
@@ -286,7 +287,7 @@ Perubahan yang disiapkan sebagai v0.5.1 dirilis bersama v0.6.0.
 ## Batasan versi sederhana (rencana berikutnya)
 
 - Perisai Ransomware baru bereaksi setelah berkas umpan tersentuh, jadi tetap simpan cadangan di luar komputer.
-- Waktu-nyata memakai polling, belum mencegat berkas **sebelum** dijalankan (antivirus komersial memakai
+- Waktu-nyata bereaksi setelah berkas selesai ditulis, belum mencegat berkas **sebelum** dijalankan (antivirus komersial memakai
   driver kernel minifilter yang wajib bertanda tangan Microsoft).
 - Berkas program yang berjalan sudah dipindai, tetapi isi memorinya belum; belum ada emulasi atau
   kecerdasan mesin; deteksi bergantung pada tanda & pola.

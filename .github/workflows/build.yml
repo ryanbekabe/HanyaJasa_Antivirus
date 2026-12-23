@@ -35,6 +35,8 @@ jobs:
         run: go test -count=1 -v -run "TestVirusWindows|TestProsesKritisWindows" . ./sistem
       - name: Tanda tangan digital sungguhan (tertanam, katalog Windows, diubah, buatan sendiri)
         run: go test -count=1 -v -run "TestTandaTanganWindows" ./sistem
+      - name: Pantau folder seketika & asal unduhan sungguhan
+        run: go test -count=1 -v -run "TestPantauWindows|TestAsalUnduhan" ./mesin ./sistem
       - name: LAN Security sungguhan (tabel ARP/TCP, firewall, kunci router, folder berbagi)
         run: go test -count=1 -v -run "TestLANWindows" .
       - name: Contoh LAN Security di Windows sungguhan
