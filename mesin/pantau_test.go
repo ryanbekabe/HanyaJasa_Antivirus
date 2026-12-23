@@ -59,6 +59,11 @@ func TestPemantauKabar(t *testing.T) {
 	tidakAda(t, dapat, 700*time.Millisecond) // masih ditulis
 	sibuk.Store(false)
 	tungguBerkas(t, dapat, exe, 3*time.Second)
+	lapor(exe, false) // kabar susulan tanpa perubahan
+	tidakAda(t, dapat, 700*time.Millisecond)
+	tulis(t, d, "a/b/c/dalam.exe", []byte("MZ isi lain")) // sungguh berubah
+	lapor(exe, false)
+	tungguBerkas(t, dapat, exe, 3*time.Second)
 
 	lapor(tulis(t, d, "a/b/c/catatan.txt", []byte("x")), true) // dalam dan bukan program
 	hilang := tulis(t, d, "hilang.exe", []byte("MZ"))
