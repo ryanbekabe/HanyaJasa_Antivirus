@@ -102,6 +102,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik_ip": k.StatistikIP, "statistik": k.Statistik,
 			"matikan_virus": k.MatikanVirus, "virus": l.daftarVirus(),
 			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
+			"lan_jaga": k.LANJaga, "lan_baru": k.LANBaru, "lan_perangkap": k.LANPerangkap, "lan_login": k.LANLogin, "lan_tutup": k.LANTutup, "lan_alarm": l.daftarAlarmLAN(),
 			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
 		})
 	})
@@ -379,6 +380,20 @@ func (l *Layanan) rute() *http.ServeMux {
 			if pesan, err = l.aturRansomware(q.Aktif); err != nil {
 				pesan = err.Error()
 			}
+		case "lan_jaga":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.LANJaga = q.Aktif })
+			pesan = "Penjaga LAN DIMATIKAN"
+			if q.Aktif {
+				pesan = "Penjaga LAN AKTIF"
+			}
+		case "lan_perangkap", "lan_login":
+			pesan = l.aturPelengkapLAN(q.Fitur, q.Aktif)
+		case "lan_baru":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.LANBaru = q.Aktif })
+			pesan = "Pemberitahuan perangkat baru DIMATIKAN"
+			if q.Aktif {
+				pesan = "Pemberitahuan perangkat baru AKTIF"
+			}
 		case "autostart":
 			pesan = "ok"
 			if err := sistem.Autostart(q.Aktif); err != nil {
@@ -542,6 +557,20 @@ func (l *Layanan) rute() *http.ServeMux {
 		}
 		kirimJSON(w, map[string]bool{"ok": true})
 	})
+
+	m.HandleFunc("GET /api/lan", func(w http.ResponseWriter, r *http.Request) { l.apiLAN(w) })
+	m.HandleFunc("GET /api/lan/periksa", func(w http.ResponseWriter, r *http.Request) {
+		b, bagi, err := sistem.PeriksaLAN()
+		if err != nil {
+			kirimGalat(w, 501, err.Error())
+			return
+		}
+		if bagi == nil {
+			bagi = []sistem.Berbagi{}
+		}
+		kirimJSON(w, map[string]any{"butir": b, "berbagi": bagi})
+	})
+	m.HandleFunc("POST /api/lan/{aksi}", l.apiAksiLAN)
 
 	m.HandleFunc("GET /api/koneksi", func(w http.ResponseWriter, r *http.Request) {
 		k, err := internet.DaftarKoneksi(l.daftarIP())

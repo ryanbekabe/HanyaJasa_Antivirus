@@ -84,6 +84,15 @@ func TestPasangCopot(t *testing.T) {
 		t.Fatalf("pasang ulang gagal, %d proses", jumlah())
 	}
 
+	// Versi lama tidak menjawab (di sini: port konfigurasinya berubah) tetap harus dihentikan dan diganti.
+	lama, _ := c.status()
+	k.Ubah(func(k *Konfigurasi) { k.Port++ })
+	jalan(exe, "pasang")
+	c, _ = klienDari(dir)
+	if !c.tunggu(30*time.Second, func(s statusKlien) bool { return dariPasangan(s) && s.PID != lama.PID }) || jumlah() != 1 {
+		t.Fatalf("versi lama yang tidak menjawab tidak diganti, %d proses", jumlah())
+	}
+
 	// Settings → Apps harus mengikuti versi setelah aplikasi memperbarui diri.
 	kunci := `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\HanyaJasaAV`
 	jalan("reg", "add", kunci, "/v", "DisplayVersion", "/d", "0.0.1", "/f")

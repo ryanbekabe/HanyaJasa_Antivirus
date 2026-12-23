@@ -45,6 +45,7 @@ func HapusAturan(nama string) error {
 
 // BlokirProgram memblokir akses internet keluar & masuk sebuah program.
 func BlokirProgram(nama, program string) ([]string, error) {
+	program = sistem.JalurPanjang(program)
 	var dibuat []string
 	for _, arah := range []string{"out", "in"} {
 		n := nama + "_" + arah
@@ -84,4 +85,18 @@ func BlokirIP(awalanNama string, ip []netip.Prefix) ([]string, error) {
 		}
 	}
 	return dibuat, nil
+}
+
+// IzinkanPortLAN membolehkan perangkat di jaringan yang sama menghubungi port program ini.
+func IzinkanPortLAN(nama, program, port string) error {
+	program = sistem.JalurPanjang(program)
+	if err := netsh("add", "rule", "name="+nama, "dir=in", "action=allow", "enable=yes", "profile=any", "protocol=TCP", "localport="+port, "remoteip=localsubnet", "program="+program); err != nil {
+		return fmt.Errorf("%w (%s)", err, program)
+	}
+	return nil
+}
+
+// TutupPort memblokir sambungan masuk ke daftar port (mis. "139,445") dari alamat yang disebutkan.
+func TutupPort(nama, proto, port string, dari []string) error {
+	return netsh("add", "rule", "name="+nama, "dir=in", "action=block", "enable=yes", "profile=any", "protocol="+proto, "localport="+port, "remoteip="+strings.Join(dari, ","))
 }

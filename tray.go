@@ -29,6 +29,9 @@ func (l *Layanan) keadaan() (sistem.Warna, string) {
 	if l.alarmRansomware() != nil {
 		return sistem.Merah, judul + "\nKEMUNGKINAN RANSOMWARE — buka dasbor sekarang"
 	}
+	if len(l.daftarAlarmLAN()) > 0 {
+		return sistem.Merah, judul + "\nPeringatan jaringan LAN — klik dua kali untuk memeriksa"
+	}
 	if l.ancamanBaru.Load() {
 		return sistem.Merah, judul + "\nAda ancaman — klik dua kali untuk memeriksa"
 	}

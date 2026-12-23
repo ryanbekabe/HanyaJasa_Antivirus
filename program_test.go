@@ -207,7 +207,8 @@ func TestStatistikServer(t *testing.T) {
 			t.Fatal(err)
 		}
 		isi, _ := json.Marshal(l.calonStatistik())
-		if strings.Contains(string(isi), filepath.Base(d)) || strings.Contains(string(isi), "jalur") {
+		// Nama folder induk (TestStatistikServer…), bukan "001" yang bisa muncul kebetulan di pengenal acak.
+		if strings.Contains(string(isi), filepath.Base(filepath.Dir(d))) || strings.Contains(string(isi), "jalur") {
 			t.Fatalf("lokasi folder ikut terkirim: %s", isi)
 		}
 		if err := l.urusStatistik(); err != nil {

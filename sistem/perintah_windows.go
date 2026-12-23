@@ -18,6 +18,19 @@ func Perintah(nama string, arg ...string) *exec.Cmd {
 	return c
 }
 
+// JalurPanjang mengubah nama pendek (RUNNER~1) menjadi nama asli; Windows Firewall menolak nama pendek.
+func JalurPanjang(j string) string {
+	p, err := syscall.UTF16PtrFromString(j)
+	if err != nil {
+		return j
+	}
+	b := make([]uint16, 32768)
+	if n, err := syscall.GetLongPathName(p, &b[0], uint32(len(b))); err != nil || n == 0 || int(n) > len(b) {
+		return j
+	}
+	return syscall.UTF16ToString(b)
+}
+
 // Admin mengembalikan true bila program berjalan dengan hak Administrator.
 func Admin() bool { return admin() }
 

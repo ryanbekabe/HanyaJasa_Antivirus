@@ -44,17 +44,18 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
 <header><h1>🛡️ HanyaJasa Antivirus</h1><small id="versi"></small></header>
 <nav id="nav">
  <button data-h="ringkasan" class="aktif">Ringkasan</button><button data-h="pindai">Pindai</button>
- <button data-h="karantina">Karantina</button><button data-h="tandasaya">Tanda Saya</button><button data-h="program">Program Berjalan</button><button data-h="keamanan">Pemeriksaan Keamanan</button><button data-h="internet">Internet Security</button>
+ <button data-h="karantina">Karantina</button><button data-h="tandasaya">Tanda Saya</button><button data-h="program">Program Berjalan</button><button data-h="keamanan">Pemeriksaan Keamanan</button><button data-h="internet">Internet Security</button><button data-h="lan">LAN Security</button>
  <button data-h="startup">Program Startup</button><button data-h="peristiwa">Riwayat</button><button data-h="atur">Pengaturan</button>
 </nav>
 <main>
 <div id="tanpaToken" class="peringatan" style="display:none"><b>Buka dasbor dari aplikasi HanyaJasa Antivirus</b><br>Demi keamanan, halaman ini hanya bisa dipakai setelah dibuka oleh aplikasinya. Klik dua kali <b>HanyaJasaAV.exe</b>; dasbor akan terbuka sendiri. Setelah itu alamat ini bisa dibuka langsung di peramban yang sama.<br><span class="redup">Perlindungan yang sedang berjalan tidak terganggu.</span></div>
-<div id="bukanAdmin" class="peringatan" style="display:none">⚠️ Berjalan <b>tanpa hak Administrator</b>. Pemindaian & perlindungan waktu-nyata tetap jalan, tetapi Perlindungan Web, Blokir IP, dan Firewall butuh: tutup aplikasi → klik kanan <b>HanyaJasaAV.exe</b> → <b>Run as administrator</b>.</div>
+<div id="bukanAdmin" class="peringatan" style="display:none">⚠️ Berjalan <b>tanpa hak Administrator</b>. Pemindaian & perlindungan waktu-nyata tetap jalan, tetapi Perlindungan Web, Blokir IP, Firewall, dan Perisai LAN butuh: tutup aplikasi → klik kanan <b>HanyaJasaAV.exe</b> → <b>Run as administrator</b>.</div>
 
 <section id="ringkasan" class="aktif">
  <div class="peringatan" id="alarmR" style="display:none;background:#fee2e2;border-color:var(--merah)"><b class="t-ancaman">KEMUNGKINAN RANSOMWARE <span id="alarmW"></span></b><br>Berkas umpan diubah atau dihapus oleh sebuah program. <div id="alarmP"></div>1. Putuskan internet/jaringan, cabut flashdisk dan hard disk luar.<br>2. Bila dokumen Anda ikut berubah atau tidak bisa dibuka, matikan komputer.<br>3. Jangan sambungkan hard disk cadangan sebelum komputer dibersihkan.<div id="alarmD"></div><div id="alarmL"></div>
   <p><button class="tbl" id="btnLapor">Kirim laporan ke HanyaJasa</button> <button class="tbl abu" id="btnLihatLapor">Lihat isi laporan</button> <button class="tbl abu" id="btnAlarm">Sudah ditangani, pasang umpan baru</button></p><textarea id="tLapor" readonly style="display:none;min-height:220px"></textarea></div>
  <div class="peringatan" id="virusAktif" style="display:none"><b>Virus yang sedang berjalan</b><div id="tblVirus"></div></div>
+ <div class="peringatan" id="alarmLan" style="display:none"><b>Peringatan jaringan LAN</b><div id="tblAlarmLan"></div></div>
  <div class="peringatan" id="tanyaDarurat" style="display:none"><b>Kirim laporan darurat otomatis ke HanyaJasa bila ada serangan ransomware?</b><br>Laporan diteruskan ke tim HanyaJasa, yang dapat menyimpannya, agar bisa segera diteliti dan Anda cepat dibantu.<br><b>Dikirim:</b> lokasi, baris perintah, hash, dan <b>berkas program</b> yang mengubah umpan beserta program induknya; ekstensi baru dan catatan tebusan; versi Windows dan aplikasi; alamat IP; dan kontak di bawah ini bila diisi.<br><b>Tidak dikirim:</b> dokumen Anda. Nama pengguna dan nama komputer disamarkan, tetapi baris perintah program bisa saja memuat informasi lain.<div class="baris"><input type="text" id="tKontak" maxlength="120" placeholder="Nama dan nomor WhatsApp yang bisa dihubungi (boleh kosong)"></div><button class="tbl" onclick="jawabDarurat('ya','#tKontak')">Ya, kirim otomatis</button> <button class="tbl" onclick="jawabDarurat('tidak','#tKontak')">Jangan otomatis</button> <span class="redup">Bila tidak otomatis, laporan tetap bisa dikirim lewat tombol saat ada peringatan.</span></div>
  <div class="peringatan" id="belumPasang" style="display:none">Aplikasi berjalan dari <b id="lokasiExe"></b>. Pasang ke <b id="lokasiPasang"></b> agar menyala otomatis dengan hak Administrator dan muncul di menu klik kanan Explorer. <button class="tbl" id="btnPasang">Pasang sekarang</button></div>
  <div class="peringatan" id="tanyaStatistik" style="display:none"><b>Bolehkah aplikasi mengirim statistik program ke HanyaJasa?</b><br><span id="statistikBaru" style="display:none"><b>Yang baru:</b> alamat IP internet komputer ini disimpan bersama statistik, agar kami bisa mengenali asal kiriman dan sebaran ancaman<span id="statistikBaruOS">; versi Windows juga ikut dikirim</span>. Statistik Anda saat ini tetap berjalan tanpa data itu sampai Anda menjawab. Bila tidak setuju, statistik dimatikan dan data Anda di server dihapus.<br></span>Hash program yang berjalan di komputer ini akan dicocokkan dengan basis data malware (misalnya VirusTotal dan MalwareBazaar) untuk menemukan ancaman baru.<br><b>Dikirim:</b> SHA-256, nama berkas, ukuran, hasil pindai, versi Windows, versi aplikasi, dan pengenal acak. Server juga menyimpan <b>alamat IP</b> internet Anda dan waktu kiriman; alamat IP dihapus 90 hari setelah kiriman terakhir.<br><b>Tidak dikirim:</b> isi berkas, lokasi folder, nama pengguna, dan nama komputer.<br><span class="redup">Tidak wajib; semua perlindungan tetap bekerja bila ditolak. Bisa diubah kapan saja di menu Program Berjalan.</span><br><button class="tbl" onclick="jawabStatistik(true)">Setuju</button> <button class="tbl" onclick="jawabStatistik(false)">Tidak setuju</button> <button class="tbl abu" onclick="pratinjau()">Lihat data yang akan dikirim</button></div>
@@ -67,6 +68,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
   <div class="item"><div><b>Jalan saat Windows menyala</b><span>autostart saat login</span></div><label class="saklar"><input type="checkbox" data-fitur="autostart"><i></i></label></div>
   <div class="item"><div><b>Pindai flashdisk otomatis</b><span>saat dicolok, termasuk memulihkan folder yang disembunyikan virus shortcut</span></div><label class="saklar"><input type="checkbox" data-fitur="usb"><i></i></label></div>
   <div class="item"><div><b>Perisai Ransomware</b><span id="rRansom"></span></div><label class="saklar"><input type="checkbox" data-fitur="ransomware"><i></i></label></div>
+  <div class="item"><div><b>Penjaga LAN</b><span id="rLan"></span></div><label class="saklar"><input type="checkbox" data-fitur="lan_jaga"><i></i></label></div>
   <div class="item"><div><b>Pemeriksaan Keamanan</b><span>pengaturan Windows yang rawan</span></div><button class="tbl abu" onclick="buka('keamanan')">Periksa</button></div>
   <div class="item"><div><b>Basis tanda</b><span id="rTanda"></span></div><button class="tbl abu" id="btnPerbarui">Perbarui</button></div>
   <div class="item"><div><b>Karantina</b><span id="rKarantina"></span></div><button class="tbl abu" onclick="buka('karantina')">Lihat</button></div>
@@ -137,6 +139,26 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
   <p class="redup">Koneksi ke alamat publik. Baris merah = tujuan ada di daftar IP berbahaya.</p><div id="tblKoneksi"></div></div>
 </section>
 
+<section id="lan">
+ <div class="kartu"><h2>Penjaga LAN</h2><p class="redup">Mengenali serangan dari perangkat lain di Wi-Fi atau kabel yang sama. Penjaga hanya memperingatkan; Anda yang memutuskan tindakannya. Data jaringan disimpan di komputer ini dan tidak dikirim ke HanyaJasa.</p>
+  <div class="grid"><div class="item"><div><b>Awasi jaringan</b><span>router palsu (ARP spoofing), percobaan masuk beruntun, pemindaian port, dan program yang menyebar ke banyak perangkat</span></div><label class="saklar"><input type="checkbox" data-fitur="lan_jaga"><i></i></label></div>
+  <div class="item"><div><b>Kabari perangkat baru</b><span>saat perangkat yang belum pernah terlihat muncul; perlu Awasi jaringan menyala. Bisa ramai di Wi-Fi umum</span></div><label class="saklar"><input type="checkbox" data-fitur="lan_baru"><i></i></label></div>
+  <div class="item"><div><b>Perangkap (port umpan)</b><span>membuka port palsu untuk perangkat di jaringan ini. Siapa pun yang menyentuhnya hampir pasti sedang memindai</span></div><label class="saklar"><input type="checkbox" data-fitur="lan_perangkap"><i></i></label></div>
+  <div class="item"><div><b>Awasi login gagal</b><span>peringatkan bila satu alamat gagal login 8 kali dalam 10 menit (berbagi berkas, Remote Desktop). Pencatatan login gagal Windows ikut dinyalakan</span></div><label class="saklar"><input type="checkbox" data-fitur="lan_login"><i></i></label></div></div>
+  <p class="redup" id="lanUmpan"></p><div class="baris"><input type="text" id="lanPort" placeholder="Port umpan, mis. 23, 111, 1433, 5900"><button class="tbl abu" id="btnPort">Simpan port umpan</button></div>
+  <p class="redup">Jangan pakai port yang dibutuhkan program Anda, mis. 3306 untuk MySQL/XAMPP. Port umpan tidak membaca atau menyimpan kiriman apa pun.</p>
+  <div id="lanKunci"></div><div id="lanIzin"></div></div>
+ <div class="kartu"><h2>Perisai LAN</h2><p class="redup">Menutup layanan komputer ini dari perangkat lain lewat Windows Firewall. Komputer ini tetap bisa membuka folder, printer, dan Remote Desktop di komputer lain.</p>
+  <div id="lanTutup"></div>
+  <p><b>Alamat yang tetap boleh masuk</b> (satu per baris, IPv4), mis. <code>192.168.1.10</code> atau jaringan VPN <code>10.8.0.0/24</code></p><textarea id="lanBoleh" style="min-height:60px"></textarea>
+  <p><button class="tbl" id="btnPerisai">Terapkan</button></p></div>
+ <div class="kartu"><h2>Perangkat di jaringan ini <button class="tbl abu" style="float:right" id="btnCariLan">Cari perangkat</button></h2>
+  <p class="redup">Perangkat yang pernah berhubungan dengan komputer ini. Cari perangkat menyapa semua alamat di jaringan ini; lakukan hanya di jaringan milik Anda. Blokir memutus perangkat dari komputer ini saja, bukan dari Wi-Fi atau internet, dan berlaku untuk alamat IP-nya.</p><div id="tblLan"></div></div>
+ <div class="kartu"><h2>Pemeriksaan LAN <button class="tbl abu" style="float:right" id="btnPeriksaLan">Periksa lagi</button></h2><div id="tblLanAman"></div>
+  <h2>Folder yang dibagikan</h2><div id="tblBerbagi"></div></div>
+ <div class="kartu"><h2>Layanan yang menunggu sambungan</h2><p class="redup">Program yang bisa dihubungi dari jaringan bila Windows Firewall mengizinkannya (TCP).</p><div id="tblTerbuka"></div></div>
+</section>
+
 <section id="startup"><div class="kartu"><h2>Cari sumber startup</h2>
  <p class="redup">Program terus muncul walau sudah dimatikan? Temukan pemicunya: Registry, Service, Task Scheduler, folder Startup, ekstensi/COM, WMI, atau program lain. Isi nama atau jalur lengkapnya (jalur lengkap lebih teliti: pemicu dari program lain di folder aplikasi yang sama ikut dicari).</p>
  <div class="baris"><input type="text" id="cariProg" placeholder="wpscloudsvr.exe atau C:\Users\Nama\AppData\Local\...\program.exe"><button class="tbl" id="btnCari">Cari</button></div>
@@ -178,7 +200,7 @@ async function api(u,o={}){const r=await fetch(u,{...o,headers:{'X-Token':tok,'C
 const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b)});
 function pesan(t){const p=$('#pesan');p.textContent=t;p.style.display='block';clearTimeout(p.t);p.t=setTimeout(()=>p.style.display='none',5000);}
 function buka(h){$$('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.h==h));$$('section').forEach(s=>s.classList.toggle('aktif',s.id==h));
- ({karantina:()=>{muatKarantina();muatBuronan()},tandasaya:muatTanda,program:muatProgram,keamanan:muatAman,pindai:muatJadwal,internet:()=>{muatFW();muatKoneksi()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
+ ({karantina:()=>{muatKarantina();muatBuronan()},tandasaya:muatTanda,program:muatProgram,keamanan:muatAman,pindai:muatJadwal,internet:()=>{muatFW();muatKoneksi()},lan:()=>{muatLan();periksaLan()},startup:muatStartup,peristiwa:muatPeristiwa,atur:muatAtur})[h]?.();}
 $$('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.h));
 function tabel(kolom,baris){if(!baris.length)return '<p class="redup">Kosong.</p>';return '<table><tr>'+kolom.map(k=>'<th>'+k+'</th>').join('')+'</tr>'+baris.join('')+'</table>';}
 
@@ -190,7 +212,7 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
 
  $('#adaBuronan').style.display=st.buronan?'block':'none';$('#nBuronan').textContent=st.buronan;
- tampilAlarm();tampilVirus();
+ tampilAlarm();tampilVirus();tampilAlarmLan();$('#rLan').textContent=st.lan_jaga?(st.lan_alarm.length?st.lan_alarm.length+' peringatan':'jaringan diawasi'):'mati; mengenali serangan dari jaringan lokal';
  const sb=st.statistik=='ya'&&!(st.statistik_os&&st.statistik_ip);$('#statistikBaruOS').style.display=st.statistik_os?'none':'inline';$('#statistikBaru').style.display=sb?'inline':'none';$('#tanyaStatistik').style.display=!st.statistik||sb?'block':'none';
  const ra=st.alarm_ransomware,aman=st.pantau&&st.web&&st.ip&&!ra;$('#lencana').style.background=ra?'var(--merah)':aman?'var(--hijau)':(st.pantau?'var(--kuning)':'var(--merah)');$('#lencana').textContent=aman?'✓':'!';
  $('#statusJudul').textContent=ra?'KEMUNGKINAN RANSOMWARE':aman?'Komputer terlindungi':(st.pantau?'Sebagian perlindungan mati':'Perlindungan waktu-nyata MATI');
@@ -209,9 +231,9 @@ async function muatStatus(){try{st=await api('/api/status');}catch(e){$('#status
 const yakinWindows=j=>!/^[a-z]:[\\/]windows[\\/](?!temp[\\/])/i.test(j)||confirm('Berkas ini berada di folder Windows:\n\n'+j+'\n\nBila ini berkas asli Windows, komputer bisa tidak menyala setelah dikarantina. Lanjutkan hanya bila Anda yakin ini virus.');
 $('#tugasAncaman').onclick=async e=>{const j=e.target.dataset.k;if(!j||!yakinWindows(j))return;try{await post('/api/karantina/masukkan',{jalur:j});e.target.replaceWith('Dikarantina');pesan('Dikarantina');}catch(x){pesan(x.message)}};
 $$('input[data-fitur]').forEach(i=>i.onchange=async()=>{i.dataset.sibuk=1;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=true);
- if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi'&&i.dataset.fitur!='usb'&&i.dataset.fitur!='ransomware'&&i.dataset.fitur!='catat_program')pesan('Memproses… (bisa beberapa detik)');
+ if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi'&&i.dataset.fitur!='usb'&&i.dataset.fitur!='ransomware'&&i.dataset.fitur!='catat_program'&&!i.dataset.fitur.startsWith('lan_'))pesan('Memproses… (bisa beberapa detik)');
  try{const r=await post('/api/atur',{fitur:i.dataset.fitur,aktif:i.checked});pesan(r.pesan);}catch(e){pesan(e.message)}
- delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();});
+ delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();if($('#lan').classList.contains('aktif'))muatLan(true);});
 $('#btnPerbarui').onclick=async e=>{e.target.disabled=true;pesan('Mengunduh pembaruan…');try{const r=await api('/api/perbarui',{method:'POST',body:'{}'});pesan(r.join('\n'));}catch(x){pesan(x.message)}e.target.disabled=false;muatStatus();};
 $('#btnApp').onclick=async()=>{try{if(st.app?.tersedia){await post('/api/aplikasi/pasang',{});pesan('Mengunduh & memasang versi baru. Aplikasi akan memulai ulang sendiri.');}
  else{const a=await post('/api/aplikasi/cek',{});pesan(a.tersedia?'Versi baru tersedia: v'+a.tersedia:'Aplikasi sudah versi terbaru');}}catch(e){pesan(e.message)}muatStatus();};
@@ -290,6 +312,46 @@ $('#tblFW').onclick=async e=>{const n=e.target.dataset.n;if(!n)return;try{await 
 async function blokirProgram(){try{await post('/api/firewall/blokir',{program:$('#prog').value});pesan('Program diblokir');$('#prog').value='';muatFW();}catch(e){pesan(e.message)}}
 async function muatKoneksi(){try{const d=await api('/api/koneksi');d.sort((a,b)=>(b.bahaya?1:0)-(a.bahaya?1:0));
  $('#tblKoneksi').innerHTML=tabel(['Program (PID)','Tujuan','Status','Catatan'],d.map(c=>'<tr class="'+(c.bahaya?'t-Berbahaya':'')+'"><td>'+esc(c.program||'?')+' ('+c.pid+')</td><td>'+esc(c.jauh)+'</td><td>'+esc(c.status)+'</td><td>'+esc(c.bahaya||'')+'</td></tr>'));}catch(e){$('#tblKoneksi').textContent=e.message}}
+// ---- LAN Security ----
+let lanLama='',dl=[],db=[];
+const aksiLan={kunci:['Kunci ke router asli','Kunci router ke alamat fisik semula selama 1 jam?\n\nBalasan palsu akan diabaikan. Bila ternyata routernya memang diganti, internet terputus sampai kuncinya dilepas di menu LAN Security.'],
+ terima:['Router memang diganti','Terima alamat fisik ini sebagai router yang sah?\n\nPilih hanya bila Anda atau pengelola jaringan baru saja mengganti router.'],
+ blokir:['Blokir','Blokir yang ini?\n\nBisa dilepas lagi di menu LAN Security (perangkat) atau Internet Security (program).'],
+ izinkan:['Izinkan, saya mengenalnya','Jangan peringatkan yang ini lagi?'],tutup:['Tutup','']};
+function tampilAlarmLan(){const d=st.lan_alarm||[],kini=JSON.stringify(d);$('#alarmLan').style.display=d.length?'block':'none';if(kini===lanLama)return;lanLama=kini;
+ $('#tblAlarmLan').innerHTML=tabel(['Kejadian','Rincian',''],d.map(a=>'<tr><td><b>'+({router:'Router mungkin dibajak',serangan:'Perangkat lain mencoba masuk',penyebaran:'Program menghubungi banyak perangkat',perangkap:'Port umpan disentuh',sandi:'Login gagal berulang kali'}[a.jenis])+'</b><br><span class="t-'+esc(a.tingkat)+'">'+esc(a.tingkat)+'</span><br><span class="redup">'+esc(a.waktu)+'</span></td><td>'
+  +(a.ip?'<b>'+esc(a.ip)+'</b> '+esc(a.nama)+' ':'')+(a.program?'<b>'+esc(a.program)+'</b> ':'')+(a.pid?'(PID '+a.pid+')':'')+'<br>'+esc(a.ket)+(a.mac_lama?'<br><span class="redup">Alamat fisik semula '+esc(a.mac_lama)+', kini '+esc(a.mac)+'</span>':a.mac?'<br><span class="redup">'+esc(a.mac)+'</span>':'')
+  +(a.jenis=='router'?'<br>Jangan login bank atau email sampai masalah ini selesai.':'')+'</td><td>'+a.aksi.map(x=>'<button class="tbl '+(x=='kunci'||x=='blokir'?'merah':'abu')+'" data-id="'+a.id+'" data-a="'+x+'">'+aksiLan[x][0]+'</button>').join('<br><br>')+'</td></tr>'));}
+$('#tblAlarmLan').onclick=async e=>{const {id,a}=e.target.dataset;if(!a||aksiLan[a][1]&&!confirm(aksiLan[a][1]))return;await kirimLan(e.target,'alarm',{id:+id,aksi:a});muatStatus();};
+async function kirimLan(b,aksi,isi){b.disabled=true;try{pesan((await post('/api/lan/'+aksi,isi)).pesan);b.disabled=false;return true;}catch(x){pesan(x.message);b.disabled=false;return false;}}
+async function muatLan(tetapPerisai){let r;try{r=await api('/api/lan');}catch(e){$('#tblLan').textContent=e.message;return;}dl=r.perangkat;
+ if(!tetapPerisai){$('#lanTutup').innerHTML=r.tutup.map(t=>'<label><input type="checkbox" value="'+esc(t.id)+'"'+(t.aktif?' checked':'')+'> Tutup <b>'+esc(t.nama)+'</b> <span class="redup">port '+esc(t.port)+'</span></label><br>').join('');$('#lanBoleh').value=r.izin.join('\n');}
+ $('#lanKunci').innerHTML=(r.galat?'<p class="t-galat">'+esc(r.galat)+'</p>':'')+(r.kunci?'<p>Router '+esc(r.kunci.ip)+' dikunci ke '+esc(r.kunci.mac)+' sampai '+esc(new Date(r.kunci.sampai).toLocaleTimeString('id',{hour:'2-digit',minute:'2-digit'}))+'. <button class="tbl abu" data-a="lepas-kunci">Lepas kunci</button></p>':'');
+ $('#lanIzin').innerHTML=r.diizinkan.length?'<p>Tidak diperingatkan: '+r.diizinkan.map(esc).join(', ')+' <button class="tbl abu" data-a="cabut-izin">Kosongkan</button></p>':'';
+ if(!tetapPerisai)$('#lanPort').value=r.port.join(', ');$('#lanUmpan').textContent=[r.umpan.length?'Port umpan terbuka: '+r.umpan.join(', ')+'.':'',r.umpan_galat,r.login_galat].filter(Boolean).join(' ');
+ const lain=r.diblokir.filter(ip=>!dl.some(p=>p.ip==ip));
+ $('#tblLan').innerHTML='<p><b>'+dl.filter(p=>p.terlihat).length+' terlihat sekarang</b>, '+dl.length+' pernah terlihat</p>'+tabel(['Perangkat','Alamat IP','Alamat fisik','Terlihat',''],dl.map((p,i)=>'<tr'+(p.terlihat?'':' style="opacity:.55"')+'><td><b>'+esc(p.label||p.nama||(p.router?'Router':'Tanpa nama'))+'</b>'+(p.router&&(p.label||p.nama)?' (router)':'')+(p.label&&p.nama?'<br><span class="redup">'+esc(p.nama)+'</span>':'')+'</td><td class="pas">'+esc(p.ip)+'</td><td class="pas">'+esc(p.mac)+(p.acak?'<br><span class="redup">alamat acak, biasanya HP</span>':'')+'</td><td class="pas">'+(p.terlihat?'sekarang':esc(p.terakhir.slice(0,16)))+'<br><span class="redup">sejak '+esc(p.pertama.slice(0,10))+'</span></td><td class="pas"><button class="tbl abu" data-n="'+i+'">Beri nama</button> '
+  +(p.diblokir?'<button class="tbl abu" data-buka="'+esc(p.ip)+'">Lepas blokir</button>':p.router?'':'<button class="tbl merah" data-blokir="'+esc(p.ip)+'">Blokir</button>')+'</td></tr>'))
+  +(lain.length?'<p>Alamat lain yang diblokir: '+lain.map(ip=>esc(ip)+' <button class="tbl abu" data-buka="'+esc(ip)+'">Lepas blokir</button>').join(' ')+'</p>':'');
+ $('#tblTerbuka').innerHTML=tabel(['Port','Layanan','Program (PID)'],r.terbuka.map(t=>'<tr><td class="pas">'+t.port+'</td><td>'+esc(t.nama)+'</td><td>'+esc(t.program||'?')+' ('+t.pid+')</td></tr>'));}
+$('#btnPort').onclick=async e=>{const p=$('#lanPort').value.split(/[\s,]+/).filter(Boolean).map(Number);if(p.some(x=>!Number.isInteger(x))){pesan('Isi angka port, pisahkan dengan koma');return;}if(await kirimLan(e.target,'port',{port:p}))muatLan(true);};
+$('#lanKunci').onclick=$('#lanIzin').onclick=async e=>{const a=e.target.dataset.a;if(a&&await kirimLan(e.target,a,{}))muatLan(true);};
+$('#tblLan').onclick=async e=>{const d=e.target.dataset;let ok;
+ if(d.n){const p=dl[d.n],n=prompt('Nama untuk '+p.ip+' ('+p.mac+')',p.label||p.nama);if(n===null)return;ok=await kirimLan(e.target,'nama',{mac:p.mac,nama:n});}
+ else if(d.blokir){if(!confirm('Blokir '+d.blokir+' dari komputer ini?\n\nFolder, printer, atau layanan di perangkat itu tidak bisa dibuka dari komputer ini, dan sebaliknya.'))return;ok=await kirimLan(e.target,'blokir',{ip:d.blokir});}
+ else if(d.buka)ok=await kirimLan(e.target,'buka',{ip:d.buka});if(ok)muatLan(true);};
+$('#btnPerisai').onclick=async e=>{const t=[...$$('#lanTutup input:checked')].map(i=>i.value),izin=$('#lanBoleh').value.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(t.length&&!confirm('Tutup layanan ini dari semua alamat'+(izin.length?' selain:\n'+izin.join('\n'):'')+'?\n\n'+(t.includes('berbagi')?'• Komputer lain tidak bisa lagi membuka folder dan printer yang dibagikan komputer ini.\n':'')+(t.includes('rdp')?'• Remote Desktop ke komputer ini terputus, juga lewat VPN, kecuali alamatnya diizinkan. Jangan lanjutkan bila Anda sedang memakainya dari jauh.\n':'')+(t.includes('kendali')?'• Alat pengelolaan jarak jauh kantor tidak bisa menjangkau komputer ini.\n':'')))return;
+ pesan('Memproses…');if(await kirimLan(e.target,'perisai',{tutup:t,izin}))muatLan();};
+$('#btnCariLan').onclick=async e=>{pesan('Mencari perangkat… bisa sampai setengah menit.');if(await kirimLan(e.target,'cari',{}))muatLan(true);};
+async function periksaLan(){const b=$('#btnPeriksaLan'),t=$('#tblLanAman');b.disabled=true;t.textContent='Memeriksa…';
+ const u={bahaya:0,perhatian:1,'tidak diketahui':2,baik:3},w={bahaya:'t-Berbahaya',perhatian:'t-Mencurigakan',baik:'t-Bersih'};
+ try{const r=await api('/api/lan/periksa');db=r.berbagi;r.butir.sort((a,b)=>u[a.status]-u[b.status]);
+  t.innerHTML=tabel(['Status','Pemeriksaan','Keterangan'],r.butir.map(x=>'<tr><td class="pas '+(w[x.status]||'')+'">'+esc(x.status)+'</td><td>'+esc(x.nama)+'</td><td>'+esc(x.ket)+(x.saran?'<br><span class="redup">'+esc(x.saran)+'</span>':'')+'</td></tr>'));
+  $('#tblBerbagi').innerHTML=tabel(['Nama','Folder','Siapa yang boleh',''],db.map((x,i)=>'<tr><td>'+esc(x.nama)+'</td><td>'+esc(x.jalur)+'</td><td>'+(x.akses||[]).map(a=>esc(a.akun)+': '+(a.tolak?'ditolak':esc({Full:'penuh',Change:'mengubah',Read:'membaca'}[a.hak]||a.hak))).join('<br>')+'</td><td><button class="tbl abu" data-i="'+i+'">Berhenti berbagi</button></td></tr>'));
+ }catch(e){t.textContent=e.message}b.disabled=false;}
+$('#btnPeriksaLan').onclick=periksaLan;
+$('#tblBerbagi').onclick=async e=>{const x=db[e.target.dataset.i];if(!x||!confirm('Berhenti berbagi "'+x.nama+'"?\n\n'+x.jalur+'\n\nKomputer lain tidak bisa membukanya lagi. Isi foldernya tidak dihapus.'))return;if(await kirimLan(e.target,'berhenti-berbagi',{nama:x.nama}))periksaLan();};
 let ds=[];
 async function muatStartup(){const d=$('#tblStartup');d.innerHTML='<progress></progress><p class="redup">Membaca Registry, Task Scheduler, dan Service…</p>';
  try{const r=await api('/api/startup');const nilai=x=>(x.hasil.tingkat=='Berbahaya'?0:x.hasil.tingkat=='Mencurigakan'?1:x.aktif?(x.skrip?2:3):4);

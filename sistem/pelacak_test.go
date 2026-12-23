@@ -39,3 +39,13 @@ func TestSusunRincian(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestBacaLoginGagal(t *testing.T) {
+	ev := func(id, jenis, ip, akun string) string {
+		return `<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><EventID>` + id + `</EventID><TimeCreated SystemTime='2026-12-23T03:00:00.1234567Z'/></System><EventData><Data Name='TargetUserName'>` + akun + `</Data><Data Name='LogonType'>` + jenis + `</Data><Data Name='IpAddress'>` + ip + `</Data></EventData></Event>` + "\r\n"
+	}
+	d := BacaLoginGagal(ev("4625", "3", "192.168.1.9", "Админ &amp; Co") + ev("4625", "2", "127.0.0.1", "lokal") + ev("4625", "3", "-", "x") + ev("4624", "3", "192.168.1.9", "sukses") + ev("4625", "10", "10.0.0.2", "rdp"))
+	if len(d) != 2 || d[0].IP != "192.168.1.9" || d[0].Akun != "Админ & Co" || d[1].Akun != "rdp" || d[0].Waktu.IsZero() {
+		t.Fatalf("%+v", d)
+	}
+}
