@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 
 // komputerPalsu meniru daftar proses; beku menghitung kedalaman pembekuan seperti Windows.
 type komputerPalsu struct {
+	mu      sync.Mutex // melindungi p saat pengawasan berjalan di latar
 	p       map[int]sistem.Proses
 	beku    map[int]int
 	jejak   []string
@@ -29,6 +31,8 @@ func pasangPalsu(t *testing.T) *komputerPalsu {
 	lamaS, lamaL := basmiSistem, lacak
 	t.Cleanup(func() { basmiSistem, lacak = lamaS, lamaL })
 	basmiSistem.daftar = func() (o []sistem.Proses, _ error) {
+		k.mu.Lock()
+		defer k.mu.Unlock()
 		for _, p := range k.p {
 			o = append(o, p)
 		}
@@ -36,7 +40,12 @@ func pasangPalsu(t *testing.T) *komputerPalsu {
 	}
 	basmiSistem.hapusNanti = func(string) error { return errors.New("tidak dipakai") }
 	basmiSistem.otomatis = func() ([]sistem.Temuan, []string) { return nil, nil }
-	ada := func(pid int, mulai int64) bool { x, ok := k.p[pid]; return ok && x.Mulai == mulai }
+	ada := func(pid int, mulai int64) bool {
+		k.mu.Lock()
+		defer k.mu.Unlock()
+		x, ok := k.p[pid]
+		return ok && x.Mulai == mulai
+	}
 	lacak.bekukan = func(pid int, _ string, w time.Time) (int64, error) {
 		if !ada(pid, w.UnixNano()) {
 			return 0, sistem.ErrProsesBerakhir
@@ -62,7 +71,9 @@ func pasangPalsu(t *testing.T) *komputerPalsu {
 		if k.kebal[pid] {
 			return errors.New("ditolak")
 		}
+		k.mu.Lock()
 		delete(k.p, pid)
+		k.mu.Unlock()
 		k.jejak = append(k.jejak, fmt.Sprint("mati ", pid))
 		return nil
 	}

@@ -178,6 +178,7 @@ func layani(dir string, ln net.Listener, buka bool) {
 	go l.perbaruiBerkala(context.Background())
 	go l.aplikasiBerkala(context.Background())
 	go pembaruan.Bersihkan(l.exe)
+	go l.jagaProses(context.Background())
 	go l.programBerkala(context.Background())
 	go l.jagaTray()
 	go l.jagaUSB(context.Background())

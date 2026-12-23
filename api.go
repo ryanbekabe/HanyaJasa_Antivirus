@@ -87,6 +87,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			jeda = t.Format("15:04")
 		}
 		buronan, _ := l.buronanMenunggu()
+		seketika, seketikaGalat := l.keadaanSeketika()
 		pelacak, pelacakGalat := l.keadaanPelacak()
 		kirimJSON(w, map[string]any{
 			"pelacak": pelacak, "pelacak_galat": pelacakGalat, "darurat": k.Darurat, "kontak": k.Kontak, "ransom_diizinkan": len(k.RansomDiizinkan),
@@ -100,6 +101,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
 			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
 			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik_ip": k.StatistikIP, "statistik": k.Statistik,
+			"seketika": seketika, "seketika_galat": seketikaGalat, "perilaku": k.Perilaku, "perilaku_bekukan": k.PerilakuBekukan,
 			"matikan_virus": k.MatikanVirus, "virus": l.daftarVirus(),
 			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
 			"lan_jaga": k.LANJaga, "lan_baru": k.LANBaru, "lan_perangkap": k.LANPerangkap, "lan_login": k.LANLogin, "lan_tutup": k.LANTutup, "lan_alarm": l.daftarAlarmLAN(),
@@ -404,6 +406,18 @@ func (l *Layanan) rute() *http.ServeMux {
 			pesan = "Pencatatan program berjalan DIMATIKAN"
 			if q.Aktif {
 				pesan = "Pencatatan program berjalan AKTIF"
+			}
+		case "perilaku":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.Perilaku = q.Aktif })
+			pesan = "Deteksi perilaku DIMATIKAN"
+			if q.Aktif {
+				pesan = "Deteksi perilaku AKTIF"
+			}
+		case "perilaku_bekukan":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.PerilakuBekukan = q.Aktif })
+			pesan = "Perilaku berbahaya hanya akan DIPERINGATKAN"
+			if q.Aktif {
+				pesan = "Perilaku berbahaya akan dibekukan dulu"
 			}
 		case "matikan_virus":
 			l.kfg.Ubah(func(k *Konfigurasi) { k.MatikanVirus = q.Aktif })

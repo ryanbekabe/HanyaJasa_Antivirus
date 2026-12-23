@@ -37,6 +37,8 @@ jobs:
         run: go test -count=1 -v -run "TestTandaTanganWindows" ./sistem
       - name: Pantau folder seketika & asal unduhan sungguhan
         run: go test -count=1 -v -run "TestPantauWindows|TestAsalUnduhan" ./mesin ./sistem
+      - name: Deteksi program seketika & perilaku sungguhan (ETW, bekukan, lanjutkan, matikan)
+        run: go test -count=1 -v -run "TestAwasiWindows|TestPerilakuWindows" . ./sistem
       - name: LAN Security sungguhan (tabel ARP/TCP, firewall, kunci router, folder berbagi)
         run: go test -count=1 -v -run "TestLANWindows" .
       - name: Contoh LAN Security di Windows sungguhan

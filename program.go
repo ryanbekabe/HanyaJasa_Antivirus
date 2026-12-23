@@ -122,70 +122,88 @@ func (l *Layanan) urutProgram() []*CatatanProgram {
 	return d
 }
 
-// catatProgram mencatat hash semua program yang sedang berjalan dan memindainya. Yang terdeteksi diserahkan ke
-// virusBerjalan pada setiap putaran, karena program yang sudah pernah dipindai bisa dijalankan lagi.
-func (l *Layanan) catatProgram(ctx context.Context, jalur []string, jeda time.Duration) {
+// siapkanCatatan memuat daftar dan melupakan hasil yang dihitung dengan basis tanda lama.
+func (l *Layanan) siapkanCatatan() {
 	p := &l.program
 	basis := l.pemindai.Basis()
 	p.mu.Lock()
+	defer p.mu.Unlock()
 	l.muatProgram()
 	if p.basis != basis {
 		p.basis, p.ciri = basis, map[string]ciriBerkas{}
 	}
+}
+
+// catatSatu mencatat dan memindai satu program berjalan, lalu menyerahkannya ke virusBerjalan bila terdeteksi, juga bila
+// sudah pernah dipindai: program itu bisa dijalankan lagi. sha kosong = dilewati; baru = berkasnya baru dipindai.
+func (l *Layanan) catatSatu(j string) (sha string, baru bool) {
+	p := &l.program
+	st, err := os.Stat(mesin.JalurMentah(j))
+	if err != nil || l.dikecualikan(j) {
+		return "", false
+	}
+	p.mu.Lock()
+	c, ada := p.ciri[j]
 	p.mu.Unlock()
+	if ada && c.ukuran == st.Size() && c.ubah == st.ModTime().UnixNano() {
+		p.mu.Lock()
+		h := mesin.Hasil{Jalur: j, SHA256: c.sha}
+		if x := p.d[c.sha]; x != nil {
+			h.Tingkat, h.Ancaman = x.Tingkat, x.Ancaman
+		}
+		p.mu.Unlock()
+		if h.Ancam() {
+			l.virusBerjalan(h, false)
+		}
+		return c.sha, false
+	}
+	h := l.pemindai.PindaiBerkas(j)
+	if h.SHA256 == "" { // mis. lebih besar dari batas pindai
+		if h.SHA256, err = mesin.HashBerkas(j); err != nil {
+			return "", false
+		}
+	}
+	if h.TandaTangan == "" {
+		h.TandaTangan, h.Penanda = sistem.TandaTanganBerkas(mesin.JalurMentah(j))
+	}
+	c = ciriBerkas{st.Size(), st.ModTime().UnixNano(), h.SHA256}
+	p.mu.Lock()
+	p.ciri[j] = c
+	x := p.d[c.sha]
+	if x == nil {
+		x = &CatatanProgram{SHA256: c.sha, Ukuran: c.ukuran, Pertama: time.Now().Format(formatWaktu)}
+		x.Terakhir = x.Pertama
+		p.d[c.sha] = x
+	}
+	lapor := h.Ancam() && x.Tingkat != h.Tingkat
+	x.Nama, x.Jalur, x.Tingkat, x.Ancaman = filepath.Base(j), j, h.Tingkat, h.Ancaman
+	x.TandaTangan, x.Penanda = h.TandaTangan, h.Penanda
+	p.mu.Unlock()
+	if h.Ancam() {
+		l.virusBerjalan(h, lapor)
+	}
+	return c.sha, true
+}
+
+// catatProgram mencatat hash semua program yang sedang berjalan dan memindainya.
+func (l *Layanan) catatProgram(ctx context.Context, jalur []string, jeda time.Duration) {
+	p := &l.program
+	l.siapkanCatatan()
 	baru := false
 	jalan := map[string]bool{}
 	for _, j := range jalur {
 		if ctx.Err() != nil || !l.kfg.Ambil().CatatProgram {
 			return
 		}
-		st, err := os.Stat(mesin.JalurMentah(j))
-		if err != nil || l.dikecualikan(j) {
+		sha, b := l.catatSatu(j)
+		if sha == "" {
 			continue
 		}
-		p.mu.Lock()
-		c, ada := p.ciri[j]
-		p.mu.Unlock()
-		if !ada || c.ukuran != st.Size() || c.ubah != st.ModTime().UnixNano() {
-			h := l.pemindai.PindaiBerkas(j)
-			if h.SHA256 == "" { // mis. lebih besar dari batas pindai
-				if h.SHA256, err = mesin.HashBerkas(j); err != nil {
-					continue
-				}
-			}
-			if h.TandaTangan == "" {
-				h.TandaTangan, h.Penanda = sistem.TandaTanganBerkas(mesin.JalurMentah(j))
-			}
-			c = ciriBerkas{st.Size(), st.ModTime().UnixNano(), h.SHA256}
-			p.mu.Lock()
-			p.ciri[j] = c
-			x := p.d[c.sha]
-			if x == nil {
-				x = &CatatanProgram{SHA256: c.sha, Ukuran: c.ukuran, Pertama: time.Now().Format(formatWaktu)}
-				x.Terakhir = x.Pertama
-				p.d[c.sha] = x
-			}
-			lapor := h.Ancam() && x.Tingkat != h.Tingkat
-			x.Nama, x.Jalur, x.Tingkat, x.Ancaman = filepath.Base(j), j, h.Tingkat, h.Ancaman
-			x.TandaTangan, x.Penanda = h.TandaTangan, h.Penanda
-			p.mu.Unlock()
+		jalan[sha] = true
+		if b {
 			baru = true
-			if h.Ancam() {
-				l.virusBerjalan(h, lapor)
-			}
 			time.Sleep(jeda)
-		} else {
-			p.mu.Lock()
-			h := mesin.Hasil{Jalur: j, SHA256: c.sha}
-			if x := p.d[c.sha]; x != nil {
-				h.Tingkat, h.Ancaman = x.Tingkat, x.Ancaman
-			}
-			p.mu.Unlock()
-			if h.Ancam() {
-				l.virusBerjalan(h, false)
-			}
 		}
-		jalan[c.sha] = true
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -310,8 +328,8 @@ func (l *Layanan) programBerkala(ctx context.Context) {
 			if j, err := sistem.ProgramBerjalan(); err == nil {
 				l.catatProgram(ctx, j, 200*time.Millisecond)
 			}
-			l.segarkanVirus()
 		}
+		l.segarkanVirus()
 		if time.Since(kirim) >= time.Hour {
 			kirim = time.Now()
 			l.urusStatistik()

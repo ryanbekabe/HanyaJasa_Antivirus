@@ -58,6 +58,9 @@ type TindakanVirus struct {
 	Kali      int             `json:"kali"`
 	Proses    []ProsesVirus   `json:"proses"`
 	Startup   []sistem.Temuan `json:"startup"`
+	Perilaku  string          `json:"perilaku,omitempty"` // terisi bila yang terdeteksi perilakunya, bukan berkasnya
+	Kunci     string          `json:"kunci,omitempty"`    // yang disimpan bila pengguna mengizinkan
+	Rantai    []string        `json:"rantai,omitempty"`   // proses itu, induknya, dan seterusnya
 	kabar     time.Time
 }
 
@@ -363,10 +366,14 @@ func (l *Layanan) kabarkanVirus(t *TindakanVirus, sumber string, berubah bool) {
 	l.catat("ancaman", "[%s] %s %s: %s — %s. %s", sumber, t.Tingkat, t.Ancaman, t.Jalur, t.Status, t.Ket)
 	l.ancamanBaru.Store(true)
 	judulNya := "Virus aktif dihentikan"
-	switch t.Status {
-	case pelakuBeku:
+	switch {
+	case t.Perilaku != "" && t.Status == pelakuBeku:
+		judulNya = "Perilaku berbahaya dibekukan"
+	case t.Perilaku != "":
+		judulNya = "Perilaku mencurigakan terdeteksi"
+	case t.Status == pelakuBeku:
 		judulNya = "Program mencurigakan dibekukan"
-	case virusGagal, pelakuJalan:
+	case t.Status == virusGagal || t.Status == pelakuJalan:
 		judulNya = "Virus aktif belum bisa dihentikan"
 	}
 	sistem.Notifikasi(judulNya, fmt.Sprintf("%s\n%s\n%s", t.Ancaman, t.Nama, t.Ket), true)
@@ -405,7 +412,9 @@ func (l *Layanan) pasangStartupVirus(id int, jalur string, semua []sistem.Temuan
 func (l *Layanan) segarkanVirus() {
 	l.virus.kerja.Lock()
 	defer l.virus.kerja.Unlock()
-	menunggu := func(t *TindakanVirus) bool { return t.hitung(pelakuBeku) > 0 }
+	menunggu := func(t *TindakanVirus) bool {
+		return t.hitung(pelakuBeku) > 0 || t.Perilaku != "" && t.hitung(pelakuJalan) > 0
+	}
 	if l.ambilVirus(menunggu) == nil {
 		return
 	}
@@ -420,12 +429,15 @@ func (l *Layanan) segarkanVirus() {
 		berubah := false
 		for i := range s.Proses {
 			p := &s.Proses[i]
-			if p.Status == pelakuBeku && !slices.ContainsFunc(semua, func(x sistem.Proses) bool { return x.PID == p.PID && x.Mulai == p.Mulai }) {
+			if (p.Status == pelakuBeku || p.Status == pelakuJalan) && !slices.ContainsFunc(semua, func(x sistem.Proses) bool { return x.PID == p.PID && x.Mulai == p.Mulai }) {
 				p.Status, berubah = pelakuBerakhir, true
 			}
 		}
 		if s.hitung(pelakuBeku, pelakuJalan) == 0 {
 			s.Status, s.Ket = pelakuBerakhir, "Prosesnya sudah tidak berjalan, tetapi berkasnya mungkin masih ada."
+			if s.Perilaku != "" {
+				s.Ket = "Prosesnya sudah tidak berjalan. Pindai komputer bila Anda tidak mengenal kegiatannya."
+			}
 		}
 		if berubah {
 			l.taruhVirus(&s)
@@ -473,6 +485,9 @@ func (l *Layanan) tindakVirus(id int, aksi string) (string, error) {
 	t := l.ambilVirus(func(t *TindakanVirus) bool { return t.ID == id })
 	if t == nil {
 		return "", errors.New("catatan itu sudah tidak ada; muat ulang halaman")
+	}
+	if t.Perilaku != "" && aksi != "tutup" {
+		return l.tindakPerilaku(t, aksi)
 	}
 	switch aksi {
 	case "matikan":
