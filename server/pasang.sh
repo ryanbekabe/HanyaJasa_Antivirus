@@ -53,6 +53,11 @@ install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/tanda.php "$SITUS/api
 install -o ubuntu -g www-data -m 644 www.hanyajasa.com/unduh/antivirus/.htaccess "$SITUS/unduh/antivirus/.htaccess"
 echo "Terpasang: https://www.hanyajasa.com/admin/tanda.php"
 
+# Statistik program (isi api/program.php) dengan saringan & halaman. Menunya ada di admin/partials/layout.php (repo situs)
+php7.4 -l www.hanyajasa.com/admin/program.php
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/program.php "$SITUS/admin/program.php"
+echo "Terpasang: https://www.hanyajasa.com/admin/program.php"
+
 # Pencocokan hash harian. Salinan di /usr/local/lib agar tidak ikut berubah saat repo berpindah cabang.
 php7.4 -l cocokkan.php
 install -D -o root -g root -m 644 cocokkan.php /usr/local/lib/hanyajasa-antivirus/cocokkan.php
