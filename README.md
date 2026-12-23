@@ -3,7 +3,7 @@
 Antivirus + **Internet Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
 Unduhan ZIP ±6 MB; aplikasinya memasang dirinya sendiri dan antarmukanya berupa dasbor di peramban
 (`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
-Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.7.0**
+Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.7.1**
 ([riwayat versi](#riwayat-versi)).
 
 > ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
@@ -243,6 +243,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.7.1 | Berkas di folder Windows (kecuali `Windows\Temp`) tidak pernah dikarantina otomatis, hanya dilaporkan |
 | 0.7.0 | Virus yang sedang berjalan dihentikan beserta proses anaknya; yang mencurigakan dibekukan lalu ditanyakan |
 | 0.6.1 | Statistik: alamat IP pengirim disimpan dengan persetujuan baru; halaman admin Komputer Pengirim dengan asal IP (negara & provider dari basis data offline [DB-IP Lite](https://db-ip.com), CC BY 4.0) |
 | 0.6.0 | Pelacak pelaku ransomware (bekukan, matikan & karantina), laporan darurat, sampel buronan, database virus lewat halaman admin, versi Windows pada sampel & statistik |

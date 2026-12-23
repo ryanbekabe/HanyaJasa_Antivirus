@@ -238,3 +238,27 @@ func TestVirusTidakDitindak(t *testing.T) {
 		t.Errorf("ditindak padahal tidak boleh: %v", k.jejak)
 	}
 }
+
+// Berkas di folder Windows hanya dilaporkan; Windows\Temp tetap dibersihkan.
+func TestFolderWindowsTidakDikarantina(t *testing.T) {
+	l := layananUji(t)
+	pasangPalsu(t)
+	j, _ := virusUji(t, l, "x.exe", "100")
+	isi, _ := os.ReadFile(j)
+	akar := t.TempDir()
+	os.Mkdir(filepath.Join(akar, "System32"), 0o700)
+	os.Mkdir(filepath.Join(akar, "Temp"), 0o700)
+	t.Setenv("SystemRoot", akar)
+	for _, x := range []struct {
+		folder string
+		tetap  bool
+	}{{"System32", true}, {"Temp", false}} {
+		f := tulis(t, filepath.Join(akar, x.folder, "x.exe"), string(isi))
+		h := l.pemindai.PindaiBerkas(f)
+		n := len(l.karantina.Daftar())
+		l.tangani(&h, "uji", false)
+		if _, err := os.Stat(f); (err == nil) != x.tetap || (len(l.karantina.Daftar()) == n) != x.tetap {
+			t.Errorf("%s: %v, karantina %d -> %d", x.folder, err, n, len(l.karantina.Daftar()))
+		}
+	}
+}
