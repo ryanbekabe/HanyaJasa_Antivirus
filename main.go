@@ -19,7 +19,7 @@ import (
 
 // Versi aplikasi (tag rilis harus v<Versi>).
 // Variabel agar uji pembaruan bisa mengompilasi versi lain lewat -ldflags -X.
-var Versi = "0.7.1"
+var Versi = "0.8.0"
 
 var bantuan = `HanyaJasa Antivirus ` + Versi + `
 
@@ -33,6 +33,7 @@ Pemakaian:
   hjav.exe sumber <program>       cari apa yang membuat program berjalan otomatis (Registry, Service, dll.)
   hjav.exe startup                daftar semua program yang berjalan otomatis
   hjav.exe periksa                periksa pengaturan keamanan Windows (hanya membaca)
+  hjav.exe lan                    perangkat di jaringan, layanan terbuka, dan folder berbagi (hanya membaca)
   hjav.exe autostart nyala|mati   jalankan otomatis saat login Windows
   HanyaJasaAV.exe pasang          pasang ke C:\Program Files\HanyaJasa Antivirus (meminta hak admin)
   HanyaJasaAV.exe copot           copot aplikasi terpasang
@@ -82,6 +83,8 @@ func main() {
 		}
 	case "periksa":
 		cliPeriksa()
+	case "lan":
+		cliLAN(dir)
 	case "sumber":
 		cliSumber(strings.Join(arg[1:], " "))
 	case "autostart":
@@ -177,6 +180,7 @@ func layani(dir string, ln net.Listener, buka bool) {
 	go l.jagaUSB(context.Background())
 	go l.jagaRansomware(context.Background())
 	go l.jagaJadwal(context.Background())
+	go l.jagaLAN(context.Background())
 	if buka {
 		go func() { time.Sleep(300 * time.Millisecond); sistem.BukaURL(url) }()
 	}
@@ -234,6 +238,10 @@ func cliPeriksa() {
 	if err != nil {
 		gagal(err)
 	}
+	cetakButir(d)
+}
+
+func cetakButir(d []sistem.ButirAman) {
 	for _, b := range d {
 		fmt.Printf("[%s] %s: %s\n", b.Status, b.Nama, b.Ket)
 		if b.Saran != "" {

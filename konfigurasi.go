@@ -22,7 +22,7 @@ type Sumber struct {
 // AturanFW mencatat aturan firewall yang dibuat aplikasi ini.
 type AturanFW struct {
 	Nama   string `json:"nama"`
-	Jenis  string `json:"jenis"` // program | ip
+	Jenis  string `json:"jenis"` // program | ip | lan-port | lan-ip
 	Target string `json:"target"`
 	Waktu  string `json:"waktu"`
 }
@@ -62,6 +62,11 @@ type Konfigurasi struct {
 	StatistikIP           bool       `json:"statistik_ip"`               // ... dan penyimpanan alamat IP di server (sejak v0.6.1)
 	Buronan               string     `json:"buronan"`                    // sampel yang diminta HanyaJasa: "" tanya tiap berkas | ya | tidak
 	BuronanDijawab        []string   `json:"buronan_dijawab,omitempty"`  // SHA-256 yang sudah dikirim atau ditolak
+	LANJaga               bool       `json:"lan_jaga"`                   // penjaga LAN: router palsu, percobaan masuk, penyebaran
+	LANBaru               bool       `json:"lan_baru"`                   // kabari perangkat baru di jaringan
+	LANTutup              []string   `json:"lan_tutup,omitempty"`        // layanan yang ditutup Perisai LAN
+	LANIzinIP             []string   `json:"lan_izin_ip,omitempty"`      // alamat yang tetap boleh memakai layanan itu
+	LANDiizinkan          []string   `json:"lan_diizinkan,omitempty"`    // perangkat & program yang tidak diperingatkan
 	VersiGagal            string     `json:"versi_gagal,omitempty"`
 }
 
@@ -160,6 +165,9 @@ func (p *Penyimpan) Ambil() Konfigurasi {
 	k.AturanFirewall = append([]AturanFW(nil), p.k.AturanFirewall...)
 	k.Umpan = append([]string(nil), p.k.Umpan...)
 	k.RansomDiizinkan = append([]string(nil), p.k.RansomDiizinkan...)
+	k.LANTutup = append([]string{}, p.k.LANTutup...)
+	k.LANIzinIP = append([]string{}, p.k.LANIzinIP...)
+	k.LANDiizinkan = append([]string{}, p.k.LANDiizinkan...)
 	return k
 }
 

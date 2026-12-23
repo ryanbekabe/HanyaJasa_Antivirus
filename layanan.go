@@ -75,6 +75,7 @@ type Layanan struct {
 	buronan     keadaanBuronan
 	ransomware  perisaiRansomware
 	virus       keadaanVirus
+	lan         keadaanLAN
 	kunciTanda  sync.Mutex // satu perubahan tanda-saya.txt dalam satu waktu
 	sibuk       sync.Mutex // satu pembaruan/penerapan dalam satu waktu
 }

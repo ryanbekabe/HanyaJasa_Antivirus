@@ -85,3 +85,8 @@ func BlokirIP(awalanNama string, ip []netip.Prefix) ([]string, error) {
 	}
 	return dibuat, nil
 }
+
+// TutupPort memblokir sambungan masuk ke daftar port (mis. "139,445") dari alamat yang disebutkan.
+func TutupPort(nama, proto, port string, dari []string) error {
+	return netsh("add", "rule", "name="+nama, "dir=in", "action=block", "enable=yes", "profile=any", "protocol="+proto, "localport="+port, "remoteip="+strings.Join(dari, ","))
+}

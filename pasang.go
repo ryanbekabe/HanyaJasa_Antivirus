@@ -216,6 +216,9 @@ func copot(dir string) error {
 		g = append(g, err)
 	}
 	l.lepasVirusBeku()
+	if err := l.lepasLAN(); err != nil {
+		g = append(g, err)
+	}
 	for _, a := range l.kfg.Ambil().AturanFirewall {
 		if err := l.hapusAturan(a.Nama); err != nil {
 			g = append(g, err)
