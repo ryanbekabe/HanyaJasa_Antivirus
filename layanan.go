@@ -74,6 +74,7 @@ type Layanan struct {
 	program     catatanProgram
 	buronan     keadaanBuronan
 	ransomware  perisaiRansomware
+	virus       keadaanVirus
 	kunciTanda  sync.Mutex // satu perubahan tanda-saya.txt dalam satu waktu
 	sibuk       sync.Mutex // satu pembaruan/penerapan dalam satu waktu
 }
@@ -91,6 +92,7 @@ func layananBaru(dir string) (*Layanan, error) {
 	l.muatBasis()
 	l.muatIP()
 	l.muatAlarm()
+	l.muatVirus()
 	return l, nil
 }
 
@@ -218,8 +220,13 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 	}
 	k := l.kfg.Ambil()
 	tindakan := "dibiarkan (periksa di dasbor)"
-	if (h.Tingkat == mesin.Berbahaya && k.KarantinaOtomatis) || (h.Tingkat == mesin.Mencurigakan && k.KarantinaMencurigakan) {
-		if it, err := l.karantina.Masukkan(h.Jalur, h.Ancaman, h.SHA256); err != nil {
+	if karantinaSendiri(k, h.Tingkat) {
+		if t := l.basmi(*h, sumber, true); t != nil { // sedang berjalan: hentikan dulu, baru berkasnya bisa dipindahkan
+			tindakan = t.Ket
+			if t.Karantina != "" {
+				h.Alasan = append(h.Alasan, "karantina:"+t.Karantina)
+			}
+		} else if it, err := l.karantina.Masukkan(h.Jalur, h.Ancaman, h.SHA256); err != nil {
 			tindakan = "GAGAL dikarantina: " + err.Error()
 		} else {
 			tindakan = "dikarantina (ID " + it.ID + ")"

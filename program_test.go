@@ -26,6 +26,7 @@ func layananUji(t *testing.T) *Layanan {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(l.virus.latar.Wait)
 	return l
 }
 
@@ -95,7 +96,8 @@ func TestCatatProgram(t *testing.T) {
 	if len(p) != 2 || !p[0].Berjalan || p[0].Nama != "a.exe" || p[0].Terakhir == "" {
 		t.Fatalf("%+v", p)
 	}
-	// ditandai sendiri saat sedang berjalan: terdeteksi pada putaran berikutnya, tidak dikarantina otomatis
+	// ditandai sendiri saat sedang berjalan: terdeteksi pada putaran berikutnya; hanya dilaporkan bila penghentian virus dimatikan
+	l.kfg.Ubah(func(k *Konfigurasi) { k.MatikanVirus = false })
 	if n, tolak, _ := l.tambahTandaSaya([]string{p[0].SHA256}); n != 1 {
 		t.Fatal(tolak)
 	}

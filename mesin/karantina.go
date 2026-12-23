@@ -61,6 +61,12 @@ func salinXOR(dst io.Writer, src io.Reader) (int64, error) {
 
 // Masukkan memindahkan berkas ke karantina.
 func (k *Karantina) Masukkan(jalur, ancaman, sha string) (ItemKarantina, error) {
+	return k.MasukkanLalu(jalur, ancaman, sha, nil)
+}
+
+// MasukkanLalu sama dengan Masukkan; bila berkas asli tidak bisa dihapus sekarang, hapusNanti dipanggil
+// dan salinannya tetap disimpan di karantina selama hapusNanti berhasil.
+func (k *Karantina) MasukkanLalu(jalur, ancaman, sha string, hapusNanti func(string) error) (ItemKarantina, error) {
 	if err := os.MkdirAll(k.Dir, 0o700); err != nil {
 		return ItemKarantina{}, err
 	}
@@ -84,7 +90,9 @@ func (k *Karantina) Masukkan(jalur, ancaman, sha string) (ItemKarantina, error) 
 		err = e
 	}
 	if err == nil {
-		err = os.Remove(JalurMentah(abs))
+		if err = os.Remove(JalurMentah(abs)); err != nil && !os.IsNotExist(err) && hapusNanti != nil && hapusNanti(JalurMentah(abs)) == nil {
+			err = nil
+		}
 	}
 	if err != nil {
 		os.Remove(filepath.Join(k.Dir, it.ID+".bin"))

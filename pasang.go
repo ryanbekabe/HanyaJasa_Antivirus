@@ -215,6 +215,7 @@ func copot(dir string) error {
 	if _, err := l.matikanRansomware(); err != nil { // cabut berkas umpan, kembalikan kebijakan audit
 		g = append(g, err)
 	}
+	l.lepasVirusBeku()
 	for _, a := range l.kfg.Ambil().AturanFirewall {
 		if err := l.hapusAturan(a.Nama); err != nil {
 			g = append(g, err)

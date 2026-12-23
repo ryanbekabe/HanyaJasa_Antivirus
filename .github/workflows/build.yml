@@ -31,6 +31,8 @@ jobs:
         run: go test -count=1 -v -run "TestPasangCopot|TestTrayWindows" . ./sistem
       - name: Pelacak ransomware sungguhan (audit, bekukan, lanjutkan, matikan)
         run: go test -count=1 -v -run "TestPelacakWindows" .
+      - name: Hentikan virus aktif sungguhan (pohon proses, bekukan, karantina, proses kritis)
+        run: go test -count=1 -v -run "TestVirusWindows|TestProsesKritisWindows" . ./sistem
       - name: Contoh daftar program otomatis di Windows sungguhan
         run: go run . startup
       - name: Contoh pemeriksaan keamanan di Windows sungguhan

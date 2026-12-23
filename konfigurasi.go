@@ -47,6 +47,7 @@ type Konfigurasi struct {
 	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"`      // pasang versi baru aplikasi otomatis
 	PindaiUSB             bool       `json:"pindai_usb"`             // pindai flashdisk saat dicolok
 	CatatProgram          bool       `json:"catat_program"`          // catat hash program yang berjalan, hanya di komputer ini
+	MatikanVirus          bool       `json:"matikan_virus"`          // hentikan virus yang sedang berjalan; Mencurigakan dibekukan lalu ditanyakan
 	Statistik             string     `json:"statistik"`              // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
 	StatistikID           string     `json:"statistik_id,omitempty"` // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
 	Ransomware            bool       `json:"ransomware"`             // perisai ransomware: pantau berkas umpan
@@ -89,6 +90,7 @@ func konfigurasiBawaan() Konfigurasi {
 		PerbaruiAplikasi:    true,
 		PindaiUSB:           true,
 		CatatProgram:        true,
+		MatikanVirus:        true,
 		Jadwal:              Jadwal{Jam: 12, Hari: 5},
 		Sumber: []Sumber{
 			{Nama: "tanda-hanyajasa", Jenis: "tanda", Aktif: true,
