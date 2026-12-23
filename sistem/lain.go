@@ -74,4 +74,5 @@ func BekukanProses(int, string, time.Time) (int64, error)  { return 0, errWindow
 func LanjutkanProses(int, string, int64) error             { return errWindows }
 func MatikanProses(int, string, int64) error               { return errWindows }
 func DaftarProses() ([]Proses, error)                      { return nil, errWindows }
+func DaftarRinci() ([]ProsesRinci, error)                  { return nil, errWindows }
 func HapusSaatNyala(string) error                          { return errWindows }

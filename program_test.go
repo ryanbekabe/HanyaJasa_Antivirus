@@ -508,3 +508,25 @@ func TestBatalTanda(t *testing.T) {
 	}
 	hasil(mesin.Berbahaya, "Trojan.Basis")
 }
+
+func TestPohonProgram(t *testing.T) {
+	l := layananUji(t)
+	j := tulis(t, filepath.Join(t.TempDir(), "a.exe"), "program di pohon")
+	l.catatProgram(context.Background(), []string{j}, 0)
+	lama := daftarRinci
+	t.Cleanup(func() { daftarRinci = lama })
+	daftarRinci = func() ([]sistem.ProsesRinci, error) {
+		return []sistem.ProsesRinci{{PID: 1, Nama: "induk.exe"}, {PID: 2, Induk: 1, Nama: "a.exe", Jalur: j, Perintah: "a.exe --rahasia", Dalam: 1, Mulai: 1 << 60}}, nil
+	}
+	w := httptest.NewRecorder()
+	l.rute().ServeHTTP(w, httptest.NewRequest("GET", "/api/program/pohon", nil))
+	if b := w.Body.String(); w.Code != 200 || !strings.Contains(b, `"dalam":1,"tingkat":"Bersih"`) || !strings.Contains(b, `"mulai":"1152921504606846976"`) || !strings.Contains(b, `"inti":`) {
+		t.Error(w.Code, b)
+	}
+	m, _ := filepath.Glob(filepath.Join(l.dir, "*"))
+	for _, f := range m { // baris perintah bisa memuat kata sandi
+		if b, _ := os.ReadFile(f); strings.Contains(string(b), "--rahasia") {
+			t.Error("baris perintah tersimpan di", f)
+		}
+	}
+}

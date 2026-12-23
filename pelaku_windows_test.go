@@ -117,7 +117,17 @@ func TestPelacakWindows(t *testing.T) {
 	if !l.periksaUmpan(time.Now()) {
 		t.Fatal("tidak ada alarm")
 	}
-	p, err := l.tindakPelaku(1, "matikan")
+	// jejak serangan sebelumnya kadang masih terbaca, jadi pelaku pertama belum tentu proses yang ini
+	id := 0
+	for _, p := range l.alarmRansomware().Pelaku {
+		if p.PID == c.Process.Pid {
+			id = p.ID
+		}
+	}
+	if id == 0 {
+		t.Fatalf("proses %d tidak tertangkap: %+v", c.Process.Pid, l.alarmRansomware())
+	}
+	p, err := l.tindakPelaku(id, "matikan")
 	if err != nil {
 		t.Fatal(err)
 	}

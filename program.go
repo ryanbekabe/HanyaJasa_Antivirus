@@ -244,6 +244,36 @@ func (l *Layanan) nilaiUlangProgram(sha, ancaman string) {
 	}
 }
 
+// daftarRinci diganti saat uji.
+var daftarRinci = sistem.DaftarRinci
+
+// BarisPohon adalah satu proses di pohon proses beserta hasil pindai berkasnya, bila sudah pernah dicatat.
+type BarisPohon struct {
+	sistem.ProsesRinci
+	Tingkat string `json:"tingkat"`
+	Ancaman string `json:"ancaman"`
+}
+
+// pohonProgram hanya dibaca saat diminta dasbor; tidak ada yang disimpan atau dikirim.
+func (l *Layanan) pohonProgram() ([]BarisPohon, error) {
+	d, err := daftarRinci()
+	if err != nil {
+		return nil, err
+	}
+	p := &l.program
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	l.muatProgram()
+	o := make([]BarisPohon, len(d))
+	for i, x := range d {
+		o[i].ProsesRinci = x
+		if c := p.d[p.ciri[x.Jalur].sha]; c != nil {
+			o[i].Tingkat, o[i].Ancaman = c.Tingkat, c.Ancaman
+		}
+	}
+	return o, nil
+}
+
 func (l *Layanan) kosongkanProgram() error {
 	l.program.mu.Lock()
 	defer l.program.mu.Unlock()

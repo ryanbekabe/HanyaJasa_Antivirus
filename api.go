@@ -244,6 +244,14 @@ func (l *Layanan) rute() *http.ServeMux {
 		kirimJSON(w, map[string]any{"daftar": d, "saya": l.hashSaya(), "statistik": k.Statistik, "galat": galat,
 			"menunggu_hapus": k.Statistik == statistikTak && k.StatistikID != ""})
 	})
+	m.HandleFunc("GET /api/program/pohon", func(w http.ResponseWriter, r *http.Request) {
+		d, err := l.pohonProgram()
+		if err != nil {
+			kirimGalat(w, 500, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]any{"daftar": d, "waktu": time.Now().UnixMilli(), "inti": runtime.NumCPU()})
+	})
 	m.HandleFunc("GET /api/program/pratinjau", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.calonStatistik()) })
 	m.HandleFunc("POST /api/program/{aksi}", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
