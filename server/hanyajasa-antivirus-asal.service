@@ -1,0 +1,18 @@
+[Unit]
+Description=Perbarui basis data asal IP (DB-IP Lite) untuk Statistik Antivirus
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+ExecStart=/usr/bin/php7.4 /usr/local/lib/hanyajasa-antivirus/asal_perbarui.php
+TimeoutStartSec=1h
+Nice=15
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hanyajasa-program

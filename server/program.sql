@@ -13,3 +13,9 @@ CREATE TABLE IF NOT EXISTS buronan (
   terkirim INTEGER NOT NULL DEFAULT 0, terakhir INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS tanda (sha TEXT PRIMARY KEY, nama TEXT NOT NULL, dibuat INTEGER NOT NULL) WITHOUT ROWID;
+-- Satu baris per komputer pengirim. ip kosong = pengguna belum menyetujui penyimpanannya (aplikasi sebelum v0.6.1) atau sudah 90 hari
+CREATE TABLE IF NOT EXISTS komputer (
+  pemasang TEXT PRIMARY KEY, ip TEXT NOT NULL DEFAULT '', versi TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '',
+  pertama INTEGER NOT NULL, terakhir INTEGER NOT NULL
+) WITHOUT ROWID;
+INSERT OR IGNORE INTO komputer (pemasang, os, pertama, terakhir) SELECT pemasang, MAX(os), MIN(waktu), MAX(waktu) FROM terlihat GROUP BY pemasang;

@@ -255,11 +255,13 @@ type ItemStatistik struct {
 
 // KirimanStatistik adalah badan kiriman ke server.
 type KirimanStatistik struct {
-	Aksi    string          `json:"aksi"` // kirim | hapus
-	ID      string          `json:"id"`   // acak, dibuat saat setuju, tidak terkait dengan pengguna
-	Versi   string          `json:"versi"`
-	OS      string          `json:"os,omitempty"` // mis. "Windows 11 24H2 (build 26100) x64"
-	Program []ItemStatistik `json:"program,omitempty"`
+	Aksi  string `json:"aksi"` // kirim | hapus
+	ID    string `json:"id"`   // acak, dibuat saat setuju, tidak terkait dengan pengguna
+	Versi string `json:"versi"`
+	OS    string `json:"os,omitempty"` // mis. "Windows 11 24H2 (build 26100) x64"
+	// SimpanIP menyatakan pengguna setuju server menyimpan alamat IP asal kiriman; tanpa ini server tidak menyimpannya.
+	SimpanIP bool            `json:"simpan_ip,omitempty"`
+	Program  []ItemStatistik `json:"program,omitempty"`
 }
 
 // calonStatistik menyusun kiriman berikutnya: program yang belum pernah dikirim.
@@ -269,6 +271,7 @@ func (l *Layanan) calonStatistik() KirimanStatistik {
 	if kfg.StatistikOS || kfg.Statistik != statistikYa { // belum setuju: pratinjau menampilkan yang akan dikirim
 		k.OS = versiOS()
 	}
+	k.SimpanIP = kfg.StatistikIP || kfg.Statistik != statistikYa
 	for _, c := range l.daftarProgram() {
 		if !c.Dikirim && len(k.Program) < maksKirim {
 			k.Program = append(k.Program, ItemStatistik{c.SHA256, potong(strings.ToValidUTF8(c.Nama, "?"), 150), c.Ukuran, c.Tingkat})
@@ -297,13 +300,13 @@ func (l *Layanan) aturStatistik(setuju bool) error {
 		if _, err := rand.Read(b); err != nil {
 			return err
 		}
-		if !l.kfg.Ambil().StatistikOS { // yang sudah terkirim tanpa versi Windows dikirim ulang
+		if k := l.kfg.Ambil(); !k.StatistikOS || !k.StatistikIP { // yang sudah terkirim tanpa data baru itu dikirim ulang
 			if err := l.belumDikirim(); err != nil {
 				return err
 			}
 		}
 		err := l.kfg.Ubah(func(k *Konfigurasi) {
-			k.Statistik, k.StatistikOS = statistikYa, true
+			k.Statistik, k.StatistikOS, k.StatistikIP = statistikYa, true, true
 			if k.StatistikID == "" {
 				k.StatistikID = hex.EncodeToString(b)
 			}
@@ -313,7 +316,7 @@ func (l *Layanan) aturStatistik(setuju bool) error {
 		}
 		return err
 	}
-	if err := l.kfg.Ubah(func(k *Konfigurasi) { k.Statistik, k.StatistikOS = statistikTak, false }); err != nil {
+	if err := l.kfg.Ubah(func(k *Konfigurasi) { k.Statistik, k.StatistikOS, k.StatistikIP = statistikTak, false, false }); err != nil {
 		return err
 	}
 	l.catat("info", "Statistik program: tidak disetujui; tidak ada yang dikirim")

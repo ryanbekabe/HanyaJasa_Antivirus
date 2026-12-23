@@ -18,7 +18,7 @@
     "• Kirim sampel virus ke tim HanyaJasa untuk diperiksa, hanya bila Anda menyetujuinya; berkas tidak disimpan di server",
     "• Permintaan sampel: bila program di komputer Anda sedang kami selidiki, aplikasi meminta izin Anda sebelum mengirimnya",
     "• Tanda Saya: tandai berkas atau buat pola deteksi sendiri langsung dari dasbor",
-    "• Program Berjalan: lihat dan periksa program yang aktif di komputer Anda. Statistiknya (hash, nama berkas, dan versi Windows, tanpa isi berkas) hanya dikirim bila Anda menyetujuinya",
+    "• Program Berjalan: lihat dan periksa program yang aktif di komputer Anda. Statistiknya (hash, nama berkas, versi Windows, dan alamat IP, tanpa isi berkas) hanya dikirim bila Anda menyetujuinya",
     "• Perisai Ransomware (opsional): berkas umpan dipantau tiap 3 detik dan Anda diperingatkan bila ada program yang mengubahnya. Fitur ini memperingatkan, tidak menghentikan programnya",
     "• Pindai terjadwal (opsional): pindai cepat otomatis tiap hari atau tiap minggu",
     "• Pemeriksaan Keamanan: cek pengaturan Windows yang rawan seperti firewall, Remote Desktop, dan UAC, lengkap dengan saran perbaikannya",

@@ -102,6 +102,9 @@ if (($argv[1] ?? '') === 'laporan') {
     exit;
 }
 
+// Janji di teks persetujuan aplikasi: alamat IP dihapus 90 hari setelah kiriman terakhir
+$db->prepare("UPDATE komputer SET ip = '' WHERE ip <> '' AND terakhir < ?")->execute([time() - 90 * 86400]);
+
 $maks = max(1, min(5000, (int) ($argv[1] ?? 100)));
 $s = $db->prepare("SELECT sha, nama FROM program WHERE dicek = 0 OR (hasil = 'tak-dikenal' AND dicek < ?) ORDER BY dicek, pertama LIMIT $maks");
 $s->execute([time() - 7 * 86400]);
