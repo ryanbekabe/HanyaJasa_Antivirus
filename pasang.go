@@ -215,6 +215,11 @@ func salinProgram(dari, ke string) error {
 	return err
 }
 
+var errMulaiUlang = errors.New("sudah disalin tetapi belum menyala; mulai ulang komputer")
+
+// kodeMulaiUlang adalah kode keluar "pasang" untuk errMulaiUlang (ERROR_SUCCESS_REBOOT_REQUIRED); dibaca setup.exe.
+const kodeMulaiUlang = 3010
+
 // pasang menyalin aplikasi ke Program Files dan mendaftarkannya ke Windows (butuh admin).
 func pasang(dir, pengguna string) error {
 	if sistem.FolderPasang() == "" {
@@ -259,7 +264,7 @@ func pasang(dir, pengguna string) error {
 		return err
 	}
 	if !c.tunggu(30*time.Second, baru) {
-		return fmt.Errorf("versi %s sudah disalin tetapi belum menyala; mulai ulang komputer", Versi)
+		return fmt.Errorf("versi %s %w", Versi, errMulaiUlang)
 	}
 	return nil
 }
@@ -317,7 +322,11 @@ func perintahPasang(dir string, arg []string) {
 		return
 	}
 	if err := pasang(dir, pengguna); err != nil {
-		gagalTampil(fmt.Errorf("pemasangan gagal: %w", err))
+		err = fmt.Errorf("pemasangan gagal: %w", err)
+		if errors.Is(err, errMulaiUlang) {
+			gagalTampilKode(err, kodeMulaiUlang)
+		}
+		gagalTampil(err)
 	}
 	fmt.Println("Terpasang di", sistem.FolderPasang())
 }
@@ -376,10 +385,12 @@ func perintahMenu(dir string, arg []string) {
 	}
 }
 
-func gagalTampil(err error) {
+func gagalTampil(err error) { gagalTampilKode(err, 2) }
+
+func gagalTampilKode(err error, kode int) {
 	fmt.Fprintln(os.Stderr, "Galat:", err)
 	if os.Getenv("HJAV_DIAM") == "" {
 		sistem.PesanTunggu(judul, err.Error())
 	}
-	os.Exit(2)
+	os.Exit(kode)
 }

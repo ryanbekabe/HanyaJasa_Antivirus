@@ -1,2 +1,4 @@
 dist/
 *.exe
+setup/isi.zip
+*.syso

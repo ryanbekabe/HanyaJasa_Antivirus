@@ -118,6 +118,9 @@ Selain itu aplikasi hanya **mengunduh**: tanda virus, daftar domain & IP, daftar
    seret ke dekat jam agar selalu terlihat.
 4. Uji dengan berkas EICAR (berkas uji standar, bukan virus): https://www.eicar.org/download-anti-malware-testfile/
 
+Tersedia juga pemasang satu berkas untuk Windows 64-bit, `HanyaJasaAV-X.Y.Z-setup-x64.exe`: klik dua kali, pilih **Ya**,
+tanpa perlu mengekstrak. Lihat [setup.exe](#setupexe).
+
 Windows SmartScreen mungkin memperingatkan karena `.exe` belum bertanda tangan digital:
 pilih **More info → Run anyway**.
 
@@ -226,9 +229,32 @@ git tag vX.Y.Z && git push origin vX.Y.Z
 bash terbitkan_hanyajasa_com.sh vX.Y.Z
 ```
 
+### setup.exe
+
+`setup/buat.sh` (dipanggil `buat_rilis.sh`) membungkus kedua `.exe` 64-bit menjadi satu pemasang yang tidak mengunduh apa pun.
+Alamatnya selalu memuat versi dan isinya tidak boleh berubah setelah terbit, karena Microsoft Store memeriksanya.
+
+```
+HanyaJasaAV-X.Y.Z-setup-x64.exe /S     (tanpa tampilan; izin Administrator Windows tetap bisa muncul)
+"C:\Program Files\HanyaJasa Antivirus\HanyaJasaAV.exe" copot --yakin     (copot tanpa tampilan)
+```
+
+| Kode keluar | Arti |
+|---|---|
+| 0 | terpasang dan menyala |
+| 112 | ruang disk tidak cukup |
+| 1602 | dibatalkan pengguna, atau izin Administrator ditolak |
+| 1603 | gagal |
+| 1618 | pemasangan lain masih berjalan |
+| 1638 | versi yang lebih baru sudah terpasang |
+| 1639 | parameter tidak dikenal |
+| 3010 | terpasang, perlu mulai ulang komputer |
+
+Microsoft Store mewajibkan setup.exe **dan** kedua `.exe` di dalamnya bertanda tangan dari penerbit sertifikat tepercaya.
+
 ### Tanda tangan aplikasi (code signing)
 
-`buat_rilis.sh` menandatangani kedua `.exe` lewat `tandatangani.sh` sebelum di-ZIP, **bila sertifikatnya sudah ada**; tanpa itu
+`buat_rilis.sh` menandatangani kedua `.exe` lewat `tandatangani.sh` sebelum di-ZIP, lalu setup.exe, **bila sertifikatnya sudah ada**; tanpa itu
 rilis tetap dibuat tanpa tanda tangan. Setelah membeli sertifikat dengan kunci di awan, isi `TTD_PERINTAH` dengan perintah
 dari penerbitnya di langkah Kompilasi `build.yml` (rahasianya di GitHub Actions Secrets, jangan di repo). Hasil tanpa tanda
 tangan sah atau tanpa cap waktu menggagalkan rilis. Jangan memakai sertifikat buatan sendiri untuk rilis: Windows tetap
@@ -260,6 +286,7 @@ klien.go         bicara dengan proses yang sedang berjalan
 awasi.go         program baru seketika & penindakan perilaku (aturan: mesin/perilaku.go, ETW: sistem/kejadian*.go)
 aplikasi.go      pembaruan aplikasi: pasang, mulai ulang, kembali bila gagal
 pembaruan/       manifes bertanda tangan, unduh, tukar .exe
+setup/           pemasang satu berkas 64-bit (setup.exe) dan ujinya di Windows
 alat/manifes/    alat penerbit: kunci & versi.json
 mesin/           pemindai, heuristik, ZIP, karantina, pemantau waktu-nyata
 internet/        hosts, firewall (netsh), koneksi (netstat/tasklist), daftar domain & IP
