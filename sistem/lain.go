@@ -64,6 +64,9 @@ func autostartRegistri() bool                           { return false }
 
 func AuditBerkas() (uint32, error)                         { return 0, errWindows }
 func AturAudit(uint32) error                               { return errWindows }
+func AuditLogin() (uint32, error)                          { return 0, errWindows }
+func AturAuditLogin(uint32) error                          { return errWindows }
+func LoginGagal(time.Duration) ([]GagalLogin, error)       { return nil, errWindows }
 func TandaiLacak(string) error                             { return errWindows }
 func JejakUmpan([]string, time.Time) ([]JejakTulis, error) { return nil, errWindows }
 func BekukanProses(int, string, time.Time) (int64, error)  { return 0, errWindows }

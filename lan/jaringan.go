@@ -141,8 +141,8 @@ func antarmuka() []Antarmuka {
 	return o
 }
 
-// milikSendiri: alamat itu dipakai komputer ini.
-func (k *Keadaan) milikSendiri(a netip.Addr) bool {
+// MilikSendiri: alamat itu dipakai komputer ini.
+func (k *Keadaan) MilikSendiri(a netip.Addr) bool {
 	for _, i := range k.Antarmuka {
 		for _, p := range i.Awalan {
 			if p.Addr() == a {
@@ -155,7 +155,7 @@ func (k *Keadaan) milikSendiri(a netip.Addr) bool {
 
 // DiLAN: alamat perangkat lain di jaringan lokal (bukan internet, bukan komputer ini).
 func (k *Keadaan) DiLAN(a netip.Addr) bool {
-	if !a.IsValid() || a.IsUnspecified() || a.IsMulticast() || k.milikSendiri(a) {
+	if !a.IsValid() || a.IsUnspecified() || a.IsMulticast() || k.MilikSendiri(a) {
 		return false
 	}
 	if a.IsPrivate() || a.IsLinkLocalUnicast() {

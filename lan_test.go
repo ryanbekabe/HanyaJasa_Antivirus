@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/http/httptest"
 	"net/netip"
 	"strings"
@@ -20,12 +21,16 @@ type lanPalsu struct {
 	kunci      string
 	gagalTutup string
 	gagalLepas bool
+	telinga    map[int]net.Listener
+	audit      uint32
+	auditGagal error
+	login      []sistem.GagalLogin
 }
 
 const macAsli, macJahat, macHP = "AA-AA-AA-AA-AA-01", "AA-AA-AA-AA-AA-66", "AA-AA-AA-AA-AA-10"
 
 func pasangLAN(t *testing.T) *lanPalsu {
-	p := &lanPalsu{aturan: map[string]string{}}
+	p := &lanPalsu{aturan: map[string]string{}, telinga: map[int]net.Listener{}}
 	p.k.Antarmuka = []lan.Antarmuka{{Indeks: 7, Awalan: []netip.Prefix{netip.MustParsePrefix("192.168.1.5/24")}}}
 	p.k.Gerbang = []lan.Gerbang{{Antarmuka: 7, IP: netip.MustParseAddr("192.168.1.1")}}
 	p.arp(macAsli)
@@ -52,6 +57,26 @@ func pasangLAN(t *testing.T) *lanPalsu {
 		p.aturan[n] = proto + " " + port + " " + strings.Join(dari, ",")
 		return nil
 	}
+	lanSistem.izinkan = func(n, _, port string) error { p.aturan[n] = "izin " + port; return nil }
+	lanSistem.dengar = func(port int) (net.Listener, error) {
+		if port == 23 {
+			return nil, errors.New("dipakai")
+		}
+		x, err := net.Listen("tcp4", "127.0.0.1:0") // port sungguhan bisa sedang dipakai di komputer uji
+		if err == nil {
+			p.telinga[port] = x
+			t.Cleanup(func() { x.Close() })
+		}
+		return x, err
+	}
+	lanSistem.audit = func() (uint32, error) { return p.audit, p.auditGagal }
+	lanSistem.aturAud = func(x uint32) error {
+		if p.auditGagal == nil {
+			p.audit = x
+		}
+		return p.auditGagal
+	}
+	lanSistem.gagal = func(time.Duration) ([]sistem.GagalLogin, error) { return p.login, nil }
 	lanSistem.hapus = func(n string) error { delete(p.aturan, n); return nil }
 	return p
 }

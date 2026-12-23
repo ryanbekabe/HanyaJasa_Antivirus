@@ -22,7 +22,7 @@ type Sumber struct {
 // AturanFW mencatat aturan firewall yang dibuat aplikasi ini.
 type AturanFW struct {
 	Nama   string `json:"nama"`
-	Jenis  string `json:"jenis"` // program | ip | lan-port | lan-ip
+	Jenis  string `json:"jenis"` // program | ip | lan-port | lan-ip | lan-perangkap
 	Target string `json:"target"`
 	Waktu  string `json:"waktu"`
 }
@@ -64,6 +64,10 @@ type Konfigurasi struct {
 	BuronanDijawab        []string   `json:"buronan_dijawab,omitempty"`  // SHA-256 yang sudah dikirim atau ditolak
 	LANJaga               bool       `json:"lan_jaga"`                   // penjaga LAN: router palsu, percobaan masuk, penyebaran
 	LANBaru               bool       `json:"lan_baru"`                   // kabari perangkat baru di jaringan
+	LANPerangkap          bool       `json:"lan_perangkap"`              // port umpan (honeypot)
+	LANPort               []int      `json:"lan_port"`                   // port yang dijadikan umpan
+	LANLogin              bool       `json:"lan_login"`                  // awasi login gagal di log Windows
+	LoginSemula           *uint32    `json:"login_semula,omitempty"`     // kebijakan audit login sebelum diawasi
 	LANTutup              []string   `json:"lan_tutup,omitempty"`        // layanan yang ditutup Perisai LAN
 	LANIzinIP             []string   `json:"lan_izin_ip,omitempty"`      // alamat yang tetap boleh memakai layanan itu
 	LANDiizinkan          []string   `json:"lan_diizinkan,omitempty"`    // perangkat & program yang tidak diperingatkan
@@ -97,6 +101,7 @@ func konfigurasiBawaan() Konfigurasi {
 		PindaiUSB:           true,
 		CatatProgram:        true,
 		MatikanVirus:        true,
+		LANPort:             []int{23, 111, 1433, 5900},
 		Jadwal:              Jadwal{Jam: 12, Hari: 5},
 		Sumber: []Sumber{
 			{Nama: "tanda-hanyajasa", Jenis: "tanda", Aktif: true,
@@ -165,6 +170,7 @@ func (p *Penyimpan) Ambil() Konfigurasi {
 	k.AturanFirewall = append([]AturanFW(nil), p.k.AturanFirewall...)
 	k.Umpan = append([]string(nil), p.k.Umpan...)
 	k.RansomDiizinkan = append([]string(nil), p.k.RansomDiizinkan...)
+	k.LANPort = append([]int{}, p.k.LANPort...)
 	k.LANTutup = append([]string{}, p.k.LANTutup...)
 	k.LANIzinIP = append([]string{}, p.k.LANIzinIP...)
 	k.LANDiizinkan = append([]string{}, p.k.LANDiizinkan...)

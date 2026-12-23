@@ -25,6 +25,7 @@ var (
 	procAturHak     = advapi32.NewProc("AdjustTokenPrivileges")
 	procSDDL        = advapi32.NewProc("ConvertStringSecurityDescriptorToSecurityDescriptorW")
 	procAturBerkas  = advapi32.NewProc("SetFileSecurityW")
+	guidLogin       = syscall.GUID{Data1: 0x0CCE9215, Data2: 0x69AE, Data3: 0x11D9, Data4: [8]byte{0xBE, 0xD3, 0x50, 0x50, 0x54, 0x50, 0x30, 0x30}} // Logon/Logoff → Logon
 	guidSistemBerks = syscall.GUID{Data1: 0x0CCE921D, Data2: 0x69AE, Data3: 0x11D9, Data4: [8]byte{0xBE, 0xD3, 0x50, 0x50, 0x54, 0x50, 0x30, 0x30}} // Object Access → File System
 )
 
@@ -71,12 +72,17 @@ func nyalakanHak(nama string) error {
 }
 
 // AuditBerkas membaca kebijakan audit "File System" yang berlaku.
-func AuditBerkas() (uint32, error) {
+func AuditBerkas() (uint32, error) { return bacaAudit(&guidSistemBerks) }
+
+// AuditLogin membaca kebijakan audit "Logon" yang berlaku.
+func AuditLogin() (uint32, error) { return bacaAudit(&guidLogin) }
+
+func bacaAudit(sub *syscall.GUID) (uint32, error) {
 	if err := nyalakanHak("SeSecurityPrivilege"); err != nil {
 		return 0, err
 	}
 	var p *infoAudit
-	r, _, err := procTanyaAudit.Call(uintptr(unsafe.Pointer(&guidSistemBerks)), 1, uintptr(unsafe.Pointer(&p)))
+	r, _, err := procTanyaAudit.Call(uintptr(unsafe.Pointer(sub)), 1, uintptr(unsafe.Pointer(&p)))
 	if err := galatWin(r&0xff, err); err != nil {
 		return 0, err
 	}
@@ -85,14 +91,19 @@ func AuditBerkas() (uint32, error) {
 }
 
 // AturAudit menetapkan kebijakan audit "File System".
-func AturAudit(isi uint32) error {
+func AturAudit(isi uint32) error { return tulisAudit(guidSistemBerks, isi) }
+
+// AturAuditLogin menetapkan kebijakan audit "Logon".
+func AturAuditLogin(isi uint32) error { return tulisAudit(guidLogin, isi) }
+
+func tulisAudit(sub syscall.GUID, isi uint32) error {
 	if err := nyalakanHak("SeSecurityPrivilege"); err != nil {
 		return err
 	}
 	if isi &^= auditKosong; isi == 0 {
 		isi = auditKosong
 	}
-	a := infoAudit{Sub: guidSistemBerks, Isi: isi}
+	a := infoAudit{Sub: sub, Isi: isi}
 	r, _, err := procAturAudit.Call(uintptr(unsafe.Pointer(&a)), 1)
 	return galatWin(r&0xff, err)
 }
@@ -125,6 +136,16 @@ func JejakUmpan(berkas []string, sejak time.Time) ([]JejakTulis, error) {
 		return nil, fmt.Errorf("log Security tidak bisa dibaca: %w", err)
 	}
 	return BacaJejak(out, func(b string) bool { return samaBerkas(b, berkas) }), nil
+}
+
+// LoginGagal membaca percobaan login lewat jaringan yang ditolak Windows (event 4625).
+func LoginGagal(lama time.Duration) ([]GagalLogin, error) {
+	out, err := keluaran("wevtutil", "qe", "Security", "/rd:true", "/c:3000", "/f:xml", "/uni:true",
+		fmt.Sprintf("/q:*[System[(EventID=4625) and TimeCreated[timediff(@SystemTime) <= %d]]]", lama.Milliseconds()))
+	if err != nil {
+		return nil, fmt.Errorf("log Security tidak bisa dibaca: %w", err)
+	}
+	return BacaLoginGagal(out), nil
 }
 
 const hakProses = 0x1 | 0x800 | 0x1000 | 0x100000 // TERMINATE | SUSPEND_RESUME | QUERY_LIMITED | SYNCHRONIZE

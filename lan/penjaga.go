@@ -14,6 +14,9 @@ const (
 	Serangan   = "serangan"   // perangkat lain mencoba masuk atau memindai komputer ini
 	Penyebaran = "penyebaran" // program di komputer ini menghubungi banyak perangkat, ciri khas worm
 
+	Perangkap = "perangkap" // perangkat lain menyentuh port umpan
+	Sandi     = "sandi"     // login ke komputer ini gagal berulang kali
+
 	Berbahaya    = "Berbahaya"
 	Mencurigakan = "Mencurigakan"
 )
@@ -101,7 +104,7 @@ func (p *Penjaga) Router(k *Keadaan) (o []Kejadian) {
 			}
 			if t.IP == g.IP {
 				mac = t.MAC
-			} else if !k.milikSendiri(t.IP) {
+			} else if !k.MilikSendiri(t.IP) {
 				kini[t.IP] = t.MAC
 			}
 		}

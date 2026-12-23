@@ -6,8 +6,10 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"hanyajasa/antivirus/lan"
 	"hanyajasa/antivirus/sistem"
@@ -98,6 +100,71 @@ func TestLANWindows(t *testing.T) {
 	if err := l.lepasLAN(); err != nil || terkunci() {
 		t.Fatal("kunci router tidak dilepas", err)
 	}
+
+	// Port umpan: aturan izin hanya untuk jaringan yang sama, dan portnya benar-benar terbuka.
+	if s := l.aturPelengkapLAN("lan_perangkap", true); !strings.Contains(s, "AKTIF di port") || strings.Contains(s, "firewall") {
+		t.Fatal(s)
+	} else {
+		t.Log(s)
+	}
+	r = ps(`$r=Get-NetFirewallRule -DisplayName 'HanyaJasaAV_LAN_perangkap';"$($r.Direction) $($r.Action) $(($r|Get-NetFirewallAddressFilter).RemoteAddress) $(($r|Get-NetFirewallApplicationFilter).Program)"`)
+	if !strings.HasPrefix(r, "Inbound Allow LocalSubnet ") || !strings.HasSuffix(strings.ToLower(r), ".exe") {
+		t.Fatal(r)
+	}
+	var sendiri string
+	for _, i := range k.Antarmuka {
+		for _, a := range i.Awalan {
+			if i.Indeks == g.Antarmuka && a.Addr().Is4() {
+				sendiri = a.Addr().String()
+			}
+		}
+	}
+	for _, x := range l.lan.umpan.daftar() {
+		c, err := net.Dial("tcp4", net.JoinHostPort(sendiri, strconv.Itoa(x)))
+		if err != nil {
+			t.Fatal("port umpan tidak terbuka:", err)
+		}
+		c.Close()
+	}
+	l.aturPelengkapLAN("lan_perangkap", false)
+	if hitung() != "0" {
+		t.Fatal("aturan port umpan tertinggal")
+	}
+
+	// Login gagal sungguhan lewat berbagi berkas ke komputer ini.
+	semula, err := sistem.AuditLogin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sistem.AturAuditLogin(semula &^ sistem.AuditGagal)
+	if s := l.aturPelengkapLAN("lan_login", true); s != "Pengawas login gagal AKTIF" {
+		t.Fatal(s)
+	}
+	for i := 0; i < 3; i++ {
+		exec.Command("net", "use", `\\`+sendiri+`\IPC$`, "SandiSalah-1", "/user:hj-uji-salah").Run()
+	}
+	var gagal []sistem.GagalLogin
+	for i := 0; i < 20 && len(gagal) == 0; i++ {
+		time.Sleep(500 * time.Millisecond)
+		d, err := sistem.LoginGagal(10 * time.Minute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range d {
+			if x.Akun == "hj-uji-salah" {
+				gagal = append(gagal, x)
+			}
+		}
+	}
+	if len(gagal) == 0 {
+		t.Fatal("login gagal tidak tercatat")
+	}
+	t.Logf("%d login gagal tercatat dari %s", len(gagal), gagal[0].IP)
+	l.aturPelengkapLAN("lan_login", false)
+	if x, _ := sistem.AuditLogin(); x&sistem.AuditGagal != 0 {
+		t.Fatal("audit login tidak dikembalikan")
+	}
+	sistem.AturAuditLogin(semula)
 
 	const nama = "HJ Uji 'Кантор' $x"
 	t.Setenv("HJ_NAMA", nama)

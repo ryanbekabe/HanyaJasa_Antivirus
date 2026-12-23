@@ -57,6 +57,8 @@ Menjaga komputer dari perangkat lain di Wi-Fi atau kabel yang sama. Data jaringa
 | Fitur | Cara kerja |
 |---|---|
 | Penjaga LAN | **bawaan mati**; tiap 5 detik membaca tabel ARP dan TCP Windows. Memperingatkan bila alamat fisik router berubah (**ARP spoofing**), satu perangkat membuka ≥ 20 sambungan baru ke Remote Desktop/SMB/SSH/WinRM atau menyentuh ≥ 6 layanan dalam 2 menit, atau satu program menghubungi ≥ 15 perangkat lewat port itu (ciri worm). Hanya memperingatkan; pengguna memilih kunci router, blokir, izinkan, atau tutup |
+| Perangkap LAN (honeypot) | **bawaan mati**; membuka port umpan (23, 111, 1433, 5900; bisa diubah) untuk perangkat di jaringan yang sama. Siapa pun yang menyentuhnya dilaporkan. Sambungannya langsung ditutup tanpa dibaca; port yang sudah dipakai program lain dilewati |
+| Awasi login gagal | **bawaan mati**; menyalakan pencatatan login gagal Windows (event 4625, dikembalikan seperti semula saat dimatikan) dan memperingatkan bila satu alamat gagal 8 kali dalam 10 menit, termasuk dari internet ke Remote Desktop |
 | Kunci router | memasang alamat fisik router yang asli secara tetap selama 1 jam agar balasan ARP palsu diabaikan; dilepas otomatis, lewat tombol, atau saat Windows dimulai ulang |
 | Perisai LAN | **bawaan mati**; menutup berbagi berkas & printer, Remote Desktop (mengikuti port yang dipakai), dan RPC/WinRM/SSH dari semua alamat selain yang diizinkan |
 | Perangkat di jaringan | daftar perangkat, nama, kapan terlihat, beri nama sendiri, blokir dari komputer ini, dan (opsional) kabari perangkat baru |
@@ -237,6 +239,7 @@ ransomware.go    perisai ransomware (berkas umpan: mesin/umpan.go)
 pelaku.go        melacak, membekukan, dan menindak program yang mengubah umpan (sistem/pelacak*.go)
 darurat.go       laporan darurat ke HanyaJasa
 lan.go           LAN Security: peringatan, perisai, daftar perangkat
+perangkap.go     port umpan & pengawas login gagal
 jadwal.go        pindai cepat terjadwal
 sampel.go        kirim sampel virus atas permintaan pengguna
 buronan.go       sampel yang diminta HanyaJasa: cocokkan lokal, tanya, kirim
@@ -260,7 +263,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
-| 0.8.0 | LAN Security: Penjaga LAN, Perisai LAN, daftar & blokir perangkat, Pemeriksaan LAN |
+| 0.8.0 | LAN Security: Penjaga LAN, Perangkap LAN, pengawas login gagal, Perisai LAN, daftar & blokir perangkat, Pemeriksaan LAN |
 | 0.7.1 | Berkas di folder Windows (kecuali `Windows\Temp`) tidak pernah dikarantina otomatis, hanya dilaporkan |
 | 0.7.0 | Virus yang sedang berjalan dihentikan beserta proses anaknya; yang mencurigakan dibekukan lalu ditanyakan |
 | 0.6.1 | Statistik: alamat IP pengirim disimpan dengan persetujuan baru; halaman admin Komputer Pengirim dengan asal IP (negara & provider dari basis data offline [DB-IP Lite](https://db-ip.com), CC BY 4.0) |
@@ -281,9 +284,12 @@ Perubahan yang disiapkan sebagai v0.5.1 dirilis bersama v0.6.0.
   driver kernel minifilter yang wajib bertanda tangan Microsoft).
 - Berkas program yang berjalan sudah dipindai, tetapi isi memorinya belum; belum ada emulasi atau
   kecerdasan mesin; deteksi bergantung pada tanda & pola.
-- Penjaga LAN memotret jaringan tiap 5 detik: sambungan yang lebih singkat, port tertutup yang dipindai, dan tebakan sandi
-  di dalam satu sambungan SMB tidak terlihat. Router yang sudah dipalsukan sebelum penjaga menyala dianggap asli, dan bila tidak
+- Penjaga LAN memotret jaringan tiap 5 detik: sambungan yang lebih singkat, dan port tertutup yang dipindai
+  tidak terlihat; tebakan sandi di dalam satu sambungan SMB hanya terlihat bila Awasi login gagal dinyalakan. Port umpan tidak melihat
+  pemindaian setengah terbuka (SYN scan). Router yang sudah dipalsukan sebelum penjaga menyala dianggap asli, dan bila tidak
   ada perangkat lain yang dikenali di jaringan itu, perubahan router dianggap pindah jaringan. Penyamaran lewat IPv6 atau DHCP belum dikenali.
+- Isi paket jaringan tidak direkam atau dicocokkan (sniffing, Suricata/Snort): itu perlu driver, dan untuk melihat lalu lintas
+  perangkat lain perlu port mirroring di switch atau router.
 - Blokir perangkat berlaku per alamat IP; perangkat yang mendapat alamat baru perlu diblokir lagi.
 - Belum ada penanda tangan kode (code signing).
 - Terpasang untuk satu akun Windows (yang memasang); akun lain tidak punya ikon dan autostart sendiri.

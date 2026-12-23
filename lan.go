@@ -34,7 +34,13 @@ var lanSistem = struct {
 	blokirIP func(string, []netip.Prefix) ([]string, error)
 	tutup    func(nama, proto, port string, dari []string) error
 	hapus    func(string) error
-}{lan.Baca, sistem.DaftarProses, lan.KunciRouter, lan.LepasRouter, internet.BlokirIP, internet.TutupPort, internet.HapusAturan}
+	izinkan  func(nama, program, port string) error
+	dengar   func(port int) (net.Listener, error)
+	audit    func() (uint32, error)
+	aturAud  func(uint32) error
+	gagal    func(time.Duration) ([]sistem.GagalLogin, error)
+}{lan.Baca, sistem.DaftarProses, lan.KunciRouter, lan.LepasRouter, internet.BlokirIP, internet.TutupPort, internet.HapusAturan,
+	internet.IzinkanPortLAN, dengarPerangkap, sistem.AuditLogin, sistem.AturAuditLogin, sistem.LoginGagal}
 
 const (
 	jedaLAN       = 5 * time.Second
@@ -104,6 +110,9 @@ type keadaanLAN struct {
 	mencari  time.Time // sampai saat ini perangkat baru tidak dikabarkan
 	disimpan time.Time
 	galat    string
+	potret   *lan.Keadaan // potret terakhir selama penjaga aktif
+	umpan    perangkapLAN
+	login    awasLogin
 }
 
 type berkasLAN struct {
@@ -173,7 +182,10 @@ func (l *Layanan) putaranLAN(kini time.Time) {
 			s.kunci.Sampai = kini.Add(10 * time.Minute) // coba lagi nanti
 		}
 	}
+	l.selaraskanPerangkap(kini)
+	l.selaraskanLogin(kini)
 	if !aktif {
+		s.potret = nil
 		s.penjaga, s.alarm, s.galat = lan.Penjaga{}, nil, "" // potret lama tidak berlaku lagi saat dinyalakan ulang
 		return
 	}
@@ -185,7 +197,7 @@ func (l *Layanan) putaranLAN(kini time.Time) {
 		}
 		return
 	}
-	s.galat = ""
+	s.galat, s.potret = "", k
 	for _, e := range append(s.penjaga.Router(k), s.penjaga.Sambungan(k, kini)...) {
 		l.alarmLAN(e, kini)
 	}
@@ -296,8 +308,9 @@ func (l *Layanan) alarmLAN(e lan.Kejadian, kini time.Time) {
 	switch e.Jenis {
 	case lan.Router:
 		a.IP, a.Aksi, judulnya = e.IP.String(), []string{"kunci", "terima"}, "Router mungkin dibajak"
-	case lan.Serangan:
-		a.IP, a.Aksi, judulnya = e.IP.String(), []string{"blokir", "izinkan"}, "Perangkat lain mencoba masuk"
+	case lan.Serangan, lan.Perangkap, lan.Sandi:
+		judulnya = map[string]string{lan.Serangan: "Perangkat lain mencoba masuk", lan.Perangkap: "Port umpan disentuh", lan.Sandi: "Login gagal berulang kali"}[e.Jenis]
+		a.IP, a.Aksi = e.IP.String(), []string{"blokir", "izinkan"}
 		a.Nama = l.namaPerangkat(a.IP, a.MAC)
 		if slices.Contains(izin, a.IP) {
 			return
@@ -373,8 +386,8 @@ func (l *Layanan) tindakLAN(id int, aksi string) (string, error) {
 		s.mu.Unlock()
 		pesan = "Router baru diterima."
 	case "blokir":
-		if a.Jenis == lan.Serangan {
-			err = l.blokirPerangkat(a.IP)
+		if a.Jenis != lan.Penyebaran {
+			err = l.blokirAlamat(a.IP, a.Jenis == lan.Sandi)
 			pesan = a.IP + " diblokir dari komputer ini."
 		} else {
 			err = l.blokirProgram(a.Program)
@@ -531,7 +544,10 @@ func (l *Layanan) lepasAturanLAN(cocok func(AturanFW) bool) {
 }
 
 // blokirPerangkat memutus satu perangkat LAN dari komputer ini, dua arah.
-func (l *Layanan) blokirPerangkat(ip string) error {
+func (l *Layanan) blokirPerangkat(ip string) error { return l.blokirAlamat(ip, false) }
+
+// blokirAlamat: luar membolehkan alamat internet, yaitu penebak sandi Remote Desktop yang terbuka ke internet.
+func (l *Layanan) blokirAlamat(ip string, luar bool) error {
 	a, err := netip.ParseAddr(ip)
 	if err != nil {
 		return fmt.Errorf("alamat tidak dikenal: %s", ip)
@@ -540,7 +556,7 @@ func (l *Layanan) blokirPerangkat(ip string) error {
 	if err != nil {
 		return err
 	}
-	if !k.DiLAN(a) {
+	if !k.DiLAN(a) && !(luar && a.IsGlobalUnicast() && !k.MilikSendiri(a)) {
 		return fmt.Errorf("%s bukan perangkat lain di jaringan ini", ip)
 	}
 	for _, g := range k.Gerbang {
@@ -744,6 +760,9 @@ func layananTerbuka() ([]LayananTerbuka, error) {
 			continue
 		}
 		x := LayananTerbuka{int(s.Lokal.Port()), lan.PortRawan[s.Lokal.Port()], jalur[s.PID], s.PID}
+		if s.PID == os.Getpid() {
+			x.Nama = "port umpan (Perangkap LAN)"
+		}
 		if !slices.Contains(o, x) {
 			o = append(o, x)
 		}
@@ -785,8 +804,9 @@ func (l *Layanan) apiLAN(w http.ResponseWriter) {
 	}
 	l.lan.mu.Lock()
 	kunci, galat := l.lan.kunci, l.lan.galat
+	umpan, umpanGalat, loginGalat := l.lan.umpan.daftar(), l.lan.umpan.galat, l.lan.login.galat
 	l.lan.mu.Unlock()
-	kirimJSON(w, map[string]any{"perangkat": d, "terbuka": t, "tutup": p, "izin": k.LANIzinIP, "diblokir": ipDiblokir(k),
+	kirimJSON(w, map[string]any{"port": k.LANPort, "umpan": umpan, "umpan_galat": umpanGalat, "login_galat": loginGalat, "perangkat": d, "terbuka": t, "tutup": p, "izin": k.LANIzinIP, "diblokir": ipDiblokir(k),
 		"diizinkan": k.LANDiizinkan, "kunci": kunci, "galat": galat})
 }
 
@@ -799,6 +819,7 @@ func (l *Layanan) apiAksiLAN(w http.ResponseWriter, r *http.Request) {
 		Nama  string   `json:"nama"`
 		Tutup []string `json:"tutup"`
 		Izin  []string `json:"izin"`
+		Port  []int    `json:"port"`
 	}
 	if bacaJSON(r, &q) != nil {
 		kirimGalat(w, 400, "permintaan salah")
@@ -813,6 +834,8 @@ func (l *Layanan) apiAksiLAN(w http.ResponseWriter, r *http.Request) {
 		pesan, err = l.terapkanLAN(q.Tutup, q.Izin)
 	case "cari":
 		pesan, err = l.cariPerangkat(r.Context())
+	case "port":
+		err = l.aturPortUmpan(q.Port)
 	case "nama":
 		err = l.namaiPerangkat(q.MAC, q.Nama)
 	case "blokir":
@@ -850,8 +873,8 @@ func (l *Layanan) lepasLAN() error {
 	l.lan.mu.Lock()
 	defer l.lan.mu.Unlock()
 	l.muatLAN()
-	err := l.lepasKunciLAN()
-	l.kfg.Ubah(func(k *Konfigurasi) { k.LANTutup = nil })
+	err := errors.Join(l.lepasKunciLAN(), l.pulihkanAuditLogin())
+	l.kfg.Ubah(func(k *Konfigurasi) { k.LANTutup, k.LANPerangkap, k.LANLogin = nil, false, false })
 	return err
 }
 

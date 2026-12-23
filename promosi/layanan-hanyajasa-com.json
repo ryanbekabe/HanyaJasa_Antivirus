@@ -35,6 +35,7 @@
     "",
     "LAN Security:",
     "• Penjaga LAN (opsional): memperingatkan bila ada perangkat yang menyamar sebagai router, mencoba masuk beruntun, atau program yang menyebar ke banyak perangkat",
+    "• Perangkap LAN (opsional): port umpan yang memancing penyerang, dan peringatan bila ada yang berulang kali salah memasukkan sandi ke komputer Anda",
     "• Perisai LAN (opsional): tutup berbagi berkas, Remote Desktop, dan kendali jarak jauh dari perangkat lain, kecuali alamat yang Anda izinkan",
     "• Lihat perangkat yang terhubung ke jaringan Anda, beri nama, dan blokir yang tidak dikenal dari komputer Anda",
     "• Pemeriksaan LAN: temukan folder berbagi yang terbuka untuk siapa saja dan pengaturan jaringan yang rawan",

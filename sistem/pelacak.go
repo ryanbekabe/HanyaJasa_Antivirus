@@ -20,6 +20,7 @@ var ErrProsesBerakhir = errors.New("proses sudah berakhir")
 
 const (
 	AuditSukses = 1 // POLICY_AUDIT_EVENT_SUCCESS
+	AuditGagal  = 2 // POLICY_AUDIT_EVENT_FAILURE
 	auditKosong = 4 // POLICY_AUDIT_EVENT_NONE
 	aksesUbah   = 0x2 | 0x4 | 0x10000
 )
@@ -36,12 +37,42 @@ type JejakTulis struct {
 // BacaJejak mengurai keluaran wevtutil (deretan <Event> tanpa akar) dan mengambil perubahan pada berkas yang cocok.
 func BacaJejak(teks string, cocok func(berkas string) bool) []JejakTulis {
 	var o []JejakTulis
+	bacaEvent(teks, 4663, func(w time.Time, v map[string]string) {
+		akses, _ := strconv.ParseUint(v["AccessMask"], 0, 32)
+		pid, _ := strconv.ParseUint(v["ProcessId"], 0, 32)
+		if akses&aksesUbah != 0 && cocok(v["ObjectName"]) {
+			o = append(o, JejakTulis{Waktu: w, PID: int(pid), Jalur: v["ProcessName"], Akun: v["SubjectDomainName"] + `\` + v["SubjectUserName"], Berkas: v["ObjectName"]})
+		}
+	})
+	return o
+}
+
+// GagalLogin adalah satu percobaan login yang ditolak.
+type GagalLogin struct {
+	Waktu time.Time
+	IP    string
+	Akun  string
+}
+
+// BacaLoginGagal mengambil percobaan dari jaringan (jenis 3) dan Remote Desktop (jenis 10) yang alamat asalnya tercatat.
+func BacaLoginGagal(teks string) []GagalLogin {
+	var o []GagalLogin
+	bacaEvent(teks, 4625, func(w time.Time, v map[string]string) {
+		if ip := v["IpAddress"]; (v["LogonType"] == "3" || v["LogonType"] == "10") && ip != "" && ip != "-" {
+			o = append(o, GagalLogin{w, ip, v["TargetUserName"]})
+		}
+	})
+	return o
+}
+
+// bacaEvent mengurai deretan <Event> dan memberikan isi event bernomor id.
+func bacaEvent(teks string, id int, f func(time.Time, map[string]string)) {
 	d := xml.NewDecoder(strings.NewReader(teks))
 	d.Strict = false
 	for {
 		t, err := d.Token()
 		if err != nil {
-			return o
+			return
 		}
 		s, ok := t.(xml.StartElement)
 		if !ok || s.Name.Local != "Event" {
@@ -61,20 +92,16 @@ func BacaJejak(teks string, cocok func(berkas string) bool) []JejakTulis {
 				}
 			}
 		}
-		if d.DecodeElement(&e, &s) != nil || e.System.EventID != 4663 {
+		if d.DecodeElement(&e, &s) != nil || e.System.EventID != id {
 			continue
 		}
 		v := map[string]string{}
 		for _, x := range e.EventData.Data {
 			v[x.Name] = x.Isi
 		}
-		akses, _ := strconv.ParseUint(v["AccessMask"], 0, 32)
-		pid, _ := strconv.ParseUint(v["ProcessId"], 0, 32)
-		w, err := time.Parse(time.RFC3339Nano, e.System.TimeCreated.SystemTime)
-		if err != nil || akses&aksesUbah == 0 || !cocok(v["ObjectName"]) {
-			continue
+		if w, err := time.Parse(time.RFC3339Nano, e.System.TimeCreated.SystemTime); err == nil {
+			f(w, v)
 		}
-		o = append(o, JejakTulis{Waktu: w, PID: int(pid), Jalur: v["ProcessName"], Akun: v["SubjectDomainName"] + `\` + v["SubjectUserName"], Berkas: v["ObjectName"]})
 	}
 }
 

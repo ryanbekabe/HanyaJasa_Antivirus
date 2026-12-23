@@ -86,6 +86,11 @@ func BlokirIP(awalanNama string, ip []netip.Prefix) ([]string, error) {
 	return dibuat, nil
 }
 
+// IzinkanPortLAN membolehkan perangkat di jaringan yang sama menghubungi port program ini.
+func IzinkanPortLAN(nama, program, port string) error {
+	return netsh("add", "rule", "name="+nama, "dir=in", "action=allow", "enable=yes", "profile=any", "protocol=TCP", "localport="+port, "remoteip=localsubnet", "program="+program)
+}
+
 // TutupPort memblokir sambungan masuk ke daftar port (mis. "139,445") dari alamat yang disebutkan.
 func TutupPort(nama, proto, port string, dari []string) error {
 	return netsh("add", "rule", "name="+nama, "dir=in", "action=block", "enable=yes", "profile=any", "protocol="+proto, "localport="+port, "remoteip="+strings.Join(dari, ","))

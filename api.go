@@ -102,7 +102,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik_ip": k.StatistikIP, "statistik": k.Statistik,
 			"matikan_virus": k.MatikanVirus, "virus": l.daftarVirus(),
 			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
-			"lan_jaga": k.LANJaga, "lan_baru": k.LANBaru, "lan_tutup": k.LANTutup, "lan_alarm": l.daftarAlarmLAN(),
+			"lan_jaga": k.LANJaga, "lan_baru": k.LANBaru, "lan_perangkap": k.LANPerangkap, "lan_login": k.LANLogin, "lan_tutup": k.LANTutup, "lan_alarm": l.daftarAlarmLAN(),
 			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
 		})
 	})
@@ -386,6 +386,8 @@ func (l *Layanan) rute() *http.ServeMux {
 			if q.Aktif {
 				pesan = "Penjaga LAN AKTIF"
 			}
+		case "lan_perangkap", "lan_login":
+			pesan = l.aturPelengkapLAN(q.Fitur, q.Aktif)
 		case "lan_baru":
 			l.kfg.Ubah(func(k *Konfigurasi) { k.LANBaru = q.Aktif })
 			pesan = "Pemberitahuan perangkat baru DIMATIKAN"
