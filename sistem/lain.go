@@ -77,6 +77,9 @@ func MatikanProses(int, string, int64) error                                    
 func DaftarProses() ([]Proses, error)                                           { return nil, errWindows }
 func DaftarRinci() ([]ProsesRinci, error)                                       { return nil, errWindows }
 func HapusSaatNyala(string) error                                               { return errWindows }
+func HentikanSesiProses()                                                       {}
+func BacaProses(int) (Proses, bool)                                             { return Proses{}, false }
+func AwasiProses(context.Context, func(), func(KejadianProses)) error           { return errWindows }
 func SedangDitulis(string) bool                                                 { return false }
 func PantauPerubahan(context.Context, string, func(), func(string, bool)) error { return errWindows }
 func TandaTangan(*os.File) (keadaan, penanda string)                            { return TTTakTau, "" }

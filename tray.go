@@ -135,6 +135,7 @@ func (l *Layanan) bukaDasbor() {
 
 func (l *Layanan) keluar() {
 	l.catat("info", "HanyaJasa Antivirus ditutup")
+	sistem.HentikanSesiProses()
 	sistem.TutupTray()
 	os.Exit(0)
 }

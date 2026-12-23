@@ -284,6 +284,7 @@ func copot(dir string) error {
 		g = append(g, err)
 	}
 	l.lepasVirusBeku()
+	sistem.HentikanSesiProses()
 	if err := l.lepasLAN(); err != nil {
 		g = append(g, err)
 	}

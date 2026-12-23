@@ -26,7 +26,8 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0*
 | Perlindungan waktu-nyata | Windows mengabarkan perubahan di folder rawan seketika (`ReadDirectoryChangesW`): program dan skrip dipindai ±0,3 detik setelah selesai ditulis, berkas lain ±2 detik. Program di subfolder yang dalam ikut diperiksa. Pemotretan folder tetap berjalan sebagai cadangan (tiap 30 detik; tiap 3 detik bila kabar seketika tidak tersedia) |
 | Asal unduhan | bila peramban mencatatnya (`Zone.Identifier`), situs asal ancaman ditampilkan di notifikasi, hasil pindai, dan karantina. Parameter alamat dibuang; hanya dipakai di komputer itu |
 | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
-| Program berjalan | hash program yang berjalan dicatat tiap 15 detik di komputer itu dan ikut dipindai |
+| Program berjalan | Windows mengabarkan setiap program yang mulai berjalan (ETW), lalu hashnya dicatat di komputer itu dan programnya dipindai saat itu juga. Butuh Administrator dan Windows 8 ke atas; selain itu diperiksa tiap 15 detik, yang juga tetap berjalan sebagai cadangan |
+| Deteksi perilaku | menilai baris perintah dan siapa yang menjalankannya: dokumen Office yang menjalankan skrip, penghapusan shadow copy, pemulihan atau Defender yang dimatikan, PowerShell yang mengunduh lalu menjalankan (termasuk yang disandikan), mshta/regsvr32 jarak jauh, program yang meniru nama proses Windows, dan lainnya. Bawaannya memperingatkan; **Bekukan perilaku berbahaya** (**bawaan mati**) membekukan yang paling jelas sampai pengguna memutuskan. Berkasnya tidak dikarantina. Baris perintah hanya disimpan di komputer itu, tidak dikirim |
 | Pohon proses | semua proses yang berjalan dari induk ke anak beserta CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Hanya dibaca selama halamannya dibuka, tidak disimpan atau dikirim. Proses bisa diakhiri (beserta anaknya bila dipilih); proses inti Windows dan aplikasi ini dilindungi |
 | Hentikan virus aktif | **Berbahaya**: semua proses dari berkas itu dan proses yang dijalankannya dibekukan bersamaan, dimatikan, lalu berkasnya dikarantina (bila terkunci: dihapus saat komputer dinyalakan ulang) dan entri startup-nya ditawarkan untuk dimatikan. **Mencurigakan**: dibekukan, pengguna memilih Matikan atau Lanjutkan. Program di folder Windows hanya dilaporkan; proses inti Windows tidak pernah dihentikan. Skrip dan kode yang menumpang di proses lain belum ditangani |
 | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
@@ -248,6 +249,7 @@ sampel.go        kirim sampel virus atas permintaan pengguna
 buronan.go       sampel yang diminta HanyaJasa: cocokkan lokal, tanya, kirim
 server/          penerima sampel, statistik & laporan darurat, daftar buronan, database virus (PHP), pasang: sudo bash server/pasang.sh
 klien.go         bicara dengan proses yang sedang berjalan
+awasi.go         program baru seketika & penindakan perilaku (aturan: mesin/perilaku.go, ETW: sistem/kejadian*.go)
 aplikasi.go      pembaruan aplikasi: pasang, mulai ulang, kembali bila gagal
 pembaruan/       manifes bertanda tangan, unduh, tukar .exe
 alat/manifes/    alat penerbit: kunci & versi.json
@@ -266,7 +268,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
-| (belum dirilis) | Cek tanda tangan digital program: mengurangi salah deteksi, mengenali program yang diubah setelah ditandatangani. Folder dipantau seketika. Asal unduhan ancaman |
+| (belum dirilis) | Cek tanda tangan digital program: mengurangi salah deteksi, mengenali program yang diubah setelah ditandatangani. Folder dipantau seketika. Asal unduhan ancaman. Program baru diperiksa seketika saat mulai berjalan. Deteksi perilaku |
 | 0.10.0 | Tombol **Akhiri** di pohon proses, bisa beserta program anaknya. Perbaikan: klik berulang pada tombol Nyalakan mematikan lagi pencatatan program |
 | 0.9.0 | Pohon proses di Program Berjalan: induk ke anak, CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Daftar panjang (Pernah berjalan, Karantina, Tanda Saya, Riwayat) memakai halaman |
 | 0.8.1 | Tombol **Batalkan tanda** di Program Berjalan: tanda dicabut, berkas yang dikarantina karenanya dipulihkan |
@@ -289,6 +291,8 @@ Perubahan yang disiapkan sebagai v0.5.1 dirilis bersama v0.6.0.
 - Perisai Ransomware baru bereaksi setelah berkas umpan tersentuh, jadi tetap simpan cadangan di luar komputer.
 - Waktu-nyata bereaksi setelah berkas selesai ditulis, belum mencegat berkas **sebelum** dijalankan (antivirus komersial memakai
   driver kernel minifilter yang wajib bertanda tangan Microsoft).
+- Deteksi perilaku bereaksi sesaat **setelah** proses mulai (kabar ETW ±0,1 detik), jadi perintah yang sangat singkat bisa sudah
+  selesai. Yang dinilai hanya baris perintah dan rantai prosesnya, dan aturannya bisa dihindari dengan penyamaran yang tidak dikenali.
 - Berkas program yang berjalan sudah dipindai, tetapi isi memorinya belum; belum ada emulasi atau
   kecerdasan mesin; deteksi bergantung pada tanda & pola.
 - Penjaga LAN memotret jaringan tiap 5 detik: sambungan yang lebih singkat, dan port tertutup yang dipindai
