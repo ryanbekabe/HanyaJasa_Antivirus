@@ -6,10 +6,10 @@ internal, pengingat sistem, isi memori, dan konfigurasi server tidak disertakan;
 keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 
 > **Keadaan terakhir (23 Des 2026, 15.54 WIB):** v0.10.0 sudah dirilis di GitHub dan www.hanyajasa.com setelah lulus uji
-> Windows di GitHub Actions; saat itu tombol Akhiri belum dicoba di PC pengguna. Berkas ini memuat enam sesi:
+> Windows di GitHub Actions; saat itu tombol Akhiri belum dicoba di PC pengguna. Berkas ini memuat tujuh sesi:
 > **Bagian 1** (v0.5.0 – v0.6.0) dan **Bagian 2** (v0.5.1 sampai rilis v0.6.0) berjalan bersamaan, lalu **Bagian 3**
-> (halaman Statistik Antivirus), **Bagian 4** (v0.6.1 – v0.7.1), **Bagian 5** (v0.8.0), dan **Bagian 6**
-> (v0.8.1 – v0.10.0). Pernyataan "belum dirilis" di tengah arsip berlaku pada saat ditulis.
+> (halaman Statistik Antivirus), **Bagian 4** (v0.6.1 – v0.7.1), **Bagian 5** (v0.8.0), **Bagian 6**
+> (v0.8.1 – v0.10.0), dan **Bagian 7** (tanda tangan digital dan pantau folder seketika, belum dirilis). Pernyataan "belum dirilis" di tengah arsip berlaku pada saat ditulis.
 
 ## Daftar isi
 
@@ -61,6 +61,13 @@ keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 5. **Bug tombol Nyalakan:** tombol yang membalik saklar mematikannya lagi pada klik kedua.
 6. **Akhiri proses (v0.10.0):** konfirmasi, program anak, dan perlindungan proses inti Windows.
 7. **Pelajaran uji Windows:** dua uji lama yang kadang gagal karena memilih proses atau alamat yang salah.
+
+**Bagian 7** (cari `# Bagian 7`)
+
+1. **Antivirus berpanel web:** contoh produk, dan keputusan tetap memakai panel lokal sendiri.
+2. **Inspirasi fitur** dari produk besar, dibandingkan dengan kode v0.10.0.
+3. **Cek tanda tangan digital** (PR #18): aturan skor, katalog Windows, dan uji di Windows sungguhan.
+4. **Pantau folder seketika dan asal unduhan** (PR #19).
 
 Cari `🧑 Pengguna` untuk melompat antarpertanyaan.
 
@@ -14665,3 +14672,254 @@ Hasil:
 ### 🤖 Asisten
 
 (Pembuatan arsip ini dikerjakan setelah titik ini, jadi tidak ikut terarsip.)
+
+---
+
+# Bagian 7: panel web, inspirasi fitur, tanda tangan digital, dan pantau folder seketika
+
+Sesi lain pada hari yang sama. Langkah kerja diringkas menjadi judulnya saja; kodenya ada di PR #18 dan #19.
+Arsip berhenti saat berkas ini dibuat.
+
+---
+
+## 🧑 Pengguna (2026-12-23 13:10 UTC)
+
+Apakah ada antivirus yang menggunakan tampilan berbasis website untuk panel kelolanya?
+
+### 🤖 Asisten
+
+Ada, dan untuk antivirus kelas bisnis panel web justru sudah menjadi standar. Daftar ini dari pengetahuan umum saya, jadi cek harga dan fitur terbarunya di situs masing-masing.
+
+**1. Untuk banyak komputer (konsol di cloud)**
+
+Agen dipasang di tiap PC, lalu semuanya dikelola lewat browser.
+- Bitdefender GravityZone
+- ESET PROTECT (cloud atau dipasang di server sendiri)
+- Microsoft Defender for Business / Endpoint
+- Sophos Central
+- Kaspersky Security Center / Endpoint Security Cloud
+- Malwarebytes ThreatDown, CrowdStrike Falcon, SentinelOne
+
+**2. Untuk server dan hosting web**
+
+- **ImunifyAV / Imunify360**: menyatu dengan cPanel, Plesk, dan DirectAdmin, serta bisa berdiri sendiri. ImunifyAV punya versi gratis.
+- **Wordfence**: khusus WordPress, dikelola dari dasbor WP.
+
+**3. Sumber terbuka, bisa dipasang sendiri**
+
+- **Wazuh**: dasbor webnya lengkap, tetapi ini platform pemantauan keamanan (XDR/SIEM), bukan antivirus murni. Bisa digabung dengan ClamAV atau YARA.
+- **ClamAV**: mesinnya tidak punya panel web resmi, tetapi ada modul pihak ketiga, misalnya untuk Webmin.
+
+**4. Untuk pengguna rumahan**
+
+Bitdefender Central, ESET HOME, dan Norton punya portal web, tetapi umumnya hanya untuk lisensi, status perangkat, dan beberapa perintah jarak jauh. Pengaturan utamanya tetap di aplikasi.
+
+**Untuk VPS Anda (2 core/2 GB):** ImunifyAV paling masuk akal dicoba dari daftar ini. Wazuh lengkap terlalu berat, dan ClamAV dalam mode daemon saja bisa memakan sekitar 1 GB RAM atau lebih.
+
+**Untuk HanyaJasa Antivirus:** pola yang lazim adalah agen kecil di tiap komputer yang mengirim status ke panel web pusat. Panel itu menampilkan daftar perangkat, hasil pindai, karantina, dan tombol "pindai sekarang". Karena panel seperti ini bisa memerintah banyak komputer sekaligus, keamanannya harus ketat: 2FA, token unik per perangkat, perintah bertanda tangan digital, dan log audit.
+
+Apakah Anda mencari produk jadi untuk dipakai, atau referensi untuk panel web HanyaJasa Antivirus?
+
+---
+
+## 🧑 Pengguna (2026-12-23 13:12 UTC)
+
+Ya, saya sedang mencari referensi
+
+### 🤖 Asisten
+
+Saya cek dulu kondisi HanyaJasa Antivirus saat ini dan dokumentasi resmi panel yang relevan, supaya referensinya cocok.
+
+<details><summary>🔧 6 langkah kerja</summary>
+
+- Baca catatan dan cari repo HanyaJasa Antivirus
+- select:WebSearch
+- Lihat struktur dan README HanyaJasa Antivirus
+- Bitdefender GravityZone Control Center dashboard portlets network inventory quarantine tasks documentation
+- ESET PROTECT Web Console online help dashboard detections client tasks policies overview
+- Wazuh agent enrollment security key manager dashboard documentation open source fleet osquery web UI
+
+</details>
+
+### 🤖 Asisten
+
+HanyaJasa Antivirus sebenarnya sudah punya panel berbasis web, yaitu dasbor lokal di `http://127.0.0.1:47110`. Yang belum saya temukan di repo adalah **panel pusat** untuk mengelola banyak komputer dari satu tempat. Salinan repo yang saya baca masih sekitar v0.5.1, jadi fitur sampai v0.10.0 belum ikut saya periksa.
+
+## Referensi yang layak dipelajari
+
+| Produk | Yang bisa ditiru | Dokumentasi |
+|---|---|---|
+| **ESET PROTECT** | Dasbor deteksi yang belum ditangani menurut tingkat bahaya, 10 komputer teratas, kebijakan per komputer/grup | [Dasbor](https://help.eset.com/protect_cloud/en-US/dashboard.html), [Web Console](https://help.eset.com/protect_cloud/en-US/about_web_console.html) |
+| **Bitdefender GravityZone** | Kartu ringkasan yang bisa diklik ke laporan rinci, karantina terpusat, halaman status tugas | [Dasbor](https://www.bitdefender.com/business/support/en/77211-94244-dashboard.html), [Tugas](https://bitdefender.com/business/support/en/77212-155163-running-tasks-on-endpoints.html) |
+| **Wazuh** (sumber terbuka) | Pendaftaran agen: tiap komputer mendapat kunci unik untuk identitas dan enkripsi | [Pendaftaran agen](https://documentation.wazuh.com/current/user-manual/agent-enrollment/index.html) |
+
+Mulailah dari **ESET** untuk tampilan dan **Wazuh** untuk pendaftaran perangkat. Saya baru membaca ringkasan hasil pencarian, belum tiap halamannya.
+
+## Rancangan yang saya sarankan
+
+**Tahap 1: hanya memantau**
+- Pemilik membuat akun, lalu memasukkan kode pendaftaran sekali pakai di aplikasi.
+- Aplikasi melapor lewat HTTPS tiap 5 menit: status perlindungan, versi, pindai terakhir, dan jumlah ancaman.
+- Panel punya tiga halaman: **Ringkasan**, **Perangkat**, dan **Ancaman**.
+
+**Tahap 2: perintah terbatas**
+- Isinya hanya pindai cepat, perbarui tanda, dan pulihkan karantina.
+- Aplikasi mengambil perintah dari server, jadi tidak ada port yang dibuka di komputer pelanggan.
+- Jangan sediakan "jalankan perintah bebas". Jika panel diretas, semua komputer pelanggan ikut terancam.
+
+**Tahap 3: untuk pelanggan bisnis**
+- Grup, kebijakan, laporan PDF bulanan, dan peringatan ke Telegram/email.
+
+Tahap 1 cukup memakai PHP + MariaDB yang sudah ada. Seratus komputer yang melapor tiap 5 menit hanya sekitar 0,3 permintaan per detik, ringan untuk VPS 2 GB. Panel harus terpisah dari Statistik Program yang memakai pengenal acak, dan pengguna perlu memberi persetujuan sendiri karena datanya kini terkait dengan akun.
+
+Mau saya buatkan Tahap 1 di cabang baru HanyaJasa_Antivirus, tanpa memasangnya ke server produksi dulu?
+
+---
+
+## 🧑 Pengguna (2026-12-23 13:18 UTC)
+
+Tidak. Biarkan saya HanyaJasa Antivirus menggunakan web panel dirinya sendiri.
+Tapi saya ingin mencari inspirasi fitur yang andal
+
+### 🤖 Asisten
+
+Baik, panelnya tetap lokal. Saya cek dulu fitur di versi terbaru supaya tidak menyarankan yang sudah ada.
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Ambil info terbaru repo dan baca daftar fitur di main
+- Cek apakah calon fitur sudah ada di kode
+
+</details>
+
+### 🤖 Asisten
+
+Baik, panelnya tetap lokal. Saya sudah membandingkan fitur produk besar dengan kode v0.10.0. Semua ide di bawah ini belum saya temukan di kode, dan semuanya bisa dibuat tanpa driver kernel.
+
+## Prioritas 1: membuat yang sudah ada lebih andal
+
+| Fitur | Manfaat | Cara |
+|---|---|---|
+| **Cek tanda tangan digital program** | Mengurangi salah deteksi, dan program tak bertanda tangan bisa dinilai lebih curiga | `WinVerifyTrust` |
+| **Pantau folder seketika** | Menggantikan pemeriksaan tiap 3 detik: lebih cepat dan hemat CPU | `ReadDirectoryChangesW`, polling tetap jadi cadangan |
+| **Deteksi program baru seketika** | Program berumur pendek lolos dari pencatatan tiap 15 detik | ETW Kernel-Process |
+| **Perlindungan diri** | Virus di akun yang sama kini bisa mengubah pengaturan (sudah tercatat di README) | Data dipindah ke `ProgramData` dengan izin admin saja, ditambah Windows Service |
+
+## Prioritas 2: kemampuan baru yang terasa oleh pengguna
+
+1. **Deteksi perilaku** (inspirasi: Kaspersky System Watcher). Contohnya Word menjalankan PowerShell, atau program apa pun menjalankan `vssadmin delete shadows`. Pohon proses dan fitur bekukan sudah ada, jadi tinggal menambah aturannya.
+2. **Brankas dokumen** (inspirasi: Bitdefender Ransomware Remediation). Menyimpan beberapa versi dokumen penting dan memulihkannya setelah serangan. Ini menutup kelemahan umpan yang baru bereaksi setelah tersentuh.
+3. **Asal unduhan** (`Zone.Identifier`). Peringatan bisa menyebut situs asal berkas, bila peramban mencatatnya.
+4. **Pengerasan sekali klik**. Menyalakan aturan ASR dan Controlled Folder Access milik Defender, lengkap dengan tombol batal. Keduanya hanya bekerja bila Defender menjadi antivirus utama.
+5. **Periksa makro Office serta arsip RAR/7z**. Lampiran "invoice" berisi makro masih jalur serangan yang umum.
+
+## Prioritas 3: pelengkap
+
+- **Garis waktu kejadian** (inspirasi: Microsoft Defender for Endpoint): unduh → jalan → ubah berkas → dibekukan, dalam satu tampilan.
+- **Pemeriksa ekstensi peramban** yang berizin berlebihan.
+- **Laporan mingguan** di dasbor yang bisa dicetak.
+
+## Yang sebaiknya dihindari dulu
+Pembersih registri, "penguat RAM", VPN bawaan, dan pembongkaran HTTPS. Manfaat keamanannya kecil, sedangkan risiko merusak komputer atau privasi pengguna nyata.
+
+## Saran saya
+Mulai dari **cek tanda tangan digital**, lalu **deteksi perilaku**. Aplikasi ini sudah bisa membekukan dan mengarantina otomatis, jadi salah deteksi adalah risiko terbesarnya. Makin akurat penilaiannya, makin aman aturan perilaku ditambahkan. Tanda tangan sah cukup menjadi pengurang skor, bukan jaminan aman, karena malware kadang memakai sertifikat curian.
+
+Mau saya buatkan cek tanda tangan digital di cabang baru HanyaJasa_Antivirus, tanpa merilisnya?
+
+---
+
+## 🧑 Pengguna (2026-12-23 13:30 UTC)
+
+Ya, buatkan cek tanda tangan digital di cabang baru, tanpa merilisnya.
+Dan arsipkan percakapan ini agar masuk ke repo lalu commit dan push
+
+### 🤖 Asisten
+
+Saya mulai dari kondisi repo dan kode penilaian yang akan disentuh.
+
+<details><summary>🔧 10 langkah kerja</summary>
+
+- Periksa status repo, PR, Go, dan kode pemindai
+- Baca skrip arsip dan aturan kerja
+- Buat worktree cabang baru dan baca kode pemakai pemindai
+- Baca inti aplikasi, dasbor, CLI, dan sisa README
+- Read
+- Baca pola, pencatat program, layanan, dan tampilan
+- Lanjutkan membaca pencatat program dan bobot pola
+- Baca CLI, tampilan, dan gaya uji
+- Tulis pemeriksa tanda tangan dan hubungkan ke pemindai
+- Tambah uji, langkah CI, dan dokumentasi lalu jalankan uji
+
+</details>
+
+---
+
+## 🧑 Pengguna (2026-12-23 13:32 UTC)
+
+Setelah itu, fitur "Pantau folder seketika", atau "Hooking", atau "Deteksi program baru seketika", atau "Perlindungan diri", atau "Deteksi perilaku ", dan "Asal unduhan".
+
+### 🤖 Asisten
+
+Pesan tambahan Anda saya catat. Cek tanda tangan dan arsip saya selesaikan dulu, lalu lanjut ke daftar itu.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Tunggu hasil uji dan baca pemantau folder
+
+</details>
+
+### 🤖 Asisten
+
+Semua uji Linux lulus. Saya cek JavaScript dasbor, lalu commit, push, dan jalankan uji di Windows sungguhan lewat PR draft.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Uji JS dasbor, commit, push cabang, dan buka PR draft
+
+</details>
+
+### 🤖 Asisten
+
+PR draft #18 sudah terbuka dan ujinya berjalan di Windows. Sambil menunggu, saya kerjakan yang paling mendasar dari daftar Anda, **pantau folder seketika** dan **asal unduhan**, di cabang terpisah.
+
+<details><summary>🔧 5 langkah kerja</summary>
+
+- Baca karantina dan titik sambung pemantau
+- Tulis pemantau seketika dan pembaca asal unduhan
+- Cek hasil uji Windows PR #18
+- Hubungkan ke layanan dan dasbor, tambah uji, jalankan
+- Uji paket utama, cek JS, dan hasil CI
+
+</details>
+
+### 🤖 Asisten
+
+Uji Windows untuk tanda tangan digital lulus. Saya commit cabang kedua dan ambil log bukti ujinya.
+
+<details><summary>🔧 3 langkah kerja</summary>
+
+- Commit dan push cabang kedua, lihat bukti uji dan arsip lama
+- Tunggu uji Windows kedua PR dan ambil buktinya
+- Sesuaikan uji lama, push, tunggu uji Windows
+
+</details>
+
+### 🤖 Asisten
+
+Kedua PR lulus di Windows sungguhan. Sekarang arsip percakapan, sebagai Bagian 7 di cabang arsip yang PR-nya (#14) masih terbuka.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Buat Bagian 7 arsip dan periksa isinya
+
+</details>
+
+### Hasil akhir sesi ini
+
+- **PR #18, tanda tangan digital:** sah = skor -30 dan paling tinggi Mencurigakan; rusak = +35; sertifikat dilarang = +50; tanpa
+  tanda tangan tidak dihukum. Hash, pola berbobot 100, Tanda Saya, dan nama yang menyamar tidak bisa ditawar. Lulus uji Windows.
+- **PR #19, pantau seketika dan asal unduhan:** program baru terdeteksi dalam ±0,4 detik pada uji Windows. Bertumpu pada #18.
+- Satu uji lama sempat gagal di Windows karena menganggap `.exe` di subfolder dalam diabaikan; uji itu disesuaikan.
+- Belum dirilis dan belum dicoba di PC pengguna.
+- Sisa daftar: deteksi program baru seketika, deteksi perilaku, perlindungan diri. Hooking tidak disarankan.
