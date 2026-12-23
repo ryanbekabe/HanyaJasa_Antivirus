@@ -275,7 +275,7 @@ async function muatStatus(){const u=urutStatus;try{const s=await api('/api/statu
  const t=st.tugas;$('#btnBatal').disabled=!(t&&t.berjalan);
  if(t){$('#tugas').innerHTML=(t.berjalan?'<progress></progress>⏳ Memindai… ':'✔ Selesai '+esc(t.selesai)+' · ')+'<b>'+t.diperiksa+'</b> berkas diperiksa, '+t.dilewati+' dilewati, <b class="'+(t.ancaman.length?'t-Berbahaya':'')+'">'+t.ancaman.length+' ancaman</b><br><span class="redup">'+esc(t.sekarang)+'</span>';
   $('#tugasAncaman').innerHTML=tabel(['Tingkat','Berkas','Ancaman','Tindakan'],t.ancaman.map(h=>{const k=(h.alasan||[]).find(a=>a.startsWith('karantina:'));
-   return '<tr><td class="pas t-'+h.tingkat+'">'+h.tingkat+'</td><td>'+esc(h.jalur)+'</td><td>'+esc(h.ancaman)+'<br><span class="redup">'+esc((h.alasan||[]).filter(a=>!a.startsWith('karantina:')).join('; '))+'</span></td><td>'+(k?'Dikarantina':'<button class="tbl abu" data-k="'+esc(h.jalur)+'">Karantina</button>')+'</td></tr>'}));}
+   return '<tr><td class="pas t-'+h.tingkat+'">'+h.tingkat+'</td><td>'+esc(h.jalur)+'</td><td>'+esc(h.ancaman)+'<br><span class="redup">'+esc((h.alasan||[]).filter(a=>!a.startsWith('karantina:')).join('; '))+'</span>'+teksUnduhan(h.unduhan)+'</td><td>'+(k?'Dikarantina':'<button class="tbl abu" data-k="'+esc(h.jalur)+'">Karantina</button>')+'</td></tr>'}));}
 }
 const yakinWindows=j=>!/^[a-z]:[\\/]windows[\\/](?!temp[\\/])/i.test(j)||confirm('Berkas ini berada di folder Windows:\n\n'+j+'\n\nBila ini berkas asli Windows, komputer bisa tidak menyala setelah dikarantina. Lanjutkan hanya bila Anda yakin ini virus.');
 $('#tugasAncaman').onclick=async e=>{const j=e.target.dataset.k;if(!j||!yakinWindows(j))return;try{await post('/api/karantina/masukkan',{jalur:j});e.target.replaceWith('Dikarantina');pesan('Dikarantina');}catch(x){pesan(x.message)}};
@@ -332,7 +332,8 @@ async function muatAman(){const t=$('#tblAman'),b=$('#btnAman');b.disabled=true;
 $('#btnAman').onclick=muatAman;
 async function pindai(j){try{await post('/api/pindai',{jenis:j,jalur:j=='jalur'?[$('#jalur').value]:[]});buka('pindai');muatStatus();}catch(e){pesan(e.message)}}
 
-async function muatKarantina(){const d=await api('/api/karantina');berhalaman('tblKarantina',['Waktu','Ancaman','Lokasi asal','ID',''],d,i=>'<tr><td class="pas">'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl abu" data-s="'+esc(i.id)+'" data-n="'+esc(i.asal)+'">Kirim sampel</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>');}
+const teksUnduhan=u=>u?'<br><span class="redup">Diunduh dari: '+esc(u.situs||'internet')+(u.halaman?' · halaman: '+esc(u.halaman):'')+'</span>':'';
+async function muatKarantina(){const d=await api('/api/karantina');berhalaman('tblKarantina',['Waktu','Ancaman','Lokasi asal','ID',''],d,i=>'<tr><td class="pas">'+esc(i.waktu.slice(0,16).replace('T',' '))+'</td><td class="t-Berbahaya">'+esc(i.ancaman)+'</td><td>'+esc(i.asal)+teksUnduhan(i.unduhan)+'</td><td>'+esc(i.id)+'</td><td><button class="tbl abu" data-p="'+esc(i.id)+'">Pulihkan</button> <button class="tbl abu" data-s="'+esc(i.id)+'" data-n="'+esc(i.asal)+'">Kirim sampel</button> <button class="tbl merah" data-h="'+esc(i.id)+'">Hapus</button></td></tr>');}
 $('#tblKarantina').onclick=async e=>{const p=e.target.dataset.p,h=e.target.dataset.h;if(e.target.dataset.s)return kirimSampel(e.target,{id:e.target.dataset.s},e.target.dataset.n);if(!p&&!h)return;
  if(p&&!confirm('Pulihkan berkas ini dan tandai sebagai aman? Lakukan hanya bila Anda yakin berkas ini tidak berbahaya.'))return;
  if(h&&!confirm('Hapus permanen berkas ini?'))return;

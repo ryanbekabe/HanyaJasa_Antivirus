@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"hanyajasa/antivirus/sistem"
 )
 
 // Berkas di karantina diacak dengan XOR agar tidak bisa dijalankan
@@ -25,6 +27,8 @@ type ItemKarantina struct {
 	SHA256  string    `json:"sha256"`
 	Ukuran  int64     `json:"ukuran"`
 	Waktu   time.Time `json:"waktu"`
+
+	Unduhan *sistem.Unduhan `json:"unduhan,omitempty"`
 }
 
 // Karantina mengelola folder karantina.
@@ -78,7 +82,7 @@ func (k *Karantina) MasukkanLalu(jalur, ancaman, sha string, hapusNanti func(str
 	if err != nil {
 		return ItemKarantina{}, err
 	}
-	it := ItemKarantina{ID: idAcak(), Asal: abs, Ancaman: ancaman, SHA256: sha, Waktu: time.Now()}
+	it := ItemKarantina{ID: idAcak(), Asal: abs, Ancaman: ancaman, SHA256: sha, Waktu: time.Now(), Unduhan: sistem.AsalUnduhan(JalurMentah(abs))}
 	dst, err := os.OpenFile(filepath.Join(k.Dir, it.ID+".bin"), os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
 		src.Close()

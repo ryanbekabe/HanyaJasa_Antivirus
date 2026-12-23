@@ -203,7 +203,7 @@ func TestPemantau(t *testing.T) {
 	go p.Jalankan(ctx)
 	time.Sleep(120 * time.Millisecond)
 	baru := tulis(t, d, "sub/unduhan.exe", []byte("MZ..."))
-	tulis(t, d, "a/b/c/terlalu-dalam.exe", []byte("MZ"))
+	tulis(t, d, "a/b/c/terlalu-dalam.txt", []byte("bukan program")) // program di kedalaman ini tetap diperiksa lewat kabar seketika
 	select {
 	case j := <-dapat:
 		if j != baru {

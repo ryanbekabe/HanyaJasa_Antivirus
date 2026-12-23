@@ -55,6 +55,8 @@ type Hasil struct {
 	TandaTangan string `json:"tanda_tangan,omitempty"` // sistem.TT*; kosong = belum diperiksa
 	Penanda     string `json:"penanda,omitempty"`
 
+	Unduhan *sistem.Unduhan `json:"unduhan,omitempty"` // hanya untuk ancaman
+
 	pasti bool // hash atau pola yang berdiri sendiri: tidak ditawar tanda tangan
 	samar bool // namanya menyamar: program sah pun tidak punya alasan untuk itu
 }
@@ -129,6 +131,9 @@ func (p *Pemindai) PindaiBerkas(jalur string) Hasil {
 	// Periksa isi arsip ZIP (satu tingkat, dengan batas ukuran agar aman dari bom zip).
 	if !h.Ancam() && !p.Basis().Aman[h.SHA256] && int64(len(kepala)) == h.Ukuran && bytes.HasPrefix(kepala, []byte("PK\x03\x04")) {
 		p.pindaiZip(&h, kepala)
+	}
+	if h.Ancam() {
+		h.Unduhan = sistem.AsalUnduhan(JalurMentah(jalur))
 	}
 	return h
 }

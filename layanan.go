@@ -239,11 +239,15 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 			h.Alasan = append(h.Alasan, "karantina:"+it.ID)
 		}
 	}
-	l.catat("ancaman", "[%s] %s %s: %s — %s", sumber, h.Tingkat, h.Ancaman, h.Jalur, tindakan)
+	asal := ""
+	if h.Unduhan != nil {
+		asal = "\n" + h.Unduhan.Teks()
+	}
+	l.catat("ancaman", "[%s] %s %s: %s — %s%s", sumber, h.Tingkat, h.Ancaman, h.Jalur, tindakan, strings.Replace(asal, "\n", "; ", 1))
 	l.ancamanBaru.Store(true)
 	if munculkan {
 		sistem.Notifikasi("Ancaman "+h.Tingkat+" ditemukan",
-			fmt.Sprintf("%s\n%s\n%s", h.Ancaman, filepath.Base(h.Jalur), tindakan), true)
+			fmt.Sprintf("%s\n%s\n%s%s", h.Ancaman, filepath.Base(h.Jalur), tindakan, asal), true)
 	}
 }
 
