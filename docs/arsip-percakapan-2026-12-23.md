@@ -9,7 +9,7 @@ keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 > Windows di GitHub Actions; saat itu tombol Akhiri belum dicoba di PC pengguna. Berkas ini memuat tujuh sesi:
 > **Bagian 1** (v0.5.0 – v0.6.0) dan **Bagian 2** (v0.5.1 sampai rilis v0.6.0) berjalan bersamaan, lalu **Bagian 3**
 > (halaman Statistik Antivirus), **Bagian 4** (v0.6.1 – v0.7.1), **Bagian 5** (v0.8.0), **Bagian 6**
-> (v0.8.1 – v0.10.0), dan **Bagian 7** (tanda tangan digital dan pantau folder seketika, belum dirilis). Pernyataan "belum dirilis" di tengah arsip berlaku pada saat ditulis.
+> (v0.8.1 – v0.10.0), dan **Bagian 7** (PR #18 – #21: tanda tangan digital, pantau folder seketika, deteksi perilaku; belum dirilis). Pernyataan "belum dirilis" di tengah arsip berlaku pada saat ditulis.
 
 ## Daftar isi
 
@@ -68,6 +68,8 @@ keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 2. **Inspirasi fitur** dari produk besar, dibandingkan dengan kode v0.10.0.
 3. **Cek tanda tangan digital** (PR #18): aturan skor, katalog Windows, dan uji di Windows sungguhan.
 4. **Pantau folder seketika dan asal unduhan** (PR #19).
+5. **Program baru seketika dan deteksi perilaku** (PR #20): kabar proses dari kernel (ETW), aturan, dan pilihan membekukan.
+6. **Tanda tangan aplikasi sendiri** (PR #21): alurnya siap, pilihan sertifikat dari Indonesia, dan mengapa belum terpasang.
 
 Cari `🧑 Pengguna` untuk melompat antarpertanyaan.
 
@@ -14675,9 +14677,9 @@ Hasil:
 
 ---
 
-# Bagian 7: panel web, inspirasi fitur, tanda tangan digital, dan pantau folder seketika
+# Bagian 7: panel web, inspirasi fitur, tanda tangan digital, pantau folder seketika, dan deteksi perilaku
 
-Sesi lain pada hari yang sama. Langkah kerja diringkas menjadi judulnya saja; kodenya ada di PR #18 dan #19.
+Sesi lain pada hari yang sama. Langkah kerja diringkas menjadi judulnya saja; kodenya ada di PR #18 sampai #21.
 Arsip berhenti saat berkas ini dibuat.
 
 ---
@@ -14909,17 +14911,147 @@ Uji Windows untuk tanda tangan digital lulus. Saya commit cabang kedua dan ambil
 
 Kedua PR lulus di Windows sungguhan. Sekarang arsip percakapan, sebagai Bagian 7 di cabang arsip yang PR-nya (#14) masih terbuka.
 
-<details><summary>🔧 1 langkah kerja</summary>
+<details><summary>🔧 2 langkah kerja</summary>
 
 - Buat Bagian 7 arsip dan periksa isinya
+- Commit dan push arsip, lalu perbarui memori
 
 </details>
 
-### Hasil akhir sesi ini
+### 🤖 Asisten
 
-- **PR #18, tanda tangan digital:** sah = skor -30 dan paling tinggi Mencurigakan; rusak = +35; sertifikat dilarang = +50; tanpa
-  tanda tangan tidak dihukum. Hash, pola berbobot 100, Tanda Saya, dan nama yang menyamar tidak bisa ditawar. Lulus uji Windows.
-- **PR #19, pantau seketika dan asal unduhan:** program baru terdeteksi dalam ±0,4 detik pada uji Windows. Bertumpu pada #18.
-- Satu uji lama sempat gagal di Windows karena menganggap `.exe` di subfolder dalam diabaikan; uji itu disesuaikan.
-- Belum dirilis dan belum dicoba di PC pengguna.
-- Sisa daftar: deteksi program baru seketika, deteksi perilaku, perlindungan diri. Hooking tidak disarankan.
+Cek tanda tangan digital sudah jadi di cabang baru, arsip sudah di-push, dan dua fitur dari daftar susulan Anda juga sudah selesai. Ketiganya masih berupa PR draft dan belum ada yang dirilis. Kedua PR fitur lulus uji di Windows (GitHub Actions), tetapi belum dicoba di PC sungguhan dan tampilan dasbornya belum saya lihat langsung.
+
+## 1. Cek tanda tangan digital ([PR #18](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/18))
+
+| Keadaan program | Pengaruh |
+|---|---|
+| Tanda tangan sah | Skor berkurang 30, dan tanda-tanda lemah saja tidak lagi memicu karantina otomatis |
+| Isi berubah setelah ditandatangani | Skor bertambah 35 |
+| Sertifikat dilarang | Skor bertambah 50 |
+| Tanpa tanda tangan | Tidak dihukum, karena banyak program sah (termasuk aplikasi ini) tidak memilikinya |
+
+- **Tidak bisa ditawar:** kecocokan hash, pola berbobot 100, Tanda Saya, dan nama yang menyamar tetap berlaku walau tanda tangannya sah.
+- **Tampilan:** nama penanda tangan muncul di Program Berjalan → Pernah berjalan.
+- **Batasan:** pemeriksaan tidak memakai internet, jadi sertifikat yang baru dicabut masih tampak sah.
+
+## 2. Pantau folder seketika dan asal unduhan ([PR #19](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/19))
+- Program baru terdeteksi sekitar 0,4 detik pada uji Windows; sebelumnya folder hanya diperiksa tiap 3 detik.
+- Program di subfolder yang dalam kini ikut diperiksa.
+- Situs asal ancaman tampil di notifikasi, hasil pindai, dan karantina, bila peramban mencatatnya.
+- PR ini bertumpu pada #18, jadi gabungkan #18 lebih dulu.
+
+## 3. Arsip percakapan
+Arsip masuk sebagai Bagian 7 di [PR #14](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/14). Isinya berhenti saat arsip dibuat, jadi jawaban ini tidak ikut.
+
+## Sisa daftar Anda
+1. **Deteksi program baru seketika:** dikerjakan berikutnya, karena menjadi dasar deteksi perilaku.
+2. **Deteksi perilaku:** misalnya Word yang menjalankan PowerShell.
+3. **Perlindungan diri:** terakhir, karena mengubah cara pemasangan dan memindahkan data pengguna lama.
+4. **Hooking:** saya sarankan tidak. Menyisipkan kode ke program lain bisa membuatnya macet, dan aplikasi yang belum bertanda tangan mudah dianggap malware oleh antivirus lain. Nomor 1 dan 2 memberi sebagian besar manfaatnya tanpa risiko itu.
+
+Mau saya lanjutkan dengan deteksi program baru seketika dan deteksi perilaku di cabang baru HanyaJasa_Antivirus, tanpa merilisnya?
+
+---
+
+## 🧑 Pengguna (2026-12-23 13:56 UTC)
+
+Ya, lanjutkan deteksi program baru seketika dan deteksi perilaku, dan pasang tanda tangan pada HanyaJasa Antivirus
+
+### 🤖 Asisten
+
+Saya lanjutkan. Untuk "pasang tanda tangan pada HanyaJasa Antivirus" perlu sertifikat dari penerbit resmi, jadi saya cek dulu pilihan yang bisa dipakai dari Indonesia sambil membaca kode proses yang ada.
+
+<details><summary>🔧 10 langkah kerja</summary>
+
+- Azure Artifact Signing (Trusted Signing) eligibility countries individual developers organizations public trust 2026 pricing
+- code signing certificate individual developer cloud HSM CI GitHub Actions Certum open source SSL.com eSigner price SmartScreen reputation 2026 validity 460 days
+- Baca skrip rilis, pencatat berkala, dan kendali proses
+- Baca penindakan virus, pengaturan, dasbor, dan ujinya
+- Baca titik sambung pengaturan dan API
+- Baca tampilan virus aktif dan uji Windows-nya
+- Tulis pengawas proses ETW dan aturan perilaku
+- Hubungkan pengawas proses dan perilaku ke layanan dan dasbor
+- Tambah uji perilaku dan pengawas, jalankan di Linux
+- Kunci data uji bersama dan uji dengan race detector
+
+</details>
+
+### 🤖 Asisten
+
+Lulus di Linux, termasuk pemeriksaan data race. Saya push supaya bagian ETW diuji di Windows sungguhan, lalu lanjut ke tanda tangan aplikasinya.
+
+<details><summary>🔧 3 langkah kerja</summary>
+
+- Push cabang perilaku dan siapkan alur penandatanganan rilis
+- Push cabang code signing dan tunggu uji Windows perilaku
+- Perbaiki benturan sesi uji, push, tunggu uji Windows
+
+</details>
+
+### 🤖 Asisten
+
+Uji Windows untuk deteksi perilaku kini lulus. Saya gabungkan perbaikan itu ke cabang tanda tangan dan jalankan ujinya.
+
+<details><summary>🔧 3 langkah kerja</summary>
+
+- Gabungkan perbaikan ke cabang code signing, tunggu CI
+- Lihat penyebab uji Windows PR #21 gagal
+- Perbaiki kabar ganda, teruskan ke cabang di atasnya, tunggu CI
+
+</details>
+
+### 🤖 Asisten
+
+Uji Windows lulus di ketiganya. Yang gagal hanya pemeriksaan format `gofmt`: saya terlanjur commit walau pemeriksaan lokal sudah menandainya. Saya rapikan.
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Rapikan format, teruskan ke cabang lain, tunggu CI
+- Perbarui memori dan tunggu hasil CI terakhir
+
+</details>
+
+### 🤖 Asisten
+
+Deteksi program baru dan deteksi perilaku sudah jadi. Tanda tangan pada HanyaJasa Antivirus **belum terpasang**: alurnya sudah siap, tetapi sertifikatnya harus Anda beli dulu.
+
+Semua PR lulus uji di Windows (GitHub Actions). Belum ada yang dirilis atau dicoba di PC sungguhan, dan tampilan dasbornya belum saya lihat langsung.
+
+## 1. Program baru seketika dan deteksi perilaku ([PR #20](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/20))
+- **Program baru:** Windows mengabarkan setiap program yang mulai berjalan dalam sekitar 0,1–0,2 detik, lalu programnya langsung dipindai. Fitur ini butuh Administrator dan Windows 8 ke atas. Tanpa itu, pemeriksaan kembali ke tiap 15 detik dan deteksi perilaku tidak aktif.
+- **Perilaku yang dikenali**, antara lain:
+  - dokumen Office yang menjalankan PowerShell;
+  - penghapusan cadangan Windows (shadow copy);
+  - Defender yang dimatikan;
+  - PowerShell yang mengunduh lalu menjalankan isinya, termasuk yang disandikan;
+  - program yang meniru nama `svchost.exe`.
+- **Tindakan:** bawaannya hanya memperingatkan. Saklar **Bekukan perilaku berbahaya** saya buat mati dulu, karena program cadangan yang sah juga bisa menghapus shadow copy.
+- **Batasan:** deteksi terjadi sesaat setelah program mulai, jadi perintah yang sangat singkat bisa sudah selesai.
+
+Di PR #19 saya juga memperbaiki satu masalah: berkas yang sama kadang diperiksa dua kali.
+
+## 2. Tanda tangan aplikasi ([PR #21](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/21))
+Skrip rilis akan menandatangani kedua `.exe` begitu sertifikat dan perintah dari penerbitnya diatur, dan menolak merilis bila tanda tangannya tidak sah. Alurnya sudah diuji dengan sertifikat percobaan.
+
+| Pilihan | Keterangan |
+|---|---|
+| [SSL.com perorangan (IV)](https://ssl.com/products/software-integrity/code-signing/iv/) | Mulai sekitar US$129/tahun, dan kunci di awan cocok untuk GitHub Actions. **Saran saya**, tetapi cek dulu biaya layanan awannya dan syarat identitas untuk Indonesia. |
+| Azure Artifact Signing | Sekitar US$10/bulan, tetapi menurut [forum Microsoft](https://learn.microsoft.com/en-us/answers/questions/5834570/when-will-azure-artifact-signing-support-australia) baru untuk AS, Kanada, Uni Eropa, dan Inggris. |
+| [SignPath Foundation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options) | Gratis, tetapi hanya untuk proyek sumber terbuka yang memenuhi syarat. |
+| Sertifikat buatan sendiri | Jangan dipakai: Windows tetap menganggapnya tidak dikenal. |
+
+Peringatan SmartScreen kemungkinan tidak langsung hilang setelah aplikasi ditandatangani, karena reputasinya tumbuh seiring pemakaian.
+
+## Langkah berikutnya
+1. Coba versi ini di satu PC sebelum dirilis, terutama untuk melihat apakah ada peringatan yang keliru. Berkas `.exe`-nya ada di tab Actions pada PR #21, bagian Artifacts.
+2. Gabungkan PR berurutan: #18, #19, #20, lalu #21.
+3. Beli sertifikat, lalu kabari saya nama penerbitnya. Sandi dan kuncinya simpan di GitHub Secrets, jangan dikirim ke percakapan ini.
+
+---
+
+## 🧑 Pengguna (2026-12-23 15:54 UTC)
+
+Arsipkan percakapan ini agar masuk ke repo lalu commit dan push
+
+(Pembuatan arsip ini dikerjakan setelah titik ini, jadi tidak ikut terarsip.)
