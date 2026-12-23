@@ -5,8 +5,8 @@ Sesi Claude Code, 23 Desember 2026 WIB (jam di bawah memakai UTC, jadi tertulis 
 internal, pengingat sistem, isi memori, dan konfigurasi server tidak disertakan; alamat email disamarkan; perintah dan
 keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 
-> **Keadaan terakhir (23 Des 2026, 10.51 WIB):** v0.8.0 (LAN Security) lulus uji Windows di GitHub Actions dan pengguna
-> meminta merge serta rilis; saat itu belum ada laporan uji di PC Windows 10/11 biasa. Berkas ini memuat lima sesi:
+> **Keadaan terakhir (23 Des 2026, 11.27 WIB):** v0.8.0 (LAN Security) sudah dirilis di GitHub dan www.hanyajasa.com
+> setelah lulus uji Windows di GitHub Actions; belum ada laporan uji di PC Windows 10/11 biasa. Berkas ini memuat lima sesi:
 > **Bagian 1** (v0.5.0 – v0.6.0) dan **Bagian 2** (v0.5.1 sampai rilis v0.6.0) berjalan bersamaan, lalu **Bagian 3**
 > (halaman Statistik Antivirus), **Bagian 4** (v0.6.1 – v0.7.1), dan **Bagian 5** (v0.8.0). Pernyataan "belum dirilis"
 > di tengah arsip berlaku pada saat ditulis.
@@ -50,6 +50,7 @@ keluaran alat dipotong. Isi lengkap berkas kode ada di repo ini.
 3. **Pemasangan manual yang terasa lengket:** penyebabnya, lalu versi baru langsung menggantikan yang terpasang.
 4. **Teknik deteksi** (sniffing, IDS, NetFlow, EDR, SIEM, honeypot): mana yang cocok, lalu Perangkap LAN dan pengawas login gagal.
 5. **Pelajaran Windows:** `netsh` menolak nama pendek (`RUNNER~1`), dan kebijakan audit hanya bertambah bila tidak dikosongkan dulu.
+6. **Rilis v0.8.0:** uji yang gagal karena kebetulan, merge PR #13, tag, penerbitan ke situs, dan pemeriksaannya.
 
 Cari `🧑 Pengguna` untuk melompat antarpertanyaan.
 
@@ -11931,4 +11932,354 @@ Arsipkan percakapan ini agar masuk ke repo menjadi arsip saya, lalu lakukan comm
 
 ### 🤖 Asisten
 
-(Pembuatan arsip ini, merge, dan rilis dikerjakan setelah titik ini, jadi tidak ikut terarsip.)
+Saya mulai dari arsip. Saya lihat dulu skrip arsip, PR arsip sebelumnya (#12), dan skrip rilisnya.
+
+<details><summary>🔧 Bash — Read the archive scripts and find the session transcript</summary>
+
+(memori pribadi — tidak diarsipkan)
+
+</details>
+
+<details><summary>🔧 Bash — Check repository state, archive PR, and release script</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; git fetch -q; git status -sb; git log --oneline -3 origin/main; gh pr list; gh pr view 12 --json files,mergeable,headRefOid; git show origin/docs-arsip-v0.7.1:docs/arsip-percakapan-2026-12-23.md | grep -n -E '^#' | head -60; git show origin/docs-arsip-
+```
+
+Hasil:
+
+```
+## fitur-lan-security...origin/fitur-lan-security
+558bb96 Merge pull request #11 from ryanbekabe/fitur-lindungi-folder-windows
+c6b28f6 v0.7.1: berkas di folder Windows tidak dikarantina otomatis
+16e0c88 Merge pull request #10 from ryanbekabe/fitur-pengaman-database-virus
+13	v0.8.0: LAN Security	fitur-lan-security	DRAFT	2026-12-23T02:54:35Z
+12	Docs: arsip percakapan 23 Des bagian 4 (v0.6.1 – v0.7.1)	docs-arsip-v0.7.1	DRAFT	2026-12-23T02:39:40Z
+{"files":[{"path":"docs/arsip-percakapan-2026-12-23.md","additions":2694,"deletions":5,"changeType":"MODIFIED"}],"headRefOid":"1e046b7ae41cda5048bb0b77820930619ab4f453","mergeable":"MERGEABLE"}
+1:# Arsip percakapan: HanyaJasa Antivirus v0.5.0 – v0.7.1
+14:## Daftar isi
+50:## 🧑 Pengguna (2026-12-22 20:21 UTC)
+54:### 🤖 Asisten
+74:### 🤖 Asisten
+76:# Antivirus komputer yang masih bertahan di 2026
+95:## Pola yang membuat mereka bertahan
+101:## Yang perlu diwaspadai
+106:## Rekomendasi
+122:## 🧑 Pengguna (2026-12-22 20:27 UTC)
+126:### 🤖 Asisten
+181:## main...origin/main
+225:### 🤖 Asisten
+561:### 🤖 Asisten
+636:### 🤖 Asisten
+640:## Fitur yang ditambahkan
+652:## Hasil uji
+659:## Yang tidak saya tambahkan
+… (102 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+PR #12 adalah arsip Bagian 4 di berkas yang sama. Saya sertakan supaya arsip ini menjadi Bagian 5 yang urut. Sekarang membuat dan membersihkan arsipnya.
+
+<details><summary>🔧 Bash — Generate the raw archive and audit it for private data</summary>
+
+(memori pribadi — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+Arsip mentahnya tidak memuat rahasia; IP di dalamnya hanya contoh dan mesin uji. Memori pribadi masih harus dibuang.
+
+<details><summary>🔧 Bash — Clean the archive, append it as part 5, and verify no secrets</summary>
+
+(memori pribadi — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+Arsip bersih: nilai rahasia di server tidak ada yang muncul di dalamnya. Commit, push, lalu tunggu uji terakhir sebelum merge.
+
+<details><summary>🔧 Bash — Commit the archive, push, and wait for final CI</summary>
+
+(memori pribadi — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+Uji terakhir gagal, jadi merge saya tahan dulu. Saya cari sebabnya.
+
+<details><summary>🔧 Bash — Inspect the failing CI job</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; gh run view 51241601120 --json jobs -q '.jobs[]|.name+": "+(.conclusion//"")'; gh run view 51241601120 --log-failed | sed 's/^[^\t]*\t[^\t]*\t[^ ]* //' | grep -v "^\[" | grep -E -A12 -B2 -- "--- FAIL|panic|Error|error|_test.go:" | cut -c1-300 | tail -6
+```
+
+Hasil:
+
+```
+uji-windows: success
+kompilasi: failure
+a.exe
+Periksa di menu Program Berjalan.
+--- FAIL: TestStatistikServer (0.20s)
+    program_test.go:211: lokasi folder ikut terkirim: {"aksi":"kirim","id":"acf273ef0015985a751766cfe711d8aa","versi":"0.8.0","os":"Windows 11 24H2 (build 26100) x64","simpan_ip":true,"program":[{"sha256":"4ae0b8d730c641ee770936a49e33699fb4d72d048480c74b8325169d812a56a6","nama":"bersama.exe","ukuran
+
+1. Putuskan internet/jaringan dan cabut flashdisk atau hard disk luar.
+2. Bila berkas Anda ikut berubah, matikan komputer sekarang.
+3. Jangan sambungkan hard disk cadangan.
+
+Rinciannya ada di dasbor.
+
+1. Putuskan internet/jaringan dan cabut flashdisk atau hard disk luar.
+2. Bila berkas Anda ikut berubah, matikan komputer sekarang.
+3. Jangan sambungkan hard disk cadangan.
+
+Rinciannya ada di dasbor.
+--
+ok  	hanyajasa/antivirus/tanda	1.012s
+FAIL
+##[error]Process completed with exit code 1.
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — Look at the failing assertion</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; sed -n 150,215p program_test.go; gh run view 51241601120 --log-failed | grep "program_test.go:211" | cut -c1-1500
+```
+
+Hasil:
+
+```
+	modul, _ := exec.Command(php, "-m").Output()
+	for _, m := range []string{"pdo_sqlite", "curl", "mbstring"} {
+		if runtime.GOOS == "windows" || !strings.Contains("\n"+string(modul), "\n"+m+"\n") {
+			t.Skipf("php tanpa ekstensi %s", m)
+		}
+	}
+	return php
+}
+
+func TestStatistikServer(t *testing.T) {
+	php := phpUji(t)
+	d := t.TempDir()
+	db := filepath.Join(d, "program.db")
+	osUji := []string{"Windows 11 24H2 (build 26100) x64", "Windows 10 22H2 (build 19045) x86"}
+	osAsli, osKini := versiOS, ""
+	versiOS = func() string { return osKini }
+	defer func() { versiOS = osAsli }()
+	sql, _ := os.ReadFile("server/program.sql")
+	kueri := func(q string) string {
+		t.Helper()
+		c := exec.Command(php, "-r", `$d=new PDO("sqlite:".$argv[1]);$d->setAttribute(3,2);if($argv[2]!=="")foreach($d->query($argv[2],PDO::FETCH_NUM) as $r)echo implode("|",$r),"\n";else $d->exec(stream_get_contents(STDIN));`, db, q)
+		c.Stdin = strings.NewReader(string(sql))
+		o, err := c.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v %s", err, o)
+… (43 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Fix the flaky test, push, and wait for CI</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+python3 - <<'E'
+f='program_test.go'; s=open(f).read()
+a='''		if strings.Contains(string(isi), filepath.Base(d)) ||'''
+assert s.count(a)==1
+s=s.replace(a,'''		// Nama folder induk (TestStatistikServer…), bukan "001" yang bisa muncul kebetulan di pengenal acak.
+		if strings.Contains(string(isi), filepath.Base(filepath.Dir(d))) ||''')
+open(f,'w').write(s)
+E
+gofmt -l .; go test -count=3 -run 'TestStatistikServer' . | tail -3
+git add program_test.go && git commit -q -m "Uji statistik: jangan gagal karena pengenal acak memuat \"001\"
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>" && git push -q; sleep 12; H=$(git rev-parse HEAD); R=$(gh run list --branch fitur-lan-security -L 1 --json databaseId,headSha -q ".[]|select(.headSha==\"$H\")|.databaseId"); echo "$H $R"; timeout 560 gh run watch $R --exit-status --interval 20 >/d
+```
+
+Hasil:
+
+```
+ok  	hanyajasa/antivirus	7.705s
+591587f0c38a0f1622f0f2be7ce310c3abbafc9f 51242855266
+keluar 0
+591587f0c38a0f1622f0f2be7ce310c3abbafc9f completed success
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+CI hijau. Lanjut merge.
+
+<details><summary>🔧 Bash — Merge PR 13 and wait for CI on main</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+git status -sb | head; git fetch -q origin main; git log --oneline HEAD..origin/main; gh pr list; gh pr view 13 --json mergeable,mergeStateStatus,headRefOid
+gh pr ready 13 && gh pr merge 13 --merge --match-head-commit 591587f0c38a0f1622f0f2be7ce310c3abbafc9f
+sleep 12; gh pr view 13 --json state,mergeCommit -q '.state+" "+.mergeCommit.oid'; gh pr view 12 --json state,isDraft
+git fetch -q origin main; M=$(git rev-parse origin/main); git diff --stat HEAD origin/main | tail -2
+R=$(gh run list --branch main -L 3 --json databaseId,headSha -q ".[]|select(.headSha==\"$M\")|.databaseId"|head -1); echo "main $M run $R"
+timeout 540 gh run watch $R --exit-status --interval 20 >/dev/null 2>&1; echo "keluar $?"; gh run view $R --json headSha,status,conclusion -q '.headSha+" "+.status+" "+.conclusion'
+```
+
+Hasil:
+
+```
+## fitur-lan-security...origin/fitur-lan-security
+13	v0.8.0: LAN Security	fitur-lan-security	DRAFT	2026-12-23T02:54:35Z
+12	Docs: arsip percakapan 23 Des bagian 4 (v0.6.1 – v0.7.1)	docs-arsip-v0.7.1	DRAFT	2026-12-23T02:39:40Z
+{"headRefOid":"591587f0c38a0f1622f0f2be7ce310c3abbafc9f","mergeStateStatus":"CLEAN","mergeable":"MERGEABLE"}
+✓ Pull request ryanbekabe/HanyaJasa_Antivirus#13 is marked as "ready for review"
+MERGED bb4c4728b97a63777c0ea9e3d98a711748489a29
+{"isDraft":true,"state":"MERGED"}
+main bb4c4728b97a63777c0ea9e3d98a711748489a29 run 51244283903
+keluar 0
+bb4c4728b97a63777c0ea9e3d98a711748489a29 completed success
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — Read the publish script and site listing tool</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0; cat terbitkan_hanyajasa_com.sh; git tag -l | tail -4; git tag -l --format='%(refname:short) %(objecttype)' | tail -3; find ~/.claude/skills /home/ubuntu/git -maxdepth 6 -name 'tambah_layanan.php' 2>/dev/null; cat promosi/layanan-hanyajasa-com.json; gre
+```
+
+Hasil:
+
+```
+#!/usr/bin/env bash
+# Menyalin rilis GitHub ke halaman unduhan www.hanyajasa.com/unduh/antivirus/ (dijalankan di VPS).
+# Pemakaian: bash terbitkan_hanyajasa_com.sh v0.1.1
+set -euo pipefail
+TAG=${1:?pakai: $0 vX.Y.Z}
+V=${TAG#v}
+D=/var/www/html/web/www.hanyajasa.com/unduh/antivirus
+cd "$(dirname "$0")"
+SEM=$(mktemp -d); trap 'rm -rf "$SEM"' EXIT
+gh release download "$TAG" -R ryanbekabe/HanyaJasa_Antivirus -D "$SEM"
+(cd "$SEM" && sha256sum -c SHA256SUMS)
+for A in amd64 386 arm64; do
+  install -m 644 "$SEM/HanyaJasaAV-$V-windows-$A.zip" "$D/HanyaJasaAV-$V-windows-$A.zip"
+  install -m 644 "$SEM/HanyaJasaAV-$V-windows-$A.zip" "$D/HanyaJasaAV-windows-$A.zip.baru"
+  mv -f "$D/HanyaJasaAV-windows-$A.zip.baru" "$D/HanyaJasaAV-windows-$A.zip"   # ganti sekaligus, unduhan berjalan aman
+done
+install -m 644 tanda/tanda.txt "$D/tanda.txt"
+(cd "$D" && sha256sum HanyaJasaAV-*.zip > SHA256SUMS && chmod 644 SHA256SUMS)
+# Manifes pembaruan otomatis, terakhir agar ZIP-nya pasti sudah tersedia. Ditandatangani kunci penerbit.
+go run ./alat/manifes buat "${KUNCI_AV:-$HOME/.config/hanyajasa/antivirus-pembaruan-privat.key}" "$V" "$SEM" https://www.hanyajasa.com/unduh/antivirus > "$SEM/versi.json"
+install -m 644 "$SEM/versi.json" "$D/versi.json.baru"
+mv -f "$D/versi.json.baru" "$D/versi.json"
+echo "Terbit: $TAG → https://www.hanyajasa.com/unduh/antivirus/"
+ls -l "$D"
+v0.6.0
+… (70 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Main hijau (termasuk uji Windows). Tag dan tunggu rilis.
+
+<details><summary>🔧 Bash — Tag v0.8.0, wait for the release, read listing tool usage</summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.8.0
+M=bb4c4728b97a63777c0ea9e3d98a711748489a29
+git show $M:main.go | grep -n '0\.8\.0'; git diff --quiet HEAD $M && echo "pohon sama dgn main"
+git tag v0.8.0 $M && git push origin v0.8.0; sleep 12
+R=$(gh run list --branch v0.8.0 -L 1 --json databaseId -q '.[0].databaseId'); echo "run $R"
+timeout 540 gh run watch $R --exit-status --interval 20 >/dev/null 2>&1; echo "keluar $?"; gh run view $R --json status,conclusion -q '.status+" "+.conclusion'
+gh release view v0.8.0 --json tagName,isDraft,assets -q '.tagName,.isDraft,(.assets[]|.name+" "+(.size|tostring))'
+sed -n 1,60p /home/ubuntu/git/HanyaJasa_Skill/scripts/hanyajasa-com/tambah_layanan.php; ls -l promosi/hasil/og-1200x630.jpg /home/ubuntu/git/HanyaJasa_Antivirus/promosi/hasil/og-1200x630.jpg; curl -s https://www.hanyajasa.com/unduh/antivirus/versi.json | head -c 400
+```
+
+Hasil:
+
+```
+22:var Versi = "0.8.0"
+pohon sama dgn main
+To github.com:ryanbekabe/HanyaJasa_Antivirus.git
+ * [new tag]         v0.8.0 -> v0.8.0
+run 51245565505
+keluar 0
+completed success
+v0.8.0
+false
+HanyaJasaAV-0.8.0-windows-386.zip 6089928
+HanyaJasaAV-0.8.0-windows-amd64.zip 6414314
+HanyaJasaAV-0.8.0-windows-arm64.zip 5831866
+SHA256SUMS 304
+<?php
+/*
+ * Menambah (atau memperbarui) layanan unggulan di www.hanyajasa.com dari berkas JSON, plus sorotan beranda.
+ *   sudo php8.3 tambah_layanan.php layanan.json [--sorot=awal|akhir|setelah:<slug>|tidak] [--perbarui] [--coba]
+ * Contoh layanan.json: contoh-layanan.json (di folder ini).
+ *   --sorot     posisi di pengaturan "spotlight_service" (Layanan sorotan beranda). Bawaan: tidak diubah.
+ *   --perbarui  bila slug sudah ada, perbarui isinya (bawaan: berhenti tanpa mengubah apa pun).
+ *   --coba      tampilkan apa yang akan dilakukan tanpa menulis.
+ * Gambar ("gambar": jalur berkas 1200×630, mis. og-1200x630.jpg) disalin ke uploads/<slug>.jpg (milik ubuntu:www-data).
+ * Kredensial dibaca dari config.php situs dan tidak pernah dicetak.
+ */
+declare(strict_types=1);
+… (52 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — Publish v0.8.0 to the site, update listing, verify publicly</summary>
+
+(memori pribadi — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+URL halaman layanan yang saya tebak salah (404), jadi saya cari yang benar sekaligus memperbarui memori.
+
+<details><summary>🔧 Bash — Verify service page, update memory, confirm archive on main</summary>
+
+(memori pribadi — tidak diarsipkan)
+
+</details>
+
+### 🤖 Asisten
+
+**HanyaJasa Antivirus v0.8.0 sudah dirilis, dan arsip percakapan ini sudah masuk repo.** Komputer pengguna yang sudah memasang aplikasi akan diperbarui otomatis.
+
+| Langkah | Hasil |
+|---|---|
+| Arsip percakapan | ✓ Di `main`: `docs/arsip-percakapan-2026-12-23.md`, Bagian 5. Isinya sampai permintaan rilis Anda; proses rilisnya sendiri tidak ikut. |
+| Merge | ✓ [PR #13](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/13) |
+| Uji otomatis di `main` | ✓ Lulus di Windows dan Linux sebelum versi ditandai |
+| Rilis GitHub | ✓ [v0.8.0](https://github.com/ryanbekabe/HanyaJasa_Antivirus/releases/tag/v0.8.0): 64-bit, 32-bit, dan ARM |
+| Unduhan di hanyajasa.com | ✓ Ketiga ZIP saya unduh ulang dan sidik SHA-256-nya cocok |
+| Pembaruan otomatis | ✓ Situs sudah menawarkan versi 0.8.0 |
+| [Halaman layanan](https://www.hanyajasa.com/layanan.php?s=hanyajasa-antivirus) | ✓ Sudah memuat LAN Security dan versi 0.8.0 |
+
+**Dua hal yang terjadi di jalan:**
+- **PR #12 ikut di-merge.** Isinya arsip Bagian 4 dari sesi lain, yang saya gabungkan supaya Bagian 5 berurutan.
+- **Satu uji lama sempat gagal.** Uji itu mencari teks "001", yang kebetulan muncul di pengenal acak. Tidak ada data yang bocor; saya memperbaiki ujinya sebelum merge.
+
+**Belum diuji di PC sungguhan:** tampilan dasbor di browser, klik dua kali untuk memperbarui beserta izin Administrator, dan serangan LAN dari perangkat lain.
+
+**Yang sebaiknya Anda cek di PC Anda:**
+1. Pastikan aplikasi berubah ke 0.8.0, atau unduh ZIP-nya lalu klik dua kali `HanyaJasaAV.exe`.
+2. Buka LAN Security. Penjaga LAN, Perangkap LAN, dan Perisai LAN **mati secara bawaan**, jadi nyalakan satu per satu.
+3. Nyalakan **Perisai LAN** paling akhir, karena fitur ini menutup berbagi berkas dan Remote Desktop dari perangkat lain. Bila Anda memakainya, izinkan dulu alamat IP perangkat tersebut.
+
+Kalau ada yang bermasalah, kirimkan pesan atau tangkapan layarnya, dan saya siapkan perbaikannya sebagai v0.8.1.
