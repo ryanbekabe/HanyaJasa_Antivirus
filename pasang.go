@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"hanyajasa/antivirus/internet"
+	"hanyajasa/antivirus/mesin"
 	"hanyajasa/antivirus/pembaruan"
 	"hanyajasa/antivirus/sistem"
 )
@@ -55,20 +56,26 @@ func arahkan(dir string) bool {
 		return true
 	}
 	ada := versiTerpasang()
+	perbarui := perluPerbarui(ada, Versi, func() bool { return isiSama(exe, exeTerpasang()) })
 	tanya := fmt.Sprintf("Pasang HanyaJasa Antivirus %s ke\n%s?\n\nAntivirus akan menyala otomatis saat login, dan salinan lama yang masih berjalan dihentikan."+
 		"\n\nPilih Tidak untuk menjalankannya sekali ini saja tanpa dipasang.", Versi, sistem.FolderPasang())
-	if ada != "" {
-		tanya = fmt.Sprintf("HanyaJasa Antivirus %s sudah terpasang. Perbarui ke versi %s?", ada, Versi)
-	}
-	if (ada == "" || pembaruan.LebihBaru(Versi, ada)) && sistem.Tanya(judul, tanya) {
+	// Yang sudah terpasang langsung diperbarui; izin Administrator dari Windows sudah menjadi konfirmasinya.
+	if perbarui || ada == "" && sistem.Tanya(judul, tanya) {
+		pidLama := 0
+		if c, err := klienDari(dir); err == nil {
+			s, _ := c.status()
+			pidLama = s.PID
+		}
 		if err := mintaPasang(dir); err != nil {
 			sistem.PesanTunggu(judul, "Pemasangan dibatalkan: "+err.Error())
 			return true
 		}
 		if c, err := klienDari(dir); err == nil && c.tunggu(90*time.Second, func(s statusKlien) bool {
-			return s.Versi == Versi && samaJalur(s.Exe, exeTerpasang())
+			return s.Versi == Versi && s.PID != pidLama && samaJalur(s.Exe, exeTerpasang())
 		}) {
 			sistem.BukaURL(alamatDasbor(c.port, c.token))
+		} else {
+			sistem.PesanTunggu(judul, "Versi "+Versi+" belum menyala. Mulai ulang komputer, lalu jalankan lagi berkas ini.")
 		}
 		return true
 	}
@@ -76,6 +83,18 @@ func arahkan(dir string) bool {
 		return sistem.Perintah(exeTerpasang()).Start() == nil
 	}
 	return false
+}
+
+// perluPerbarui: versi lebih baru, atau versi sama dengan hasil kompilasi berbeda (uji manual).
+// Versi lebih lama tidak pernah menimpa yang terpasang.
+func perluPerbarui(ada, ini string, sama func() bool) bool {
+	return ada != "" && (pembaruan.LebihBaru(ini, ada) || ada == ini && !sama())
+}
+
+func isiSama(a, b string) bool {
+	x, err1 := mesin.HashBerkas(a)
+	y, err2 := mesin.HashBerkas(b)
+	return err1 == nil && err2 == nil && x == y
 }
 
 // mintaPasang menjalankan pemasangan di proses berhak admin. Folder data & nama pengguna ikut
@@ -92,8 +111,50 @@ func mintaPasang(dir string) error {
 	return sistem.JalankanAdmin(exe, "pasang", dir, u.Username)
 }
 
-// hentikan mengakhiri antivirus yang sedang berjalan (versi mana pun, dari folder mana pun).
+// hentikan mengakhiri antivirus yang sedang berjalan, juga aplikasi terpasang yang macet atau tidak menjawab.
 func hentikan(dir string) error {
+	galat := hentikanLewatAPI(dir)
+	if sistem.FolderPasang() == "" { // bukan Windows
+		return galat
+	}
+	for i := 0; ; i++ {
+		d, err := sistem.DaftarProses()
+		if err != nil {
+			return errors.Join(galat, err)
+		}
+		sisa := 0
+		for _, p := range d {
+			// Hanya program di folder pemasangan. Proses ini dan pemanggilnya tidak ikut dimatikan.
+			if p.PID == os.Getpid() || p.PID == os.Getppid() || p.Jalur == "" || !samaJalur(p.Jalur, exeTerpasang()) {
+				continue
+			}
+			sisa++
+			if err := sistem.MatikanProses(p.PID, p.Jalur, p.Mulai); err != nil && !errors.Is(err, sistem.ErrProsesBerakhir) {
+				galat = err
+			}
+		}
+		if sisa == 0 {
+			break
+		}
+		if i >= 40 {
+			return errors.Join(errors.New("versi lama tidak bisa dihentikan; mulai ulang komputer lalu coba lagi"), galat)
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	bebas := false
+	for i := 0; i < 20 && !bebas; i++ { // kunci dilepas Windows sesaat setelah prosesnya berakhir
+		if bebas = sistem.KunciTunggal(dir); !bebas {
+			time.Sleep(250 * time.Millisecond)
+		}
+	}
+	if !bebas {
+		return errors.Join(fmt.Errorf("masih ada HanyaJasa Antivirus lain yang berjalan di luar %s; tutup lewat ikon di dekat jam lalu coba lagi", filepath.Dir(exeTerpasang())), galat)
+	}
+	sistem.LepasKunci()
+	return nil
+}
+
+func hentikanLewatAPI(dir string) error {
 	c, err := klienDari(dir)
 	if err != nil {
 		return err
@@ -190,10 +251,17 @@ func pasang(dir, pengguna string) error {
 	if err != nil {
 		return err
 	}
-	if sistem.JalankanTugas() == nil && c.tunggu(20*time.Second, apaSaja) {
+	baru := func(s statusKlien) bool { return s.Versi == Versi && samaJalur(s.Exe, exeTerpasang()) }
+	if sistem.JalankanTugas() == nil && c.tunggu(20*time.Second, baru) {
 		return nil
 	}
-	return sistem.Perintah(exeTerpasang(), "latar").Start()
+	if err := sistem.Perintah(exeTerpasang(), "latar").Start(); err != nil {
+		return err
+	}
+	if !c.tunggu(30*time.Second, baru) {
+		return fmt.Errorf("versi %s sudah disalin tetapi belum menyala; mulai ulang komputer", Versi)
+	}
+	return nil
 }
 
 // copot mengembalikan komputer seperti sebelum dipasang. Folder data (karantina, log) disimpan.

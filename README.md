@@ -105,6 +105,8 @@ Selain itu aplikasi hanya **mengunduh**: tanda virus, daftar domain & IP, daftar
 2. Klik dua kali **HanyaJasaAV.exe**, pilih **Ya** untuk memasang, lalu setujui permintaan Administrator.
    Aplikasi dipasang di `C:\Program Files\HanyaJasa Antivirus`; folder unduhan boleh dihapus.
    (Pilih **Tidak** untuk menjalankannya tanpa dipasang.)
+   Bila sudah terpasang, versi baru langsung menggantikannya setelah izin Administrator disetujui; tidak perlu menyalin
+   berkas ke Program Files, karena Windows mengunci program yang sedang berjalan.
 3. Dasbor terbuka di peramban. Klik **Perbarui**, lalu nyalakan saklar yang diinginkan. Selanjutnya buka
    dari ikon di dekat jam atau menu Start. Windows 11 menyembunyikan ikon baru di balik tanda **^**;
    seret ke dekat jam agar selalu terlihat.

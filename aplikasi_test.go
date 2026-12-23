@@ -212,3 +212,14 @@ func TestLebihBaru(t *testing.T) {
 		}
 	}
 }
+
+func TestPerluPerbarui(t *testing.T) {
+	for _, x := range []struct {
+		ada, ini  string
+		sama, mau bool
+	}{{"", "0.8.0", false, false}, {"0.7.1", "0.8.0", false, true}, {"0.8.0", "0.8.0", true, false}, {"0.8.0", "0.8.0", false, true}, {"0.9.0", "0.8.0", false, false}} {
+		if perluPerbarui(x.ada, x.ini, func() bool { return x.sama }) != x.mau {
+			t.Errorf("%+v", x)
+		}
+	}
+}
