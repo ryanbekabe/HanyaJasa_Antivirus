@@ -145,7 +145,8 @@ func PasangIntegrasi(exe, pengguna, versi string) error {
 	for _, x := range [][3]string{{"DisplayName", "REG_SZ", namaFolder}, {"DisplayVersion", "REG_SZ", versi},
 		{"Publisher", "REG_SZ", "HanyaJasa.Com"}, {"URLInfoAbout", "REG_SZ", "https://www.hanyajasa.com/"},
 		{"DisplayIcon", "REG_SZ", ikon}, {"InstallLocation", "REG_SZ", filepath.Dir(exe)},
-		{"UninstallString", "REG_SZ", `"` + exe + `" copot`}, {"NoModify", "REG_DWORD", "1"}, {"NoRepair", "REG_DWORD", "1"}} {
+		{"UninstallString", "REG_SZ", `"` + exe + `" copot`},
+		{"QuietUninstallString", "REG_SZ", `"` + exe + `" copot --yakin`}, {"NoModify", "REG_DWORD", "1"}, {"NoRepair", "REG_DWORD", "1"}} {
 		if err := regIsi(kunciCopot, x[0], x[1], x[2]); err != nil {
 			return err
 		}

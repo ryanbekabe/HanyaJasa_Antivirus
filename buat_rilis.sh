@@ -21,7 +21,13 @@ for ARCH in amd64 386 arm64; do
   cp README.md "$D/BACA-SAYA.md"
   (cd dist && zip -qr "HanyaJasaAV-$V-windows-$ARCH.zip" "HanyaJasaAV-$V-windows-$ARCH")
   lolos "$D" "$D.zip"
+  if [ $ARCH = amd64 ]; then # pemasang satu berkas, dari .exe yang sama dengan isi ZIP
+    S="dist/HanyaJasaAV-$V-setup-x64.exe"
+    bash setup/buat.sh "$D" "$V" "$S"
+    bash tandatangani.sh "$S"
+    lolos "$S"
+  fi
   rm -rf "$D"
 done
-(cd dist && sha256sum *.zip > SHA256SUMS)
+(cd dist && sha256sum *.zip *.exe > SHA256SUMS)
 ls -l dist
