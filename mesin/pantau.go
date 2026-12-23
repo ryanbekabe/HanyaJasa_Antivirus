@@ -32,7 +32,7 @@ const (
 	jedaProgram  = 300 * time.Millisecond // tenang selama ini = selesai ditulis
 	jedaLain     = 2 * time.Second        // berkas biasa sering ditulis berulang dan tidak berjalan sendiri
 	maksAntre    = 20000
-	jedaSusulan  = 5 * time.Second        // Windows bisa mengabarkan lagi berkas yang sudah selesai ditulis
+	jedaSusulan  = 5 * time.Second  // Windows bisa mengabarkan lagi berkas yang sudah selesai ditulis
 	lamaTunggu   = 30 * time.Minute // unduhan yang tetap terbuka lebih lama diserahkan ke pemotretan
 )
 
