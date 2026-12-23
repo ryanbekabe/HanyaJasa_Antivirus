@@ -6484,3 +6484,1214 @@ Shell cwd was reset to /home/ubuntu/workspace
 2. **Tes WinSCP masih "dicari"**, dan aplikasi di PC Anda belum menghubungi server lagi sejak 05:57. Pastikan ikonnya masih ada di dekat jam, lalu buka WinSCP sekitar 2 menit dan ganti pilihan pada "Sampel yang diminta HanyaJasa" di menu **Karantina**.
 
 Kalau ada masalah serius, manifes v0.5.0 tersimpan di `/var/backups/hanyajasa-antivirus-rilis-0.6.0`. Mengembalikannya hanya menghentikan penyebaran; komputer yang sudah memakai v0.6.0 perlu versi perbaikan, misalnya v0.6.1.
+
+---
+
+# Bagian 3: halaman admin Statistik Antivirus
+
+Sesi lain pada hari yang sama. Alamat IP dan alamat email disamarkan.
+
+---
+
+## 🧑 Pengguna (2026-12-22 23:51 UTC)
+
+Pada workspace https://github.com/ryanbekabe/HanyaJasa_Antivirus yang ada di VPS ini, "Data yang akan dikirim" dapat dilihat di mana di halaman https://www.hanyajasa.com/admin/
+Dan "Hasil pindai" yang ditandai Berbahaya dan hasilnya seperti "Berbahaya Saya.WinSCP.exe" itu bagaimana mengembalikannya sebagai program Bersih?
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0; git log --oneline -1; ls server/www.hanyajasa.com/ server/www.hanyajasa.com/* 2>/dev/null | head -50; ls /var/www/html/web/www.hanyajasa.com/admin/ | head -50; grep -rn "Saya\.\|tanda_saya\|TandaSaya\|Hapus tanda\|hapusTanda\|Tandai berbahaya" --includ
+```
+
+Hasil:
+
+```
+806ca08 Arsip percakapan 23 Des 2026: sampel buronan, Database Virus, rilis v0.6.0
+server/www.hanyajasa.com/:
+admin
+api
+unduh
+
+server/www.hanyajasa.com/admin:
+buronan.php
+tanda.php
+
+server/www.hanyajasa.com/api:
+buronan.php
+darurat.php
+os_inti.php
+program.php
+sampel.php
+tanda.php
+
+server/www.hanyajasa.com/unduh:
+antivirus
+account.php
+admin.css
+api.php
+buronan.php
+crud.php
+… (37 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0; grep -n "Tanda Saya\|tblTanda\|id=\"tanda\|<h2" dasbor/index.html | head -40; grep -n "href=" /var/www/html/web/www.hanyajasa.com/admin/partials/layout.php | head -30; head -40 /var/www/html/web/www.hanyajasa.com/admin/statistik.php; grep -n "program\|
+```
+
+Hasil:
+
+```
+47: <button data-h="karantina">Karantina</button><button data-h="tandasaya">Tanda Saya</button><button data-h="program">Program Berjalan</button><button data-h="keamanan">Pemeriksaan Keamanan</button><button data-h="internet">Internet Security</button>
+78: <div class="kartu"><h2>Pindai</h2>
+83: <div class="kartu"><h2>Pindai cepat terjadwal</h2><p class="redup">Bila komputer mati pada waktunya, pemindaian dijalankan sekali setelah komputer menyala.</p>
+85: <div class="kartu"><h2>Hasil pemindaian</h2><div id="tugas" class="redup">Belum ada pemindaian.</div><div id="tugasAncaman"></div></div>
+88:<section id="karantina"><div class="kartu"><h2>Karantina</h2>
+92: <div class="kartu"><h2>Kirim sampel virus ke HanyaJasa</h2>
+96: <div class="kartu" id="kBuronan"><h2>Sampel yang diminta HanyaJasa</h2>
+101:<section id="tandasaya"><div class="kartu"><h2>Tandai sebuah berkas</h2>
+105: <div class="kartu"><h2>Buat pola</h2>
+110: <div class="kartu"><h2>Impor daftar</h2><p class="redup">Satu tanda per baris: SHA-256 saja, <code>sha256|hash|nama</code>, atau <code>pola|nama|bobot|ekstensi|syarat</code>. Maksimum 1 MB. Aturan YARA (.yar) belum didukung.</p>
+112: <div class="kartu"><h2>Daftar Tanda Saya</h2><div id="tTolak"></div><div id="tblTanda"></div><p class="redup" id="tBerkas"></p></div></section>
+114:<section id="program"><div class="kartu"><h2>Pencatatan & statistik</h2><div class="grid">
+118: <div class="kartu" id="kPratinjau" style="display:none"><h2>Data yang akan dikirim</h2><textarea id="tPratinjau" readonly style="min-height:200px"></textarea></div>
+119: <div class="kartu"><h2>Program yang pernah berjalan <button class="tbl abu" style="float:right" id="btnKosong">Kosongkan catatan</button></h2>
+123:<section id="keamanan"><div class="kartu"><h2>Pemeriksaan Keamanan Windows <button class="tbl abu" style="float:right" id="btnAman">Periksa lagi</button></h2>
+127: <div class="kartu"><h2>Perlindungan Web</h2><p class="redup">Domain malware & phishing diarahkan ke 0.0.0.0 lewat berkas <code>hosts</code> Windows, sehingga semua peramban & program tidak bisa membukanya.</p>
+129: <div class="kartu"><h2>Firewall</h2>
+134: <div class="kartu"><h2>Koneksi jaringan aktif <button class="tbl abu" style="float:right" onclick="muatKoneksi()">Segarkan</button></h2>
+138:<section id="startup"><div class="kartu"><h2>Cari sumber startup</h2>
+141: <div id="hasilSumber"></div></div><div class="kartu"><h2>Program yang berjalan otomatis <button class="tbl abu" style="float:right" onclick="muatStartup()">Periksa</button></h2>
+144:<section id="peristiwa"><div class="kartu"><h2>Riwayat</h2><div id="tblPeristiwa"></div></div></section>
+146:<section id="atur"><div class="kartu"><h2>Perisai Ransomware</h2>
+152: <div class="kartu"><h2>Pengaturan</h2>
+296: +'<h2>Sedang berjalan</h2>'+(hs.proses.length?tabel(['PID','Program','Dinyalakan oleh'],hs.proses.map(p=>'<tr><td>'+p.pid+'</td><td>'+esc(p.jalur||p.nama)+'<br><span class="redup">sejak '+esc(p.mulai)+'</span></td><td><b>'+esc(p.petunjuk)+'</b><br><span class="redup">'+esc(p.rantai.join(' ← '))
+297: +'<h2>Sumber ditemukan: '+hs.temuan.length+' ('+n+' aktif)</h2>'+(hs.folder?'<p class="redup">Folder aplikasi yang ikut dicari: '+esc(hs.folder)+'</p>':'')
+… (55 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com/admin; sed -n 25,60p buronan.php; grep -n "CREATE TABLE" -A12 /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server/www.hanyajasa.com/api/program.php | head -60; grep -n "Saya" /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server/www.hanyajasa.com/api/program.php
+```
+
+Hasil:
+
+```
+        error_log('admin buronan: ' . $e->getMessage());
+        flash('err', 'Basis data sedang sibuk. Coba lagi.');
+    }
+    redirect($self);
+}
+
+$galat = $marak = '';
+$virus = [];
+$daftar = $temuan = [];
+try {
+    $db = buronan_db();
+    $daftar = buronan_daftar($db);
+    $virus = $db->query('SELECT sha, nama FROM tanda')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $temuan = $db->query("SELECT sha, nama, ukuran, hasil, rincian, tingkat, (SELECT COUNT(*) FROM terlihat t WHERE t.sha = program.sha) AS n FROM program
+        WHERE (hasil IN ('berbahaya', 'mencurigakan') OR (hasil IN ('', 'tak-dikenal') AND tingkat IN ('Berbahaya', 'Mencurigakan')))
+          AND sha NOT IN (SELECT sha FROM buronan) AND sha NOT IN (SELECT sha FROM tanda) ORDER BY n DESC, pertama DESC LIMIT 30")->fetchAll();
+    foreach ($temuan as $i => $r) $temuan[$i]['os'] = buronan_os($db, 'sha = ?', [$r['sha']]);
+    $marak = buronan_os($db, "hasil IN ('berbahaya', 'mencurigakan')");
+} catch (Throwable $e) {
+    error_log('admin buronan: ' . $e->getMessage());
+    $galat = 'Daftar buronan sedang tidak bisa dibaca.';
+}
+$waktu = function ($t) { return tgl(date('Y-m-d H:i:s', (int) $t), true); };
+admin_header('Buronan Antivirus', 'buronan');
+?>
+… (11 baris lagi dipotong)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Sedang mengecek: data statistik tersimpan di server mana dan halaman admin mana yang menampilkannya.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server/www.hanyajasa.com/api; grep -n "tingkat\|ancaman\|'os'\|INSERT\|hapus" program.php | head -30; sudo sqlite3 /var/lib/hanyajasa-program/program.db "SELECT nama,tingkat,hasil,rincian FROM program WHERE nama LIKE '%WinSCP%';" 2>&1 | head
+```
+
+Hasil:
+
+```
+4: *   POST /api/program.php  {"aksi":"kirim","id":"<32 heks>","versi":"0.5.1","os":"Windows 11 24H2 (build 26100) x64","program":[{sha256,nama,ukuran,tingkat}]}
+5: *   POST /api/program.php  {"aksi":"hapus","id":"<32 heks>"}   persetujuan dicabut
+37:if (!preg_match('/^[0-9a-f]{32}$/D', $id) || !in_array($aksi, ['kirim', 'hapus'], true)) jawab(400, 'Permintaan salah.');
+53:    $db->prepare('INSERT INTO batas (ip, waktu) VALUES (?, ?)')->execute([$ip, $kini]);
+55:    // Pengenal acak pun disimpan sebagai hash: hanya komputer asalnya yang bisa meminta penghapusan
+57:    if ($aksi === 'hapus') {
+61:        jawab(200, 'Data dihapus.');
+77:    $p = $db->prepare('INSERT OR IGNORE INTO program (sha, nama, ukuran, tingkat, pertama) VALUES (?, ?, ?, ?, ?)');
+79:    $os = is_string($q['os'] ?? null) && preg_match('/^[A-Za-z0-9 .()_-]{1,80}$/D', $q['os']) ? $q['os'] : '';
+80:    $t = $db->prepare("INSERT INTO terlihat (sha, pemasang, waktu, os) VALUES (?, ?, ?, ?)
+88:        $tingkat = in_array($x['tingkat'] ?? '', ['Bersih', 'Mencurigakan', 'Berbahaya'], true) ? $x['tingkat'] : 'Dilewati';
+89:        $p->execute([$x['sha256'], mb_substr(trim($nama), 0, 160), max(0, is_int($x['ukuran'] ?? null) ? $x['ukuran'] : 0), $tingkat, $kini]);
+WinSCP.exe|Berbahaya||
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com/admin; grep -n "<h2" buronan.php tanda.php; grep -n "buronan\|tanda" partials/layout.php
+```
+
+Hasil:
+
+```
+buronan.php:60:  <h2>Minta sampel</h2>
+buronan.php:68:  <div class="panel-head"><h2>Daftar buronan</h2></div>
+buronan.php:82:  <div class="panel-head"><h2>Temuan dari statistik pengguna</h2></div>
+tanda.php:71:  <h2>Tambah virus</h2>
+tanda.php:78:  <h2>Hasil pemeriksaan</h2>
+tanda.php:94:  <div class="panel-head"><h2>Ditambahkan lewat halaman ini (<?= count($daftar) ?>)</h2></div>
+21:    $menu[] = ['buronan', 'Buronan Antivirus', 'buronan.php', 'shield', 0];
+22:    $menu[] = ['tanda', 'Database Virus', 'tanda.php', 'shield', 0];
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+**1. Di mana "Data yang akan dikirim" terlihat di admin**
+
+Tidak ada halaman admin yang menampilkan kiriman itu apa adanya, termasuk JSON-nya. Server menyimpannya di basis data `/var/lib/hanyajasa-program/program.db` (tabel `program` dan `terlihat`). Di https://www.hanyajasa.com/admin/ data itu hanya muncul sebagian:
+
+- **Buronan Antivirus** (`admin/buronan.php`), bagian **"Temuan dari statistik pengguna"**: hanya program yang hasilnya Berbahaya atau Mencurigakan (maksimal 30), lengkap dengan jumlah komputer dan rekap versi Windows.
+- **Database Virus** (`admin/tanda.php`): saat Anda memeriksa sebuah hash, halaman ini menampilkan nama, ukuran, tingkat, dan berapa komputer yang melihatnya.
+
+Program yang Bersih (misalnya NisSrv.exe di contoh JSON itu) tersimpan di server tetapi belum ada halaman untuk melihatnya.
+
+**2. Mengembalikan WinSCP.exe menjadi Bersih**
+
+"Berbahaya Saya.WinSCP.exe" berarti hash WinSCP.exe sudah masuk ke **Tanda Saya** karena tombol "Tandai berbahaya" ditekan. Cara membatalkannya di dasbor aplikasi:
+
+1. Buka tab **Tanda Saya**.
+2. Di kartu **Daftar Tanda Saya**, cari baris bernama `Saya.WinSCP.exe` (isinya `sha256|8fdc33c1…|Saya.WinSCP.exe`).
+3. Klik tombol hapus di baris itu, lalu pilih OK pada "Hapus tanda ini?".
+4. Kembali ke **Program Berjalan**. Hasil pindainya akan menjadi Bersih saat program itu diperiksa lagi. Bila belum berubah, tutup lalu buka ulang WinSCP, atau pindai `C:\Program Files (x86)\WinSCP\WinSCP.exe` dari tab Pindai.
+
+**Ada masalah di server:** penerima statistik (`api/program.php`) menyimpan tingkat program hanya saat hash itu pertama kali diterima. Di server, WinSCP.exe sudah tercatat **Berbahaya**. Status itu tidak berubah meski tandanya dihapus di aplikasi, jadi WinSCP akan tetap muncul di "Temuan dari statistik pengguna". Belum ada yang saya ubah. Ada dua cara memperbaikinya:
+
+- **Perbaiki data ini saja:** ubah tingkat WinSCP.exe di server menjadi Bersih.
+- **Perbaiki aturannya:** server memperbarui tingkat setiap ada kiriman baru, dan hasil "Berbahaya" yang hanya berasal dari tanda "Saya.*" milik satu komputer tidak dimasukkan ke temuan.
+
+Mau saya ubah status WinSCP.exe di basis data statistik server menjadi Bersih, atau sekalian memperbaiki aturan di api/program.php?
+
+---
+
+## 🧑 Pengguna (2026-12-22 23:54 UTC)
+
+Bisakah agar ditampilkan di halaman admin dengan pagination yang mudah agar mudah saya pelajari dan kelola?
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cat ~/.claude/projects/-home-ubuntu-workspace/memory/alur-kerja-hanyajasa.md ~/.claude/projects/-home-ubuntu-workspace/memory/sesi-paralel-git.md | grep -v "^---"; cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0; git status -sb | head; git -C /home/ubuntu/git/HanyaJasa_Antivirus status -sb | head -3;
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server; ls; cat www.hanyajasa.com/admin/tanda.php; sudo sqlite3 /var/lib/hanyajasa-program/program.db .schema; sudo sqlite3 /var/lib/hanyajasa-program/program.db "select count(*) from program; select count(*) from terlihat; select hasil,count(*) from pr
+```
+
+Hasil:
+
+```
+buronan_inti.php
+buronan.php
+cocokkan.php
+hanyajasa-antivirus-cocokkan.service
+hanyajasa-antivirus-cocokkan.timer
+pasang.sh
+program.sql
+tanda_inti.php
+www.hanyajasa.com
+<?php
+/** Admin: database virus HanyaJasa Antivirus. Sumber: repo HanyaJasa_Antivirus, dipasang server/pasang.sh. */
+require dirname(__DIR__) . '/includes/bootstrap.php';
+require __DIR__ . '/partials/layout.php';
+$inti = getenv('HJ_ANTIVIRUS_INTI') ?: '/usr/local/lib/hanyajasa-antivirus';
+require $inti . '/buronan_inti.php';
+require $inti . '/tanda_inti.php';
+require_login();
+$self = url('admin/tanda.php');
+$teks = function (string $k): string { $v = $_REQUEST[$k] ?? ''; return is_string($v) ? $v : ''; };
+$ambil = function (string $t): string {
+    if (!preg_match('/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/i', $t, $m)) throw new DomainException('Tidak ada SHA-256 (64 karakter 0-9 dan a-f) di teks itu.');
+    return strtolower($m[0]);
+};
+
+$galat = '';
+… (107 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server; cat pasang.sh | grep -n "admin\|install\|cp " ; grep -n "^function\|hasil\b" buronan_inti.php | head -30; grep -n "hasil\|rincian" cocokkan.php | head -20; cat /var/www/html/web/www.hanyajasa.com/admin/partials/layout.php | sed -n 1,35p; diff <(
+```
+
+Hasil:
+
+```
+11:install -d -o www-data -g www-data -m 700 /var/lib/hanyajasa-sampel
+16:install -d -o www-data -g www-data -m 700 "$D"
+20:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/os_inti.php "$SITUS/api/os_inti.php"
+26:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/sampel.php "$SITUS/api/sampel.php"
+29:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/darurat.php "$SITUS/api/darurat.php"
+31:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/program.php "$SITUS/api/program.php"
+38:php7.4 -l www.hanyajasa.com/admin/buronan.php
+39:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/buronan.php "$SITUS/api/buronan.php"
+40:install -D -o root -g root -m 644 buronan_inti.php /usr/local/lib/hanyajasa-antivirus/buronan_inti.php
+41:install -o root -g root -m 644 buronan.php /usr/local/lib/hanyajasa-antivirus/buronan.php
+42:# Menunya ada di admin/partials/layout.php (repo situs)
+43:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/buronan.php "$SITUS/admin/buronan.php"
+48:# Database virus: tanda.txt rilis + tambahan dari admin/tanda.php. Menunya ada di admin/partials/layout.php (repo situs)
+49:for f in tanda_inti.php www.hanyajasa.com/api/tanda.php www.hanyajasa.com/admin/tanda.php; do php7.4 -l "$f"; done
+50:install -o root -g root -m 644 tanda_inti.php /usr/local/lib/hanyajasa-antivirus/tanda_inti.php
+51:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/tanda.php "$SITUS/admin/tanda.php"
+52:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/tanda.php "$SITUS/api/tanda.php"
+53:install -o ubuntu -g www-data -m 644 www.hanyajasa.com/unduh/antivirus/.htaccess "$SITUS/unduh/antivirus/.htaccess"
+54:echo "Terpasang: https://www.hanyajasa.com/admin/tanda.php"
+58:install -D -o root -g root -m 644 cocokkan.php /usr/local/lib/hanyajasa-antivirus/cocokkan.php
+59:install -o root -g root -m 644 hanyajasa-antivirus-cocokkan.service hanyajasa-antivirus-cocokkan.timer /etc/systemd/system/
+11:function buronan_db(): PDO
+19:function buronan_daftar(PDO $db): array
+24:function buronan_sha(string $sha): string
+32:function buronan_os(PDO $db, string $di, array $isi = []): string
+… (60 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server; sed -n 1,80p buronan_inti.php; sed -n 1,24p www.hanyajasa.com/admin/buronan.php; sed -n 56,110p www.hanyajasa.com/admin/buronan.php; grep -n "function tgl\|function e(\|function flash\|function url\|function redirect" -r /var/www/html/web/www.ha
+```
+
+Hasil:
+
+```
+<?php
+/**
+ * Isi daftar buronan sampel, dipakai bersama oleh buronan.php (perintah) dan admin/buronan.php (halaman web).
+ * Kesalahan yang perlu dibaca pengguna dilempar sebagai DomainException. PHP 7.4.
+ */
+declare(strict_types=1);
+
+const BURONAN_MAKS = 200; // sama dengan LIMIT di api/buronan.php
+const BURONAN_MAKS_BITA = 20 * 1024 * 1024; // sama dengan maksSampel di aplikasi dan MAKS_BITA di api/sampel.php
+
+function buronan_db(): PDO
+{
+    $f = (getenv('HJ_PROGRAM_DIR') ?: '/var/lib/hanyajasa-program') . '/program.db';
+    if (!is_file($f)) throw new DomainException('Basis data belum ada. Jalankan di server: sudo bash server/pasang.sh');
+    return new PDO("sqlite:$f", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+}
+
+/** Yang masih dicari lebih dulu. ukuran = null bila hash belum pernah muncul di statistik. */
+function buronan_daftar(PDO $db): array
+{
+    return $db->query('SELECT *, (SELECT ukuran FROM program p WHERE p.sha = buronan.sha) AS ukuran FROM buronan ORDER BY terkirim > 0, dibuat DESC')->fetchAll();
+}
+
+function buronan_sha(string $sha): string
+{
+… (131 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com/admin; grep -n "pagin\|halaman\|\.badge\|\.pill\|\.filters\|\.toolbar\|\.stat" admin.css | head -20; grep -ln "pagination\|page=" *.php; grep -n "data-confirm" -r ../assets/js ../admin 2>/dev/null | grep -v "\.php" | head -3
+```
+
+Hasil:
+
+```
+73:.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 24px; }
+74:.stat { display: flex; align-items: center; gap: 14px; padding: 18px; transition: border-color .2s, transform .2s; }
+75:.stat:hover { border-color: var(--primary); transform: translateY(-2px); }
+76:.stat-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--soft); color: var(--primary); }
+77:.stat b { display: block; font-size: 1.5rem; line-height: 1.1; }
+78:.stat b i { font-style: normal; font-size: .9rem; color: var(--muted); font-weight: 500; }
+79:.stat small { color: var(--muted); }
+91:.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+206:.stat.warn .stat-icon { background: rgba(245,158,11,.14); color: #d97706; }
+207:.stat.accent { background: var(--grad); color: #fff; border-color: transparent; }
+208:.stat.accent .stat-icon { background: rgba(255,255,255,.18); color: #fff; }
+209:.stat.accent small { color: rgba(255,255,255,.85); }
+210:.stat b.sm { font-size: 1.05rem; }
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com/admin; grep -n "stat-grid" -A4 index.php | head -12; grep -n "toolbar" -A6 customers.php | head -14; grep -n "class=\"badge\|\.badge\|\.chip" admin.css *.php | head -5
+```
+
+Hasil:
+
+```
+23:<div class="stat-grid">
+24-  <a class="panel stat <?= $biz['pending'] ? 'warn' : '' ?>" href="<?= e(url('admin/orders.php?s=pending')) ?>">
+25-    <span class="stat-icon"><?= icon('file', 'icon', 20) ?></span>
+26-    <span><b><?= (int) $biz['pending'] ?></b><small>Pesanan menunggu</small></span>
+27-  </a>
+133:<div class="toolbar">
+134-  <form method="get" class="search"><input type="search" name="q" value="<?= e($search) ?>" placeholder="Cari nama, email, WA, instansi…"></form>
+135-  <span class="muted"><?= count($rows) ?> akun</span>
+136-</div>
+137-<div class="panel table-wrap">
+138-  <table class="table">
+139-    <thead><tr><th>Pelanggan</th><th>Kontak</th><th>Instansi</th><th>Layanan aktif</th><th>Terdaftar</th><th>Status</th></tr></thead>
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Menulis halaman admin baru "Statistik Antivirus" (daftar program dengan saring, urut, dan halaman), lalu mengujinya.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server; sed -n 55,100p www.hanyajasa.com/api/program.php; diff www.hanyajasa.com/api/program.php /var/www/html/web/www.hanyajasa.com/api/program.php && echo sama; grep -n "function csrf_field\|function icon" -r /var/www/html/web/www.hanyajasa.com/includ
+```
+
+Hasil:
+
+```
+    // Pengenal acak pun disimpan sebagai hash: hanya komputer asalnya yang bisa meminta penghapusan
+    $pemasang = hash('sha256', $id);
+    if ($aksi === 'hapus') {
+        $db->prepare('DELETE FROM terlihat WHERE pemasang = ?')->execute([$pemasang]);
+        $db->exec('DELETE FROM program WHERE NOT EXISTS (SELECT 1 FROM terlihat t WHERE t.sha = program.sha)');
+        $db->commit();
+        jawab(200, 'Data dihapus.');
+    }
+
+    $item = $q['program'] ?? null;
+    if (!is_array($item) || count($item) > MAKS_ITEM) {
+        $db->rollBack();
+        jawab(400, 'Daftar program salah.');
+    }
+    $s = $db->prepare('SELECT COUNT(*) FROM terlihat WHERE pemasang = ?');
+    $s->execute([$pemasang]);
+    $punya = (int) $s->fetchColumn();
+    $semua = (int) $db->query('SELECT COUNT(*) FROM program')->fetchColumn();
+    if ($punya + count($item) > MAKS_PER_PEMASANG || $semua + count($item) > MAKS_PROGRAM) {
+        $db->rollBack();
+        jawab(429, 'Batas statistik tercapai.');
+    }
+    $p = $db->prepare('INSERT OR IGNORE INTO program (sha, nama, ukuran, tingkat, pertama) VALUES (?, ?, ?, ?, ?)');
+    // Kosong untuk aplikasi sebelum v0.5.1 atau yang persetujuannya belum mencakup versi Windows
+    $os = is_string($q['os'] ?? null) && preg_match('/^[A-Za-z0-9 .()_-]{1,80}$/D', $q['os']) ? $q['os'] : '';
+… (24 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Write — /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server/www.hanyajasa.com/admin/program.php</summary>
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com; grep -n "\-\-danger\|--ok" admin/admin.css | head -3; git status -sb | head -5; git log --oneline -2; php7.4 -l /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server/www.hanyajasa.com/admin/program.php
+```
+
+Hasil:
+
+```
+4:  --ok: #16a34a; --danger: #dc2626; --side: #0b1020; --side-text: #aab4cc;
+40:.count { margin-left: auto; background: var(--danger); color: #fff; font-size: .72rem; padding: 1px 8px; border-radius: 999px; }
+61:.btn-danger { color: var(--danger); }
+## main...origin/main
+ M .htaccess
+ M admin/login.php
+ M admin/orders.php
+ M admin/settings.php
+921381c Menu admin: Database Virus
+bdaf21e Menu admin: Buronan Antivirus
+No syntax errors detected in /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server/www.hanyajasa.com/admin/program.php
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Now the menu entry and install step.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com; git diff --quiet admin/partials/layout.php && echo layout-bersih; sed -i "s|    \$menu\[\] = \['buronan', 'Buronan Antivirus', 'buronan.php', 'shield', 0\];|    \$menu[] = ['program', 'Statistik Antivirus', 'program.php', 'chart', 0];\n&|" admin/partials/layou
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server; sed -n 44,56p pasang.sh
+```
+
+Hasil:
+
+```
+layout-bersih
+21:    $menu[] = ['program', 'Statistik Antivirus', 'program.php', 'chart', 0];
+22:    $menu[] = ['buronan', 'Buronan Antivirus', 'buronan.php', 'shield', 0];
+23:    $menu[] = ['tanda', 'Database Virus', 'tanda.php', 'shield', 0];
+printf '#!/bin/sh\nexec sudo -u www-data php7.4 /usr/local/lib/hanyajasa-antivirus/buronan.php "$@"\n' > /usr/local/sbin/hanyajasa-antivirus-buronan
+chmod 755 /usr/local/sbin/hanyajasa-antivirus-buronan
+echo "Terpasang: https://www.hanyajasa.com/api/buronan.php dan perintah hanyajasa-antivirus-buronan"
+
+# Database virus: tanda.txt rilis + tambahan dari admin/tanda.php. Menunya ada di admin/partials/layout.php (repo situs)
+for f in tanda_inti.php www.hanyajasa.com/api/tanda.php www.hanyajasa.com/admin/tanda.php; do php7.4 -l "$f"; done
+install -o root -g root -m 644 tanda_inti.php /usr/local/lib/hanyajasa-antivirus/tanda_inti.php
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/tanda.php "$SITUS/admin/tanda.php"
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/api/tanda.php "$SITUS/api/tanda.php"
+install -o ubuntu -g www-data -m 644 www.hanyajasa.com/unduh/antivirus/.htaccess "$SITUS/unduh/antivirus/.htaccess"
+echo "Terpasang: https://www.hanyajasa.com/admin/tanda.php"
+
+# Pencocokan hash harian. Salinan di /usr/local/lib agar tidak ikut berubah saat repo berpindah cabang.
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server; python3 - <<'E'
+p='pasang.sh';s=open(p).read()
+a='echo "Terpasang: https://www.hanyajasa.com/admin/tanda.php"\n'
+s=s.replace(a,a+'\n# Statistik program (isi api/program.php) dengan saringan & halaman. Menunya ada di admin/partials/layout.php (repo situs)\nphp7.4 -l www.hanyajasa.com/admin/program.php\ninstall -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/program.php "$SITUS/admin/program.php"\necho "Ter
+open(p,'w').write(s)
+E
+bash -n pasang.sh && sudo install -o ubuntu -g www-data -m 644 www.hanyajasa.com/admin/program.php /var/www/html/web/www.hanyajasa.com/admin/program.php && ls -l /var/www/html/web/www.hanyajasa.com/admin/program.php
+```
+
+Hasil:
+
+```
+-rw-r--r-- 1 ubuntu www-data 15468 Dec 23 06:56 /var/www/html/web/www.hanyajasa.com/admin/program.php
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com; grep -n "function require_login\|function current_user\|function csrf_check\|function csrf_token\|session_start\|session_name" -A6 includes/bootstrap.php | head -60
+```
+
+Hasil:
+
+```
+17:    session_name('hjsess');
+18-    session_set_cookie_params([
+19-        'lifetime' => 0,
+20-        'path'     => '/',
+21-        'httponly' => true,
+22-        'samesite' => 'Lax',
+23-        'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+--
+25:    session_start();
+26-}
+27-
+28-/* Polyfill PHP 8 → agar jalan di PHP 7.4 */
+29-if (!function_exists('str_starts_with')) {
+30-    function str_starts_with(string $h, string $n): bool { return $n === '' || strncmp($h, $n, strlen($n)) === 0; }
+31-}
+--
+218:function csrf_token(): string
+219-{
+220-    if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+221-    return $_SESSION['csrf'];
+222-}
+223-
+224-function csrf_field(): string
+--
+229:function csrf_check(): void
+… (23 baris lagi dipotong)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+php7.4 -r 'echo ini_get("session.save_path"),"\n";'; ls /etc/php/7.4/fpm/pool.d/; grep -rn "session.save_path\|php_value\[session" /etc/php/7.4/fpm/pool.d/ 2>/dev/null; sudo -u www-data php7.4 -r '' ; cd /var/www/html/web/www.hanyajasa.com && sudo -u www-data php7.4 -r 'require "includes/bootstrap.p
+```
+
+Hasil:
+
+```
+/var/lib/php/sessions
+www.conf
+www.conf.bak-20261204
+1
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+SID=ujiprogram$(openssl rand -hex 12); CS=$(openssl rand -hex 32); echo "uid|i:1;csrf|s:64:\"$CS\";" | sudo tee /var/lib/php/sessions/sess_$SID >/dev/null; sudo chown www-data:www-data /var/lib/php/sessions/sess_$SID; echo "$SID $CS" > /tmp/uji_sesi
+U=https://www.hanyajasa.com/admin/program.php
+curl -s -o /tmp/p1.html -w "%{http_code}\n" -b hjsess=$SID $U; grep -o "Menampilkan[^<]*\|Program tercatat\|class=\"pg-hal\"\|alert err[^<]*<\?[^<]*" /tmp/p1.html
+curl -s -b hjsess=$SID "$U?per=50&hal=2" | grep -o "Menampilkan[^<]*\|aria-current=\"page\">[0-9]*"
+curl -s -b hjsess=$SID "$U?q=winscp" | grep -o "Menampilkan[^<]*\|<b>WinSCP[^<]*"
+curl -s -b hjsess=$SID "$U?tingkat=Berbahaya&urut=nama" | grep -o "Menampilkan[^<]*"
+curl -s -b hjsess=$SID "$U?q=8fdc33" | grep -o "Menampilkan[^<]*"
+curl -s -b hjsess=$SID "$U?q=%25_x&hasil=belum&hal=999" | grep -o "Menampilkan[^<]*\|Tidak ada program[^<]*" | head -2
+curl -s -b hjsess=$SID "$U?per=25" | grep -o 'href="[^"]*hal=[0-9]*"' | head; sudo tail -3 /var/log/apache2/error.log 2>/dev/null | grep -i program
+```
+
+Hasil:
+
+```
+200
+Program tercatat
+Tidak ada program yang cocok.
+Tidak ada program yang cocok dengan saringan ini.
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+grep -o 'alert[^>]*>[^<]*' /tmp/p1.html; grep -o '<b>[0-9.]*' /tmp/p1.html | head; sudo grep "admin program" /var/log/php*fpm*.log /var/log/apache2/*error*.log 2>/dev/null | tail -3
+```
+
+Hasil:
+
+```
+<b>0
+<b>0
+<b>0
+<b>0
+<b>
+<b>
+```
+
+</details>
+
+### 🤖 Asisten
+
+Halaman sudah terpasang; sedang mengujinya. Angka di halaman menunjukkan 0, jadi saya cek isi basis datanya.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+sudo sqlite3 /var/lib/hanyajasa-program/program.db "select count(*) from program; select count(*) from terlihat;"; sudo ls -la /var/lib/hanyajasa-program/
+```
+
+Hasil:
+
+```
+0
+0
+total 108
+drwx------  2 www-data www-data  4096 Dec 23 06:57 .
+drwxr-xr-x 92 root     root      4096 Dec 23 02:55 ..
+-rw-------  1 www-data www-data 98304 Dec 23 06:55 program.db
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+sudo grep -h "api/program.php" /var/log/apache2/*access*.log 2>/dev/null | tail -5 | awk '{print $4,$6,$7,$9,$12,$13}'; sudo grep -h "admin/program.php" /var/log/apache2/*access*.log | awk '{print $4,$6,$7,$9}' | head
+```
+
+Hasil:
+
+```
+[23/Dec/2026:05:55:52 "POST /api/program.php 200 "HanyaJasa-Antivirus/0.6.0" 
+[23/Dec/2026:05:57:05 "POST /api/program.php 200 "HanyaJasa-Antivirus/0.6.0" 
+[23/Dec/2026:05:57:07 "POST /api/program.php 200 "HanyaJasa-Antivirus/0.6.0" 
+[23/Dec/2026:06:26:54 "POST /api/program.php 200 "HanyaJasa-Antivirus/0.6.0" 
+[23/Dec/2026:06:55:49 "POST /api/program.php 200 "HanyaJasa-Antivirus/0.6.0" 
+[23/Dec/2026:06:56:55 "GET /admin/program.php 200
+[23/Dec/2026:06:56:55 "GET /admin/program.php?per=50&hal=2 200
+[23/Dec/2026:06:56:55 "GET /admin/program.php?q=winscp 200
+[23/Dec/2026:06:56:55 "GET /admin/program.php?tingkat=Berbahaya&urut=nama 200
+[23/Dec/2026:06:56:55 "GET /admin/program.php?q=8fdc33 200
+[23/Dec/2026:06:56:55 "GET /admin/program.php?q=%25_x&hasil=belum&hal=999 200
+[23/Dec/2026:06:56:56 "GET /admin/program.php?per=25 200
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+mkdir -p /tmp/ujiprog && cd /tmp/ujiprog && rm -f program.db && sqlite3 program.db < /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server/program.sql 2>&1 | head -3; sqlite3 program.db ".tables"
+python3 - <<'E'
+import sqlite3,hashlib,random
+d=sqlite3.connect('/tmp/ujiprog/program.db')
+for i in range(130):
+    s=hashlib.sha256(str(i).encode()).hexdigest()
+    t='Berbahaya' if i==7 else ('Mencurigakan' if i%40==3 else 'Bersih')
+    h=['','bersih','dikenal','tak-dikenal','berbahaya'][i%5]
+    d.execute("insert into program values(?,?,?,?,?,?,?,?)",(s,'WinSCP.exe' if i==7 else f'prog{i}_%.exe',random.randint(1000,5e7),t,1766400000+i*60,h,'Trojan.X' if h=='berbahaya' else '',1766450000 if h else 0))
+    for k in range(i%4+1): d.execute("insert into terlihat values(?,?,?,?)",(s,f'p{k}',1766400000+i*60+k,'Windows 11 26H2 (build 26300) x64'))
+d.commit()
+E
+sudo chown -R www-data /tmp/ujiprog
+cat > /tmp/ujiprog_harness.php <<'E'
+<?php
+// php harness.php "<query>" [post-json]
+putenv('HJ_PROGRAM_DIR=/tmp/ujiprog');
+[$sid,$cs]=explode(' ',trim(file_get_contents('/tmp/uji_sesi')));
+$_COOKIE['hjsess']=$sid;
+parse_str($argv[1]??'',$_GET);
+$_SERVER['HTTP_HOST']='www.hanyajasa.com';$_SERVER['HTTPS']='on';
+$_SERVER['REQUEST_URI']='/admin/program.php'.(($argv[1]??'')?'?'.$argv[1]:'');
+if(isset($argv[2])){$_SERVER['REQUEST_METHOD']='POST';$_POST=json_decode($argv[2],true)+['_csrf'=>$cs];}else $_SERVER['REQUEST_METHOD']='GET';
+$_REQUEST=$_GET+$_POST;
+register_shutdown_function(function(){foreach(headers_list() as $h) if(stripos($h,'Location')===0) fwrite(STDERR,$h."\n"); fwrite(STDERR,'flash='.json_encode($_SESSION['flash']??null)."\n");});
+chdir('/var/www/html/web/www.hanyajasa.com/admin');
+require '/var/www/html/web/www.hanyajasa.com/admin/program.php';
+E
+echo ok
+```
+
+Hasil:
+
+```
+wal
+batas     buronan   program   tanda     terlihat
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+  File "/usr/lib/python3.12/random.py", line 336, in randint
+    return self.randrange(a, b+1)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/random.py", line 312, in randrange
+    istop = _index(stop)
+            ^^^^^^^^^^^^
+TypeError: 'float' object cannot be interpreted as an integer
+ok
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /tmp/ujiprog && sudo chown -R ubuntu . && python3 - <<'E'
+import sqlite3,hashlib,random
+d=sqlite3.connect('/tmp/ujiprog/program.db')
+for i in range(130):
+    s=hashlib.sha256(str(i).encode()).hexdigest()
+    t='Berbahaya' if i==7 else ('Mencurigakan' if i%40==3 else 'Bersih')
+    h=['','bersih','dikenal','tak-dikenal','berbahaya'][i%5]
+    d.execute("insert into program values(?,?,?,?,?,?,?,?)",(s,'WinSCP.exe' if i==7 else f'prog{i}_%.exe',random.randint(1000,50000000),t,1766400000+i*60,h,'Trojan.X' if h=='berbahaya' else '',1766450000 if h else 0))
+    for k in range(i%4+1): d.execute("insert into terlihat values(?,?,?,?)",(s,f'p{k}',1766400000+i*60+k,'Windows 11 26H2 (build 26300) x64'))
+d.commit()
+E
+sudo chown -R www-data /tmp/ujiprog
+H="sudo -u www-data php7.4 /tmp/ujiprog_harness.php"
+t(){ $H "$1" 2>/dev/null | grep -o "Menampilkan[^<]*\|Tidak ada program yang cocok\.\|aria-current=\"page\">[0-9]*\|alert err\">[^<]*" | tr '\n' ' '; echo " <= $1"; }
+t ""; t "per=50&hal=2"; t "hal=999"; t "q=winscp"; t "q=8fdc33"; t "q=%25"; t "q=_%25"; t "tingkat=Berbahaya"; t "hasil=belum"; t "hasil=berbahaya&urut=nama"; t "q=Trojan"; t "urut=xx&per=7"
+$H "" 2>/dev/null | grep -o 'href="[^"]*hal=[0-9]*"\|class="kosong"' | tr '\n' ' '; echo
+$H "hal=3" 2>/dev/null | grep -o '<b>[0-9.]*</b><small>[^<]*\|<b>[0-9.]* <i>[^<]*</i></b><small>[^<]*'
+```
+
+Hasil:
+
+```
+Menampilkan 1–25 dari 130 program aria-current="page">1  <= 
+Menampilkan 51–100 dari 130 program aria-current="page">2  <= per=50&hal=2
+Menampilkan 126–130 dari 130 program aria-current="page">6  <= hal=999
+Menampilkan 1–6 dari 6 program  <= q=winscp
+Tidak ada program yang cocok.  <= q=8fdc33
+Menampilkan 1–25 dari 129 program aria-current="page">1  <= q=%25
+Menampilkan 1–25 dari 129 program aria-current="page">1  <= q=_%25
+Menampilkan 1–1 dari 1 program  <= tingkat=Berbahaya
+Menampilkan 1–25 dari 26 program aria-current="page">1  <= hasil=belum
+Menampilkan 1–25 dari 26 program aria-current="page">1  <= hasil=berbahaya&urut=nama
+Menampilkan 1–25 dari 33 program aria-current="page">1  <= q=Trojan
+Menampilkan 1–25 dari 130 program aria-current="page">1  <= urut=xx&per=7
+href="/admin/program.php?hal=2" href="/admin/program.php?hal=3" class="kosong" href="/admin/program.php?hal=6" href="/admin/program.php?hal=2" 
+<b>130</b><small>Program tercatat
+<b>4</b><small>Komputer mengirim
+<b>1 <i>+ 4 curiga</i></b><small>Dinilai berbahaya oleh aplikasi
+<b>26 <i>· 26 belum dicek</i></b><small>Temuan pencocokan server
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Ada satu bug: kata "winscp" juga mencocokkan hash yang diawali "c", karena huruf non-heksa dibuang dulu. Memperbaiki: hash hanya dicari bila teksnya seluruhnya heksa.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0/server/www.hanyajasa.com/admin; python3 - <<'E'
+p='program.php';s=open(p).read()
+old="""        $di[] = "(p.nama LIKE ? ESCAPE '\\\\' OR p.sha LIKE ? OR p.rincian LIKE ? ESCAPE '\\\\')";
+        $suka = '%' . addcslashes($f['q'], '%_\\\\') . '%';
+        array_push($isi, $suka, strtolower(preg_replace('/[^0-9a-fA-F]/', '', $f['q']) ?: '-') . '%', $suka);"""
+new="""        // Awal hash dicari hanya bila teksnya seluruhnya heksadesimal (min. 4 karakter)
+        $hex = preg_match('/^[0-9a-f]{4,64}$/iD', $f['q']) ? strtolower($f['q']) . '%' : '-';
+        $di[] = "(p.nama LIKE ? ESCAPE '\\\\' OR p.rincian LIKE ? ESCAPE '\\\\' OR p.sha LIKE ?)";
+        $suka = '%' . addcslashes($f['q'], '%_\\\\') . '%';
+        array_push($isi, $suka, $suka, $hex);"""
+assert old in s; s=s.replace(old,new); open(p,'w').write(s)
+E
+grep -n "hex\|suka" program.php; php7.4 -l program.php && sudo install -o ubuntu -g www-data -m 644 program.php /var/www/html/web/www.hanyajasa.com/admin/program.php
+H="sudo -u www-data php7.4 /tmp/ujiprog_harness.php"
+t(){ $H "$1" 2>/dev/null | grep -o "Menampilkan[^<]*\|Tidak ada program yang cocok\.\|<b>WinSCP[^<]*" | tr '\n' ' '; echo " <= $1"; }
+S7=$(echo -n 7 | sha256sum | cut -c1-10); t "q=winscp"; t "q=$S7"; t "q=WinSCP.exe"; t "q=%25"
+```
+
+Hasil:
+
+```
+82:        $hex = preg_match('/^[0-9a-f]{4,64}$/iD', $f['q']) ? strtolower($f['q']) . '%' : '-';
+84:        $suka = '%' . addcslashes($f['q'], '%_\\') . '%';
+85:        array_push($isi, $suka, $suka, $hex);
+No syntax errors detected in program.php
+Menampilkan 1–1 dari 1 program <b>WinSCP.exe  <= q=winscp
+Menampilkan 1–1 dari 1 program <b>WinSCP.exe  <= q=7902699be4
+Menampilkan 1–1 dari 1 program <b>WinSCP.exe  <= q=WinSCP.exe
+Menampilkan 1–25 dari 129 program  <= q=%25
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Now testing the management actions (change tingkat, re-check, request sample, delete, invalid CSRF).
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+H="sudo -u www-data php7.4 /tmp/ujiprog_harness.php"; S=$(echo -n 7 | sha256sum | cut -c1-64); D=/tmp/ujiprog/program.db
+q(){ sudo sqlite3 $D "$1"; }
+$H "tingkat=Berbahaya&hal=1" "{\"op\":\"tingkat\",\"sha\":\"$S\",\"nilai\":\"Bersih\"}" >/dev/null; q "select tingkat from program where sha='$S'"
+$H "" "{\"op\":\"tingkat\",\"sha\":\"$S\",\"nilai\":\"Hacker\"}" >/dev/null
+$H "" "{\"op\":\"cek\",\"sha\":\"$S\"}" >/dev/null; q "select hasil,dicek from program where sha='$S'"
+$H "" "{\"op\":\"sampel\",\"sha\":\"$S\"}" >/dev/null; q "select count(*) from buronan"
+$H "" "{\"op\":\"sampel\",\"sha\":\"$S\"}" >/dev/null
+$H "" "{\"op\":\"hapus\",\"sha\":\"$S\"}" >/dev/null; q "select count(*) from program where sha='$S'; select count(*) from terlihat where sha='$S'"
+$H "" "{\"op\":\"tingkat\",\"sha\":\"zz\"}" >/dev/null
+sudo -u www-data php7.4 -r '$argv=[0,"","{}"];' ; $H "" "{\"op\":\"hapus\",\"sha\":\"$S\",\"_csrf\":\"salah\"}" 2>&1 | tail -2
+# sesi tanpa login → dialihkan
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://www.hanyajasa.com/admin/program.php
+```
+
+Hasil:
+
+```
+flash={"ok":"Tingkat diubah menjadi Bersih. Kiriman berikutnya dari aplikasi tidak menimpanya."}
+Bersih
+flash={"ok":"Tingkat diubah menjadi Bersih. Kiriman berikutnya dari aplikasi tidak menimpanya.","err":"Tingkat tidak dikenal."}
+flash={"ok":"Hasil pencocokan dikosongkan. Hash ini dicek ulang pada pencocokan harian berikutnya (sekitar 05.43 WIB).","err":"Tingkat tidak dikenal."}
+|0
+flash={"ok":"Hasil pencocokan dikosongkan. Hash ini dicek ulang pada pencocokan harian berikutnya (sekitar 05.43 WIB).","err":"Tidak bisa diminta: berkasnya 31 MB, batas kirim 20 MB (WinSCP.exe)."}
+0
+flash={"ok":"Hasil pencocokan dikosongkan. Hash ini dicek ulang pada pencocokan harian berikutnya (sekitar 05.43 WIB).","err":"Tidak bisa diminta: berkasnya 31 MB, batas kirim 20 MB (WinSCP.exe)."}
+flash={"ok":"Catatan dihapus. Akan muncul lagi bila ada komputer yang mengirim hash ini lagi.","err":"Tidak bisa diminta: berkasnya 31 MB, batas kirim 20 MB (WinSCP.exe)."}
+0
+0
+flash={"ok":"Catatan dihapus. Akan muncul lagi bila ada komputer yang mengirim hash ini lagi.","err":"SHA-256 harus 64 karakter heksadesimal."}
+Sesi kedaluwarsa. Silakan muat ulang halaman dan coba lagi.flash={"ok":"Catatan dihapus. Akan muncul lagi bila ada komputer yang mengirim hash ini lagi.","err":"SHA-256 harus 64 karakter heksadesimal."}
+302 https://www.hanyajasa.com/admin/login.php
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+H="sudo -u www-data php7.4 /tmp/ujiprog_harness.php"; D=/tmp/ujiprog/program.db; S=$(sudo sqlite3 $D "select sha from program where ukuran<20000000 limit 1"); $H "" "{\"op\":\"sampel\",\"sha\":\"$S\"}" 2>&1 >/dev/null | tail -1 | cut -c1-200; sudo sqlite3 $D "select count(*) from buronan"; $H "" 2>/
+# tampilan cek: ada HTML rusak?
+$H "per=100" 2>/dev/null > /tmp/ujiprog/hal.html; python3 -c "
+import html.parser,sys
+class P(html.parser.HTMLParser):
+  def __init__(s): super().__init__(); s.st=[]
+  def handle_starttag(s,t,a):
+    if t not in ('input','br','meta','link','img','option','hr'): s.st.append(t)
+  def handle_endtag(s,t):
+    if t in ('option',): return
+    if s.st and s.st[-1]==t: s.st.pop()
+    else: print('tidak seimbang',t,s.st[-3:]); 
+p=P(); p.feed(open('/tmp/ujiprog/hal.html').read()); print('sisa',p.st)"
+```
+
+Hasil:
+
+```
+Exit code 1
+flash={"ok":"Ditambahkan. Aplikasi pengguna memeriksa daftar ini tiap jam.\nStatistik: prog39_%.exe, terlihat di 4 komputer (Windows 11: 4).\n","err":"SHA-256 harus 64 karakter heksadesimal."}
+1
+1
+Traceback (most recent call last):
+  File "<string>", line 11, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/ujiprog/hal.html'
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+sudo -u www-data php7.4 /tmp/ujiprog_harness.php "per=100" 2>/dev/null > /tmp/hal_uji.html; python3 -c "
+import html.parser
+class P(html.parser.HTMLParser):
+  def __init__(s): super().__init__(); s.st=[]; s.err=0
+  def handle_starttag(s,t,a):
+    if t not in ('input','br','meta','link','img','option','hr','path','svg','circle','rect','line','polyline','polygon'): s.st.append(t)
+  def handle_endtag(s,t):
+    if t in ('option','path','svg','circle','rect','line','polyline','polygon'): return
+    if s.st and s.st[-1]==t: s.st.pop()
+    else: s.err+=1; print('tidak seimbang',t,s.st[-3:]) if s.err<5 else 0
+p=P(); p.feed(open('/tmp/hal_uji.html').read()); print('sisa',p.st,'galat',p.err)"; grep -c "<tr>" /tmp/hal_uji.html
+```
+
+Hasil:
+
+```
+sisa [] galat 0
+101
+```
+
+</details>
+
+### 🤖 Asisten
+
+Semua uji lulus. Membersihkan data uji dan sesi uji.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+SID=$(cut -d' ' -f1 /tmp/uji_sesi); sudo rm -f /var/lib/php/sessions/sess_$SID /tmp/uji_sesi /tmp/ujiprog_harness.php /tmp/hal_uji.html /tmp/p1.html; sudo rm -rf /tmp/ujiprog; sudo sqlite3 /var/lib/hanyajasa-program/program.db "select count(*) from program; select count(*) from buronan"; cd /home/ub
+```
+
+Hasil:
+
+```
+0
+3
+ M server/pasang.sh
+?? server/www.hanyajasa.com/admin/program.php
+ admin/partials/layout.php | 1 +
+ 1 file changed, 1 insertion(+)
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Halaman baru **Statistik Antivirus** sudah terpasang di https://www.hanyajasa.com/admin/program.php. Menunya ada di sidebar admin, di atas "Buronan Antivirus".
+
+**Penting:** halaman itu sekarang kosong. Basis data statistik di server terhapus pada 23 Des 06:55:49 WIB, sebelum halaman ini dipasang. Pada detik itu ada kiriman dari aplikasi 0.6.0. Kemungkinan besar "Kirim statistik ke HanyaJasa" di PC Anda dimatikan, karena mematikannya menghapus semua data dari komputer itu di server. Bila Anda menyalakannya lagi, data akan terisi pada kiriman berikutnya. Karena itu saya menguji halaman ini dengan 130 data contoh di basis data terpisah, bukan dengan data asli.
+
+**Isi halaman**
+- **Ringkasan:** jumlah program, jumlah komputer yang mengirim, program yang dinilai Berbahaya atau Mencurigakan oleh aplikasi, dan temuan pencocokan server. Kotak ringkasan bisa diklik untuk langsung menyaring.
+- **Saringan:** cari nama berkas, awal hash (minimal 4 karakter), atau nama ancaman. Bisa disaring menurut tingkat dari aplikasi dan hasil pencocokan server, lalu diurutkan (komputer terbanyak, terbaru, terlama, nama, ukuran).
+- **Pagination:** 25, 50, atau 100 per halaman, dengan tombol Sebelumnya/Berikutnya dan nomor halaman seperti `1 … 4 5 [6] 7 8 … 20`. Saringan tetap terbawa saat pindah halaman.
+- **Tiap baris:** nama, ukuran, SHA-256, jumlah komputer per versi Windows, waktu pertama terlihat, tingkat dari aplikasi, dan hasil pencocokan server. Ada juga tanda bila hash itu sudah di Database Virus atau di daftar buronan.
+- **Tombol "Kelola" per baris:**
+  - **Ubah tingkat:** ini cara mengembalikan WinSCP.exe menjadi Bersih. Kiriman berikutnya dari aplikasi tidak menimpanya.
+  - **Cek ulang di server:** hash dicek lagi pada pencocokan harian sekitar 05.43 WIB.
+  - **Masukkan ke database virus**, **Minta sampel** (tidak muncul untuk berkas di atas 20 MB), **Hapus catatan**, dan tautan VirusTotal.
+
+**Hasil uji**
+- Pagination benar di halaman pertama, tengah, dan terakhir. Nomor halaman yang terlalu besar diarahkan ke halaman terakhir.
+- Pencarian nama, awal hash, dan nama ancaman benar, termasuk untuk karakter `%` dan `_`.
+- Kelima aksi Kelola berjalan dan tercatat di basis data contoh.
+- Isian yang tidak sah ditolak, dan kiriman tanpa token CSRF yang benar juga ditolak.
+- Pengunjung yang belum login dialihkan ke halaman login.
+- Struktur HTML dengan 100 baris rapi.
+- Satu bug ketemu dan sudah diperbaiki: kata "winscp" sempat ikut mencocokkan hash yang berawalan "c".
+- Data uji dan sesi uji sudah dihapus.
+- Tampilannya belum saya lihat secara visual karena di VPS tidak ada browser. Mohon dicek sekali di HP atau PC Anda.
+
+**Belum di-commit:**
+- Repo HanyaJasa_Antivirus: `server/www.hanyajasa.com/admin/program.php` (baru) dan `server/pasang.sh` (langkah pemasangan halaman ini).
+- Repo situs: satu baris menu di `admin/partials/layout.php`.
+
+Mau saya commit dan push ketiga berkas itu: halaman Statistik Antivirus dan pasang.sh ke repo HanyaJasa_Antivirus, serta baris menunya ke repo situs www.hanyajasa.com?
+
+---
+
+## 🧑 Pengguna (2026-12-23 00:26 UTC)
+
+Ya, commit dan push
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0 && git fetch -q origin && git status -sb | head -3 && git log --oneline -1 origin/main; cd /var/www/html/web/www.hanyajasa.com && git fetch -q origin && git status -sb | head -2 && git remote -v | head -1 && git log --oneline -3 && git log --oneline -1 
+```
+
+Hasil:
+
+```
+## main...origin/main
+ M server/pasang.sh
+?? server/www.hanyajasa.com/admin/program.php
+806ca08 Arsip percakapan 23 Des 2026: sampel buronan, Database Virus, rilis v0.6.0
+## main...origin/main
+ M .htaccess
+origin	git@github.com:ryanbekabe/hanyajasa.com_2026.git (fetch)
+921381c Menu admin: Database Virus
+bdaf21e Menu admin: Buronan Antivirus
+37a6739 Cadangan database 2026-12-23
+921381c Menu admin: Database Virus
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+### 🤖 Asisten
+
+Antivirus repo: new branch plus a draft PR. Site repo: commit only the menu line directly to main, as with the previous menu commits, so the live webroot doesn't switch branches.
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0 && git checkout -q -b fitur-statistik-admin && git add server/pasang.sh server/www.hanyajasa.com/admin/program.php && git commit -q -F - <<'E' && git log --oneline -1 && git show --stat HEAD | tail -3
+Admin Statistik Antivirus: daftar program dengan saringan dan halaman
+
+admin/program.php menampilkan isi statistik program (api/program.php):
+ringkasan, pencarian nama/awal hash/nama ancaman, saringan tingkat dan
+hasil pencocokan, urutan, 25/50/100 per halaman. Kelola per baris: ubah
+tingkat (mis. mengembalikan tanda Saya.* menjadi Bersih), cek ulang di
+server, masukkan ke database virus, minta sampel, hapus catatan.
+Dipasang lewat server/pasang.sh; menunya di repo situs.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+E
+for i in 1 2 3 4; do git push -q -u origin fitur-statistik-admin && break; sleep $((i*2)); done; git status -sb | head -1
+```
+
+Hasil:
+
+```
+402180d Admin Statistik Antivirus: daftar program dengan saringan dan halaman
+ server/pasang.sh                           |   5 +
+ server/www.hanyajasa.com/admin/program.php | 211 +++++++++++++++++++++++++++++
+ 2 files changed, 216 insertions(+)
+remote: 
+remote: Create a pull request for 'fitur-statistik-admin' on GitHub by visiting:        
+remote:      https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/new/fitur-statistik-admin        
+remote: 
+## fitur-statistik-admin...origin/fitur-statistik-admin
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /var/www/html/web/www.hanyajasa.com && git add admin/partials/layout.php && git diff --cached --stat && git commit -q -m "Menu admin: Statistik Antivirus
+
+Co-Authored-By: Claude <noreply@anthropic.com>" && for i in 1 2 3 4; do git push -q origin main && break; sleep $((i*2)); done; git status -sb | head -1; git log --oneline -1
+```
+
+Hasil:
+
+```
+ admin/partials/layout.php | 1 +
+ 1 file changed, 1 insertion(+)
+## main...origin/main
+2fce1f4 Menu admin: Statistik Antivirus
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+cd /home/ubuntu/git/HanyaJasa_Antivirus-v0.5.0 && ls .github/pull_request_template.md .github/PULL_REQUEST_TEMPLATE* 2>/dev/null; gh pr create --draft --base main --head fitur-statistik-admin --title "Admin Statistik Antivirus: daftar program dengan saringan dan halaman" --body "$(cat <<'E'
+## Ringkasan
+Halaman admin baru `www.hanyajasa.com/admin/program.php` untuk mempelajari dan mengelola statistik program yang dikirim aplikasi (isi `api/program.php`).
+
+- Ringkasan: jumlah program, komputer, dinilai berbahaya/mencurigakan, temuan pencocokan server
+- Cari nama berkas, awal hash (min. 4 karakter heksa), atau nama ancaman; saringan tingkat (aplikasi) dan hasil pencocokan server; urutan; 25/50/100 per halaman dengan nomor halaman
+- Kelola per baris: ubah tingkat (mis. mengembalikan tanda `Saya.*` menjadi Bersih; `INSERT OR IGNORE` di api/program.php membuat kiriman berikutnya tidak menimpanya), cek ulang di server, masukkan ke database virus, minta sampel, hapus catatan, tautan VirusTotal
+- `server/pasang.sh` ikut memasang halaman ini; baris menunya ada di repo situs (2fce1f4)
+
+## Pengujian
+- Sudah terpasang di server; diuji dengan 130 data contoh di basis data terpisah: halaman awal/tengah/akhir, nomor halaman di luar batas, pencarian (termasuk `%` dan `_`), semua aksi Kelola, isian tidak sah, CSRF salah, akses tanpa login → login
+- Tampilan visual belum diperiksa di peramban
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+E
+)"
+```
+
+Hasil:
+
+```
+https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/7
+Shell cwd was reset to /home/ubuntu/workspace
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+(pembaruan memori pribadi — tidak diarsipkan)
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+### 🤖 Asisten
+
+Sudah di-commit dan di-push ke dua repo:
+
+- **HanyaJasa_Antivirus:** commit `402180d` berisi `admin/program.php` dan `server/pasang.sh`. Saya taruh di cabang baru `fitur-statistik-admin`, tidak langsung ke `main`, dan sudah dibuat **PR draft #7**: https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/7
+- **hanyajasa.com_2026:** commit `2fce1f4` (baris menu "Statistik Antivirus") langsung ke `main`, sama seperti commit menu Buronan dan Database Virus sebelumnya.
+
+Di repo situs hanya berkas menu itu yang ikut. Perubahan lain yang belum di-commit di sana (`.htaccess`) tidak saya sentuh.
+
+Halaman ini sudah berjalan di www.hanyajasa.com, jadi PR #7 tinggal di-merge setelah Anda memeriksa tampilannya.
+
+---
+
+## 🧑 Pengguna (2026-12-23 00:45 UTC)
+
+Arsipkan percakapan ini agar masuk ke repo untuk saya pelajari riwayat pengembangan, lalu commit dan push
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
+
+<details><summary>🔧 Bash — </summary>
+
+```bash
+
+```
+
+Hasil:
+
+```
+(keluaran berisi memori pribadi/konfigurasi server — tidak diarsipkan)
+```
+
+</details>
