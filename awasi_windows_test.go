@@ -82,7 +82,8 @@ func TestPerilakuWindows(t *testing.T) {
 			}
 			time.Sleep(20 * time.Millisecond)
 		}
-		t.Fatalf("tidak dibekukan: %+v", l.daftarVirus())
+		ok, g := l.keadaanSeketika()
+		t.Fatalf("tidak dibekukan (pengawasan %v %q): %+v", ok, g, l.daftarVirus())
 		return TindakanVirus{}
 	}
 

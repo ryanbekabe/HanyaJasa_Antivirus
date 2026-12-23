@@ -14,6 +14,8 @@ func TestAwasiWindows(t *testing.T) {
 	if !Admin() {
 		t.Skip("butuh Administrator")
 	}
+	// paket uji lain berjalan bersamaan dan memakai sesi aslinya
+	namaSesiProses, guidSesiProses.Data1 = "HanyaJasaAV-Proses-Uji", guidSesiProses.Data1+1
 	for putaran := 0; putaran < 2; putaran++ { // sesi harus bisa dibuka lagi setelah ditutup
 		ctx, batal := context.WithCancel(context.Background())
 		siap, usai, kabar := make(chan struct{}), make(chan error, 1), make(chan KejadianProses, 10000)
