@@ -79,14 +79,14 @@ func BacaJejak(teks string, cocok func(berkas string) bool) []JejakTulis {
 }
 
 // MilikWindows: program di folder Windows tidak boleh dikarantina atau dipercaya selamanya, karena
-// powershell.exe dan sejenisnya bisa ditumpangi program lain.
+// powershell.exe dan sejenisnya bisa ditumpangi program lain. C:\Windows\Temp tidak dihitung: siapa pun bisa menulis di sana.
 func MilikWindows(j string) bool {
 	r := os.Getenv("SystemRoot")
 	if r == "" {
 		r = `C:\Windows`
 	}
 	j, r = strings.ToLower(strings.ReplaceAll(j, "/", `\`)), strings.ToLower(strings.TrimRight(r, `\`))+`\`
-	return strings.HasPrefix(j, r)
+	return strings.HasPrefix(j, r) && !strings.HasPrefix(j, r+`temp\`)
 }
 
 // ProsesInti: membekukan atau mematikannya membuat Windows macet atau mati mendadak.

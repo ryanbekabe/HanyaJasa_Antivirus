@@ -3,7 +3,7 @@
 Antivirus + **Internet Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
 Unduhan ZIP ±6 MB; aplikasinya memasang dirinya sendiri dan antarmukanya berupa dasbor di peramban
 (`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
-Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.6.1**
+Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.7.0**
 ([riwayat versi](#riwayat-versi)).
 
 > ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
@@ -24,7 +24,8 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.6.1*
 | Pindai terjadwal | **bawaan mati**; pindai cepat tiap hari atau tiap minggu, jadwal yang terlewat dijalankan setelah komputer menyala |
 | Perlindungan waktu-nyata | folder rawan dipantau tiap 3 detik; berkas baru dipindai setelah selesai diunduh |
 | Flashdisk | dipindai saat dicolok; folder yang disembunyikan virus shortcut ditampilkan lagi |
-| Program berjalan | hash program yang berjalan dicatat tiap menit di komputer itu dan ikut dipindai (dilaporkan, tidak dikarantina otomatis) |
+| Program berjalan | hash program yang berjalan dicatat tiap 15 detik di komputer itu dan ikut dipindai |
+| Hentikan virus aktif | **Berbahaya**: semua proses dari berkas itu dan proses yang dijalankannya dibekukan bersamaan, dimatikan, lalu berkasnya dikarantina (bila terkunci: dihapus saat komputer dinyalakan ulang) dan entri startup-nya ditawarkan untuk dimatikan. **Mencurigakan**: dibekukan, pengguna memilih Matikan atau Lanjutkan. Program di folder Windows hanya dilaporkan; proses inti Windows tidak pernah dihentikan. Skrip dan kode yang menumpang di proses lain belum ditangani |
 | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
 | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
 | Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
@@ -240,6 +241,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.7.0 | Virus yang sedang berjalan dihentikan beserta proses anaknya; yang mencurigakan dibekukan lalu ditanyakan |
 | 0.6.1 | Statistik: alamat IP pengirim disimpan dengan persetujuan baru; halaman admin Komputer Pengirim dengan asal IP (negara & provider dari basis data offline [DB-IP Lite](https://db-ip.com), CC BY 4.0) |
 | 0.6.0 | Pelacak pelaku ransomware (bekukan, matikan & karantina), laporan darurat, sampel buronan, database virus lewat halaman admin, versi Windows pada sampel & statistik |
 | 0.5.0 | Perisai Ransomware, Pemeriksaan Keamanan, pindai terjadwal |

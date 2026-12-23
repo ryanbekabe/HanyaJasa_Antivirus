@@ -15,6 +15,9 @@ var (
 	ntdll           = syscall.NewLazyDLL("ntdll.dll")
 	procBekukan     = ntdll.NewProc("NtSuspendProcess")
 	procLanjutkan   = ntdll.NewProc("NtResumeProcess")
+	procAturProses  = ntdll.NewProc("NtSetInformationProcess")
+	procKritis      = kernel32.NewProc("IsProcessCritical")
+	procPindah      = kernel32.NewProc("MoveFileExW")
 	procTanyaAudit  = advapi32.NewProc("AuditQuerySystemPolicy")
 	procAturAudit   = advapi32.NewProc("AuditSetSystemPolicy")
 	procBebasAudit  = advapi32.NewProc("AuditFree")
@@ -188,6 +191,40 @@ func LanjutkanProses(pid int, jalur string, mulai int64) error {
 	return nil
 }
 
+func kritis(h syscall.Handle) bool {
+	var k int32
+	return procKritis.Find() == nil && func() bool { r, _, _ := procKritis.Call(uintptr(h), uintptr(unsafe.Pointer(&k))); return r != 0 }() && k != 0
+}
+
+// lepasKritis mencabut tanda "kritis" yang dipasang malware agar Windows bluescreen saat prosesnya dimatikan.
+// Proses inti Windows tidak pernah sampai ke sini (ditolak bukaProses).
+func lepasKritis(pid int, h syscall.Handle) error {
+	if !kritis(h) {
+		return nil
+	}
+	x, err := syscall.OpenProcess(0x200, false, uint32(pid)) // PROCESS_SET_INFORMATION; h masih terbuka, jadi PID-nya tidak bisa dipakai ulang
+	if err != nil {
+		return ErrProsesKritis
+	}
+	defer syscall.CloseHandle(x)
+	var mati uint32
+	procAturProses.Call(uintptr(x), 29, uintptr(unsafe.Pointer(&mati)), 4) // ProcessBreakOnTermination
+	if kritis(h) {
+		return ErrProsesKritis
+	}
+	return nil
+}
+
+// HapusSaatNyala meminta Windows menghapus berkas saat komputer dinyalakan ulang. Butuh Administrator.
+func HapusSaatNyala(j string) error {
+	p, err := syscall.UTF16PtrFromString(j)
+	if err != nil {
+		return err
+	}
+	r, _, err := procPindah.Call(uintptr(unsafe.Pointer(p)), 0, 4) // MOVEFILE_DELAY_UNTIL_REBOOT
+	return galatWin(r, err)
+}
+
 // MatikanProses mengakhiri proses dan menunggu sampai benar-benar berhenti.
 func MatikanProses(pid int, jalur string, mulai int64) error {
 	h, _, err := bukaProses(pid, jalur, mulai, time.Time{})
@@ -195,6 +232,9 @@ func MatikanProses(pid int, jalur string, mulai int64) error {
 		return err
 	}
 	defer syscall.CloseHandle(h)
+	if err := lepasKritis(pid, h); err != nil {
+		return err
+	}
 	if err := syscall.TerminateProcess(h, 1); err != nil {
 		return err
 	}

@@ -100,6 +100,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
 			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
 			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik_ip": k.StatistikIP, "statistik": k.Statistik,
+			"matikan_virus": k.MatikanVirus, "virus": l.daftarVirus(),
 			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
 			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
 		})
@@ -259,6 +260,23 @@ func (l *Layanan) rute() *http.ServeMux {
 		kirimJSON(w, map[string]bool{"ok": true})
 	})
 
+	m.HandleFunc("POST /api/virus", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			ID   int    `json:"id"`
+			Aksi string `json:"aksi"`
+		}
+		if bacaJSON(r, &q) != nil {
+			kirimGalat(w, 400, "permintaan salah")
+			return
+		}
+		p, err := l.tindakVirus(q.ID, q.Aksi)
+		if err != nil {
+			kirimGalat(w, 400, err.Error())
+			return
+		}
+		kirimJSON(w, map[string]string{"pesan": p})
+	})
+
 	m.HandleFunc("POST /api/sampel", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
 			ID      string `json:"id"`
@@ -349,6 +367,12 @@ func (l *Layanan) rute() *http.ServeMux {
 			pesan = "Pencatatan program berjalan DIMATIKAN"
 			if q.Aktif {
 				pesan = "Pencatatan program berjalan AKTIF"
+			}
+		case "matikan_virus":
+			l.kfg.Ubah(func(k *Konfigurasi) { k.MatikanVirus = q.Aktif })
+			pesan = "Virus yang sedang berjalan hanya akan DILAPORKAN"
+			if q.Aktif {
+				pesan = "Virus yang sedang berjalan akan dihentikan"
 			}
 		case "ransomware":
 			var err error

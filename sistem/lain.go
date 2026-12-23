@@ -69,3 +69,5 @@ func JejakUmpan([]string, time.Time) ([]JejakTulis, error) { return nil, errWind
 func BekukanProses(int, string, time.Time) (int64, error)  { return 0, errWindows }
 func LanjutkanProses(int, string, int64) error             { return errWindows }
 func MatikanProses(int, string, int64) error               { return errWindows }
+func DaftarProses() ([]Proses, error)                      { return nil, errWindows }
+func HapusSaatNyala(string) error                          { return errWindows }

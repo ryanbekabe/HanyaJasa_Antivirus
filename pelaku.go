@@ -305,13 +305,7 @@ func (l *Layanan) tindakPelaku(idPelaku int, aksi string) (string, error) {
 		}
 		var it mesin.ItemKarantina
 		var err error
-		for n := 0; n < 5; n++ { // Windows melepas berkas program sesaat setelah prosesnya berhenti
-			if it, err = l.karantina.Masukkan(p.Jalur, "Dugaan ransomware", p.SHA256); err == nil || os.IsNotExist(err) {
-				break
-			}
-			time.Sleep(400 * time.Millisecond)
-		}
-		if err != nil {
+		if it, _, err = l.karantinaSetelahMati(p.Jalur, "Dugaan ransomware", p.SHA256); err != nil {
 			p.Ket = "Berkasnya gagal dikarantina: " + err.Error()
 			simpan()
 			return p.Nama + " dimatikan. " + p.Ket, nil

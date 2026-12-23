@@ -27,7 +27,7 @@ var urlProgram = "https://www.hanyajasa.com/api/program.php"
 const (
 	maksProgram  = 5000 // catatan terlama dibuang
 	maksKirim    = 500  // hash per kiriman
-	jedaProgram  = time.Minute
+	jedaProgram  = 15 * time.Second
 	formatWaktu  = "2006-01-02 15:04:05"
 	statistikYa  = "ya"
 	statistikTak = "tidak"
@@ -119,8 +119,8 @@ func (l *Layanan) urutProgram() []*CatatanProgram {
 	return d
 }
 
-// catatProgram mencatat hash semua program yang sedang berjalan dan memindainya. Program yang terdeteksi
-// hanya dilaporkan, tidak dikarantina otomatis: berkasnya sedang dipakai dan bisa milik Windows.
+// catatProgram mencatat hash semua program yang sedang berjalan dan memindainya. Yang terdeteksi diserahkan ke
+// virusBerjalan pada setiap putaran, karena program yang sudah pernah dipindai bisa dijalankan lagi.
 func (l *Layanan) catatProgram(ctx context.Context, jalur []string, jeda time.Duration) {
 	p := &l.program
 	basis := l.pemindai.Basis()
@@ -163,12 +163,20 @@ func (l *Layanan) catatProgram(ctx context.Context, jalur []string, jeda time.Du
 			x.Nama, x.Jalur, x.Tingkat, x.Ancaman = filepath.Base(j), j, h.Tingkat, h.Ancaman
 			p.mu.Unlock()
 			baru = true
-			if lapor {
-				l.catat("ancaman", "[program berjalan] %s %s: %s — belum dikarantina (periksa di dasbor)", h.Tingkat, h.Ancaman, j)
-				l.ancamanBaru.Store(true)
-				sistem.Notifikasi("Program "+h.Tingkat+" sedang berjalan", fmt.Sprintf("%s\n%s\nPeriksa di menu Program Berjalan.", h.Ancaman, filepath.Base(j)), true)
+			if h.Ancam() {
+				l.virusBerjalan(h, lapor)
 			}
 			time.Sleep(jeda)
+		} else {
+			p.mu.Lock()
+			h := mesin.Hasil{Jalur: j, SHA256: c.sha}
+			if x := p.d[c.sha]; x != nil {
+				h.Tingkat, h.Ancaman = x.Tingkat, x.Ancaman
+			}
+			p.mu.Unlock()
+			if h.Ancam() {
+				l.virusBerjalan(h, false)
+			}
 		}
 		jalan[c.sha] = true
 	}
@@ -212,7 +220,7 @@ func (l *Layanan) kosongkanProgram() error {
 	return l.simpanProgram()
 }
 
-// programBerkala mencatat tiap menit dan sekali sejam mengirim statistik (bila disetujui) dan memeriksa buronan.
+// programBerkala mencatat tiap jedaProgram dan sekali sejam mengirim statistik (bila disetujui) dan memeriksa buronan.
 func (l *Layanan) programBerkala(ctx context.Context) {
 	tunggu := func(d time.Duration) bool {
 		select {
@@ -231,6 +239,7 @@ func (l *Layanan) programBerkala(ctx context.Context) {
 			if j, err := sistem.ProgramBerjalan(); err == nil {
 				l.catatProgram(ctx, j, 200*time.Millisecond)
 			}
+			l.segarkanVirus()
 		}
 		if time.Since(kirim) >= time.Hour {
 			kirim = time.Now()
