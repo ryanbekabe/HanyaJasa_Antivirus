@@ -212,6 +212,17 @@ func (l *Layanan) rute() *http.ServeMux {
 				return
 			}
 			kirimJSON(w, map[string]bool{"ok": true})
+		case "batal":
+			if len(q.Baris) != 1 {
+				kirimGalat(w, 400, "permintaan salah")
+				return
+			}
+			pesan, err := l.batalTanda(q.Baris[0])
+			if err != nil {
+				kirimGalat(w, 400, err.Error())
+				return
+			}
+			kirimJSON(w, map[string]string{"ok": pesan})
 		case "hash":
 			h, err := mesin.HashBerkas(strings.Trim(strings.TrimSpace(q.Jalur), `"`))
 			if err != nil {
@@ -230,7 +241,7 @@ func (l *Layanan) rute() *http.ServeMux {
 		l.program.mu.Lock()
 		galat := l.program.galat
 		l.program.mu.Unlock()
-		kirimJSON(w, map[string]any{"daftar": d, "statistik": k.Statistik, "galat": galat,
+		kirimJSON(w, map[string]any{"daftar": d, "saya": l.hashSaya(), "statistik": k.Statistik, "galat": galat,
 			"menunggu_hapus": k.Statistik == statistikTak && k.StatistikID != ""})
 	})
 	m.HandleFunc("GET /api/program/pratinjau", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.calonStatistik()) })
