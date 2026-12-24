@@ -129,7 +129,9 @@ func (p *Pemindai) PindaiBerkas(jalur string) Hasil {
 	p.nilaiTandaTangan(&h, f, kepala)
 
 	// Periksa isi arsip ZIP (satu tingkat, dengan batas ukuran agar aman dari bom zip).
-	if !h.Ancam() && !p.Basis().Aman[h.SHA256] && int64(len(kepala)) == h.Ukuran && bytes.HasPrefix(kepala, []byte("PK\x03\x04")) {
+	// Juga bila ZIP-nya sendiri sudah terdeteksi: entri tanpa kompresi (stored) memperlihatkan isinya
+	// apa adanya, sehingga pola cocok di ZIP-nya; nama entri tetap perlu ditunjukkan.
+	if !p.Basis().Aman[h.SHA256] && int64(len(kepala)) == h.Ukuran && bytes.HasPrefix(kepala, []byte("PK\x03\x04")) {
 		p.pindaiZip(&h, kepala)
 	}
 	if h.Ancam() {
@@ -162,12 +164,13 @@ func (p *Pemindai) pindaiZip(h *Hasil, data []byte) {
 		sum := sha256.Sum256(isi)
 		d := Hasil{SHA256: hex.EncodeToString(sum[:])}
 		p.analisis(&d, filepath.Base(ze.Name), ze.Name, isi)
-		if d.Skor > h.Skor {
+		// Skor sama dengan ancaman yang sama: deteksi di ZIP berasal dari entri ini, tunjukkan entrinya.
+		if d.Skor > h.Skor || (d.Skor == h.Skor && d.Ancaman != "" && d.Ancaman == h.Ancaman) {
 			h.Tingkat, h.Skor = d.Tingkat, d.Skor
 			h.Ancaman = d.Ancaman + " (di dalam ZIP: " + ze.Name + ")"
 			h.Alasan = d.Alasan
 		}
-		if h.Tingkat == Berbahaya {
+		if h.Tingkat == Berbahaya && strings.Contains(h.Ancaman, " (di dalam ZIP: ") {
 			return
 		}
 	}
