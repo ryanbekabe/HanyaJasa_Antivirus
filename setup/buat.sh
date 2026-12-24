@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Membuat setup.exe 64-bit dari HanyaJasaAV.exe dan hjav.exe yang sudah jadi (dan sudah ditandatangani).
 # Dipanggil buat_rilis.sh. Pemakaian: bash setup/buat.sh <folder kedua .exe> <versi> <keluaran.exe>
-# Butuh windres: sudo apt-get install binutils-mingw-w64-x86-64
+# Butuh windres. Linux: sudo apt-get install binutils-mingw-w64-x86-64
+# Windows: winget install BrechtSanders.WinLibs.POSIX.UCRT GnuWin32.Zip
 set -euo pipefail
 D=$(realpath "$1"); V=$2; K=$(realpath -m "$3")
 cd "$(dirname "$0")/.."
@@ -39,8 +40,13 @@ BEGIN
   END
 END
 RC
-# Tanpa makro, jadi praprosesor tidak diperlukan (windres bawaannya mencari gcc mingw).
-printf '#!/bin/sh\nfor f; do :; done\nexec cat "$f"\n' > "$T/apaadanya"; chmod +x "$T/apaadanya"
-(cd "$T" && x86_64-w64-mingw32-windres --preprocessor="$T/apaadanya" -O coff -i setup.rc -o setup.syso)
+if command -v x86_64-w64-mingw32-windres >/dev/null; then
+  # Linux. Tanpa makro, jadi praprosesor tidak diperlukan (windres bawaannya mencari gcc mingw).
+  printf '#!/bin/sh\nfor f; do :; done\nexec cat "$f"\n' > "$T/apaadanya"; chmod +x "$T/apaadanya"
+  (cd "$T" && x86_64-w64-mingw32-windres --preprocessor="$T/apaadanya" -O coff -i setup.rc -o setup.syso)
+else
+  # Windows (WinLibs): windres tanpa awalan, praprosesornya gcc di folder yang sama.
+  (cd "$T" && windres -F pe-x86-64 -O coff -i setup.rc -o setup.syso)
+fi
 cp "$T/setup.syso" setup/sumberdaya_windows_amd64.syso
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags isi -trimpath -ldflags "-s -w -H windowsgui -X main.Versi=$V" -o "$K" ./setup
