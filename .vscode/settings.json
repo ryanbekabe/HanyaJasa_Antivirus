@@ -1,0 +1,11 @@
+{
+  // Samakan dengan CI (actions/setup-go 1.22). Go 1.27 membuat TestDeteksi (ZIP) di ./mesin gagal.
+  "terminal.integrated.env.windows": {
+    "GOTOOLCHAIN": "go1.22.12",
+    "PATH": "D:\\Program Files\\Go\\bin;${env:USERPROFILE}\\go\\bin;${env:PATH}"
+  },
+  "go.toolsEnvVars": {
+    "GOTOOLCHAIN": "go1.22.12"
+  },
+  "go.testTimeout": "6m"
+}
