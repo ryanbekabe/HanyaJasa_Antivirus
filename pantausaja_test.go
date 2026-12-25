@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -81,6 +82,49 @@ func TestPantauSajaIzinkan(t *testing.T) {
 	l.catatProgram(context.Background(), []string{j}, 0)
 	if len(k.p) != 1 || len(k.jejak) != 0 || l.kfg.Ambil().HashDiizinkan[0] != h.SHA256 {
 		t.Errorf("program yang diizinkan ditindak setelah mode dimatikan: %v", k.jejak)
+	}
+}
+
+// Program yang sudah dilaporkan dan belum diputuskan pengguna ditindak setelah mode dimatikan.
+func TestPantauSajaDimatikan(t *testing.T) {
+	l, k := layananUji(t), pasangPalsu(t)
+	nyalakanPantauSaja(t, l)
+	j, _ := virusUji(t, l, "jahat.exe", "100")
+	k.p[50001] = sistem.Proses{PID: 50001, Jalur: j, Mulai: 10}
+	putar := func() { l.catatProgram(context.Background(), []string{j}, 0); l.virus.latar.Wait() }
+	putar()
+	if d := l.daftarVirus(); len(k.p) != 1 || len(d) != 1 || d[0].Status != pelakuJalan {
+		t.Fatalf("seharusnya hanya dilaporkan: %+v", d)
+	}
+	l.aturPantauSaja(false)
+	putar()
+	if d := l.daftarVirus(); len(k.p) != 0 || len(d) != 1 || d[0].Status != pelakuMati || len(l.karantina.Daftar()) != 1 {
+		t.Errorf("tidak ditindak setelah mode dimatikan: %+v", d)
+	}
+}
+
+// Pengawas program dan pemantau folder bisa menemukan berkas yang sama bersamaan; yang kalah cepat tidak boleh mengabarkan
+// kegagalan.
+func TestTanganiSudahDikarantina(t *testing.T) {
+	l, _ := layananUji(t), pasangPalsu(t)
+	l.kfg.Ubah(func(k *Konfigurasi) { k.KarantinaOtomatis = true })
+	j, h := virusUji(t, l, "jahat.exe", "100")
+	it, err := l.karantina.Masukkan(j, h.Ancaman, h.SHA256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := len(l.daftarPeristiwa())
+	l.tangani(&h, "uji", false)
+	if p := l.daftarPeristiwa(); len(p) != n || !strings.Contains(strings.Join(h.Alasan, " "), "karantina:"+it.ID) {
+		t.Errorf("dikabarkan dua kali: %+v %v", p, h.Alasan)
+	}
+
+	// hilang tanpa pernah dikarantina: tetap dilaporkan, bukan sebagai kegagalan
+	_, h = virusUji(t, l, "lain.exe", "100")
+	os.Remove(h.Jalur)
+	l.tangani(&h, "uji", false)
+	if p := fmt.Sprint(l.daftarPeristiwa()); !strings.Contains(p, "berkasnya sudah tidak ada") || strings.Contains(p, "GAGAL") {
+		t.Error(p)
 	}
 }
 
