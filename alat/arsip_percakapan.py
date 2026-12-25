@@ -20,6 +20,7 @@ SAMARAN = [
     (re.compile(r"\b(?:gh[opsur]_|github_pat_|sk-)[\w-]{10,}"), "[token]"),
 ]
 SISIPAN = re.compile(r"<(ide_opened_file|ide_selection|browser_instruction|system-reminder)>.*?</\1>", re.S)
+TEMPELAN = re.compile(r"</?pasted_content[^>]*>\n?")  # isinya tetap disimpan
 
 
 def samarkan(t):
@@ -34,7 +35,7 @@ def teks(isi):
     o = []
     for x in isi or []:
         if x.get("type") == "text":
-            o.append(SISIPAN.sub("", x["text"]).strip())
+            o.append(TEMPELAN.sub("", SISIPAN.sub("", x["text"])).strip())
         elif x.get("type") == "image":
             o.append("*(gambar tidak diarsipkan)*")
     return samarkan("\n\n".join(x for x in o if x))
