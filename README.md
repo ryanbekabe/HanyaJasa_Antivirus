@@ -30,6 +30,7 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0*
 | Deteksi perilaku | menilai baris perintah dan siapa yang menjalankannya: dokumen Office yang menjalankan skrip, penghapusan shadow copy, pemulihan atau Defender yang dimatikan, PowerShell yang mengunduh lalu menjalankan (termasuk yang disandikan), mshta/regsvr32 jarak jauh, program yang meniru nama proses Windows, dan lainnya. Bawaannya memperingatkan; **Bekukan perilaku berbahaya** (**bawaan mati**) membekukan yang paling jelas sampai pengguna memutuskan. Berkasnya tidak dikarantina. Baris perintah hanya disimpan di komputer itu, tidak dikirim |
 | Pohon proses | semua proses yang berjalan dari induk ke anak beserta CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Hanya dibaca selama halamannya dibuka, tidak disimpan atau dikirim. Proses bisa diakhiri (beserta anaknya bila dipilih); proses inti Windows dan aplikasi ini dilindungi |
 | Hentikan virus aktif | **Berbahaya**: semua proses dari berkas itu dan proses yang dijalankannya dibekukan bersamaan, dimatikan, lalu berkasnya dikarantina (bila terkunci: dihapus saat komputer dinyalakan ulang) dan entri startup-nya ditawarkan untuk dimatikan. **Mencurigakan**: dibekukan, pengguna memilih Matikan atau Lanjutkan. Program di folder Windows hanya dilaporkan; proses inti Windows tidak pernah dihentikan. Skrip dan kode yang menumpang di proses lain belum ditangani |
+| Mode Pantau Saja | **bawaan mati**; ancaman tetap dicari dan dilaporkan, tetapi tidak dimatikan, dibekukan, atau dikarantina sampai pengguna memilih tindakannya. Lihat [Mode Pantau Saja](#mode-pantau-saja) |
 | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
 | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
 | Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
@@ -148,6 +149,25 @@ berkas umpan dihapus, dan kebijakan audit Windows dikembalikan; folder data (ter
 Data (konfigurasi, karantina, log, daftar unduhan) disimpan di `%APPDATA%\HanyaJasaAV`.
 Mematikan Perlindungan Web mengembalikan berkas `hosts` seperti semula; mematikan Blokir IP
 menghapus aturan firewall `HanyaJasaAV_*`.
+
+## Mode Pantau Saja
+
+Untuk komputer yang tidak boleh terganggu salah deteksi, misalnya komputer pelayanan rumah sakit, dan untuk masa uji
+coba sebelum tindakan otomatis dinyalakan. Nyalakan di Ringkasan, atau lewat baris perintah:
+
+```
+hjav.exe pantau-saja nyala      (juga bisa sebelum aplikasi dipasang, dari akun Windows yang sama)
+hjav.exe pantau-saja mati
+```
+
+- **Tidak dilakukan sendiri:** karantina, mematikan atau membekukan program (termasuk pelaku ransomware dan perilaku
+  berbahaya), dan menampilkan lagi folder flashdisk yang disembunyikan virus.
+- **Tetap berjalan:** pemindaian, peringatan, dan pilihan pengguna di dasbor (**Matikan & karantina** atau **Izinkan**).
+  Fitur yang dinyalakan sendiri tetap berlaku: Perlindungan Web, Blokir IP, Firewall, Perisai LAN, dan pembaruan aplikasi.
+- Pengaturan tindakan otomatis tidak diubah, jadi berlaku lagi setelah mode ini dimatikan. Ikon di dekat jam kuning
+  selama mode ini aktif.
+- **Virus dan ransomware tidak dihentikan** selama mode ini aktif. Pakai hanya bila peringatannya dipantau dan komputer
+  itu juga dilindungi antivirus lain, misalnya Microsoft Defender.
 
 ## Kenapa program ini hidup?
 

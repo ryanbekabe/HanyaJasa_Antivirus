@@ -36,6 +36,7 @@ Pemakaian:
   hjav.exe periksa                periksa pengaturan keamanan Windows (hanya membaca)
   hjav.exe lan                    perangkat di jaringan, layanan terbuka, dan folder berbagi (hanya membaca)
   hjav.exe autostart nyala|mati   jalankan otomatis saat login Windows
+  hjav.exe pantau-saja nyala|mati ancaman hanya dilaporkan, tidak dimatikan atau dikarantina
   HanyaJasaAV.exe pasang          pasang ke C:\Program Files\HanyaJasa Antivirus (meminta hak admin)
   HanyaJasaAV.exe copot           copot aplikasi terpasang
   hjav.exe versi
@@ -96,6 +97,8 @@ func main() {
 			gagal(err)
 		}
 		fmt.Println("Autostart:", map[bool]string{true: "nyala", false: "mati"}[nyala])
+	case "pantau-saja":
+		cliPantauSaja(dir, arg[1:])
 	case "versi", "v", "version":
 		fmt.Println("HanyaJasa Antivirus", Versi)
 	default:
@@ -214,8 +217,11 @@ func cliPindai(dir string, arg []string) int {
 		fmt.Print(bantuan)
 		return 2
 	}
-	if !karantina {
-		l.kfg.k.KarantinaOtomatis = false // hanya untuk proses ini, tidak disimpan
+	// hanya untuk proses ini, tidak disimpan; --karantina adalah permintaan pengguna, jadi mengalahkan Mode Pantau Saja
+	if karantina {
+		l.kfg.k.PantauSaja = false
+	} else {
+		l.kfg.k.KarantinaOtomatis = false
 	}
 	fmt.Printf("Basis tanda: %d\n", l.pemindai.Basis().Jumlah())
 	n, ancam := 0, 0

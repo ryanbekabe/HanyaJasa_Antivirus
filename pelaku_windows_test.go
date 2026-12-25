@@ -118,10 +118,16 @@ func TestPelacakWindows(t *testing.T) {
 		t.Fatal("tidak ada alarm")
 	}
 	// jejak serangan sebelumnya kadang masih terbaca, jadi pelaku pertama belum tentu proses yang ini
+	// dan proses yang ini bisa baru tertangkap oleh pencarian susulan, seperti di aplikasi yang berjalan
 	id := 0
-	for _, p := range l.alarmRansomware().Pelaku {
-		if p.PID == c.Process.Pid {
-			id = p.ID
+	for batas := time.Now().Add(15 * time.Second); id == 0 && time.Now().Before(batas); time.Sleep(200 * time.Millisecond) {
+		for _, p := range l.alarmRansomware().Pelaku {
+			if p.PID == c.Process.Pid {
+				id = p.ID
+			}
+		}
+		if id == 0 {
+			l.susulan(time.Now(), 3)
 		}
 	}
 	if id == 0 {
