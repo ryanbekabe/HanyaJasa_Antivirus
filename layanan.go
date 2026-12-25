@@ -80,6 +80,7 @@ type Layanan struct {
 	lan           keadaanLAN
 	winMati       map[string]bool // perlindungan Windows yang sedang mati (nama butir pemeriksaan)
 	baki          keadaanBaki
+	pusat         keadaanPusat
 	pindaiPegawai atomic.Bool // pemindaian terakhir dimulai akun biasa
 	kunciTanda    sync.Mutex  // satu perubahan tanda-saya.txt dalam satu waktu
 	sibuk         sync.Mutex  // satu pembaruan/penerapan dalam satu waktu
@@ -226,7 +227,7 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 	}
 	asli := l.kfg.Ambil()
 	k := asli.tindakan()
-	tindakan := "dibiarkan (periksa di dasbor)"
+	tindakan, pusat := "dibiarkan (periksa di dasbor)", tindakLapor
 	if asli.PantauSaja {
 		tindakan = "hanya dilaporkan, Mode Pantau Saja (periksa di dasbor)"
 	}
@@ -237,7 +238,7 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 		h.Alasan = append(h.Alasan, "berada di folder Windows, jadi tidak dikarantina otomatis")
 	default:
 		if t := l.basmi(*h, sumber, true); t != nil { // sedang berjalan: hentikan dulu, baru berkasnya bisa dipindahkan
-			tindakan = t.Ket
+			tindakan, pusat = t.Ket, tindakanVirus(t)
 			if t.Karantina != "" {
 				h.Alasan = append(h.Alasan, "karantina:"+t.Karantina)
 			}
@@ -249,9 +250,9 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 			}
 			tindakan = "berkasnya sudah tidak ada"
 		} else if err != nil {
-			tindakan = "GAGAL dikarantina: " + err.Error()
+			tindakan, pusat = "GAGAL dikarantina: "+err.Error(), tindakGagal
 		} else {
-			tindakan = "dikarantina (ID " + it.ID + ")"
+			tindakan, pusat = "dikarantina (ID "+it.ID+")", tindakKaran
 			h.Alasan = append(h.Alasan, "karantina:"+it.ID)
 		}
 	}
@@ -259,6 +260,7 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 	if h.Unduhan != nil {
 		asal = "\n" + h.Unduhan.Teks()
 	}
+	l.kabariPusat(sumberPindai, h.Tingkat, h.Ancaman, pusat)
 	l.catat("ancaman", "[%s] %s %s: %s — %s%s", sumber, h.Tingkat, h.Ancaman, h.Jalur, tindakan, strings.Replace(asal, "\n", "; ", 1))
 	l.ancamanBaru.Store(true)
 	if munculkan {

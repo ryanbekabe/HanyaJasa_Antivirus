@@ -21,7 +21,7 @@ import (
 // hanya bisa diubah Administrator. Pilihan; bawaannya aplikasi tetap berjalan di akun yang memasangnya.
 
 // butuhAdmin adalah perintah yang menyentuh data service secara langsung.
-var butuhAdmin = []string{"pindai", "perbarui", "karantina", "autostart", "pantau-saja", "lan", "izinkan-sesi", "ganti-service"}
+var butuhAdmin = []string{"pindai", "perbarui", "karantina", "autostart", "pantau-saja", "lan", "izinkan-sesi", "ganti-service", "pusat"}
 
 // jalankanSebagaiService dipanggil Windows, bukan pengguna.
 func jalankanSebagaiService() {

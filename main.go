@@ -37,6 +37,7 @@ Pemakaian:
   hjav.exe lan                    perangkat di jaringan, layanan terbuka, dan folder berbagi (hanya membaca)
   hjav.exe autostart nyala|mati   jalankan otomatis saat login Windows
   hjav.exe pantau-saja nyala|mati ancaman hanya dilaporkan, tidak dimatikan atau dikarantina
+  hjav.exe pusat daftar <kode>|lepas|status  laporkan keadaan komputer ini ke HanyaJasa Pusat di jaringan sendiri
   hjav.exe service [nyala|mati]   lindungi semua akun lewat Service Windows; pengaturan dikunci untuk akun biasa
   HanyaJasaAV.exe pasang          pasang ke C:\Program Files\HanyaJasa Antivirus (meminta hak admin)
        --service                  sekaligus sebagai Service Windows
@@ -74,6 +75,8 @@ func main() {
 	switch perintah {
 	case "", "latar":
 		jalankan(dir, perintah == "")
+	case "pusat":
+		cliPusat(dir, arg[1:])
 	case "service":
 		cliService(arg[1:])
 	case "baki": // dinyalakan service di setiap akun yang masuk
@@ -236,6 +239,7 @@ func layani(dir string, ln net.Listener, buka bool) {
 	go l.jagaLAN(context.Background())
 	go l.jagaLogin(context.Background())
 	go l.jagaPerlindungan(context.Background())
+	go l.jagaPusat(context.Background())
 	if buka {
 		go func() { time.Sleep(300 * time.Millisecond); sistem.BukaURL(url) }()
 	}

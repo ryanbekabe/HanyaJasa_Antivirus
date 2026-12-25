@@ -123,7 +123,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"pantau_saja": k.PantauSaja, "matikan_virus": k.MatikanVirus, "virus": l.daftarVirus(),
 			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
 			"lan_jaga": k.LANJaga, "lan_baru": k.LANBaru, "lan_perangkap": k.LANPerangkap, "lan_login": k.LANLogin, "lan_tutup": k.LANTutup, "lan_alarm": l.daftarAlarmLAN(),
-			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
+			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(), "pusat": l.keadaanPusat(),
 		}
 		if hakPeminta(r) != hakAdmin { // tidak perlu diketahui pegawai
 			delete(s, "kontak")
