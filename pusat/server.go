@@ -22,6 +22,7 @@ type server struct {
 	sidik  string
 	g      *gudang
 	masuk  *penjagaMasuk
+	tg     *telegram
 }
 
 func serverBaru(dir, alamat, sidik string) (*server, error) {
@@ -29,7 +30,11 @@ func serverBaru(dir, alamat, sidik string) (*server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &server{dir: dir, alamat: alamat, sidik: sidik, g: g, masuk: &penjagaMasuk{sesi: map[string]time.Time{}, gagal: map[string]gagalMasuk{}}}, nil
+	tg, err := telegramBaru(dir)
+	if err != nil {
+		return nil, err
+	}
+	return &server{tg: tg, dir: dir, alamat: alamat, sidik: sidik, g: g, masuk: &penjagaMasuk{sesi: map[string]time.Time{}, gagal: map[string]gagalMasuk{}}}, nil
 }
 
 func kirim(w http.ResponseWriter, v any) {
@@ -170,7 +175,11 @@ func (s *server) rute() http.Handler {
 			f(w, r)
 		}
 	}
-	m.HandleFunc("GET /api/data", admin(func(w http.ResponseWriter, r *http.Request) { kirim(w, s.g.tampilkan(time.Now())) }))
+	m.HandleFunc("GET /api/data", admin(func(w http.ResponseWriter, r *http.Request) {
+		t := s.g.tampilkan(time.Now())
+		t.Telegram = s.tg.tampil()
+		kirim(w, t)
+	}))
 	m.HandleFunc("POST /api/keluar", admin(func(w http.ResponseWriter, r *http.Request) {
 		if !baca(w, r, &struct{}{}) {
 			return
@@ -198,6 +207,79 @@ func (s *server) rute() http.Handler {
 			return
 		}
 		kirim(w, map[string]string{"kode": protokol.Kode{Alamat: s.alamat, Sidik: s.sidik, Rahasia: rahasia}.String()})
+	}))
+	// token kosong = pakai yang sudah tersimpan
+	tokenDari := func(w http.ResponseWriter, token string) (string, bool) {
+		if token = strings.TrimSpace(token); token == "" {
+			token = s.tg.setelan().Token
+		}
+		if !reToken.MatchString(token) {
+			tolak(w, http.StatusBadRequest, "Token bot salah. Salin seluruhnya dari @BotFather.")
+			return "", false
+		}
+		return token, true
+	}
+	m.HandleFunc("POST /api/telegram/cari", admin(func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Token string `json:"token"`
+		}
+		if !baca(w, r, &q) {
+			return
+		}
+		token, ok := tokenDari(w, q.Token)
+		if !ok {
+			return
+		}
+		d, err := s.tg.cari(r.Context(), token)
+		if err != nil {
+			tolak(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		kirim(w, d)
+	}))
+	m.HandleFunc("POST /api/telegram/simpan", admin(func(w http.ResponseWriter, r *http.Request) {
+		var q setelanTelegram
+		if !baca(w, r, &q) {
+			return
+		}
+		token, ok := tokenDari(w, q.Token)
+		if !ok {
+			return
+		}
+		if !reChat.MatchString(q.Chat) {
+			tolak(w, http.StatusBadRequest, "Pilih dulu grup atau penerimanya")
+			return
+		}
+		q.Token, q.Judul = token, protokol.Rapi(q.Judul, 80)
+		s.tg.ganti.Lock()
+		defer s.tg.ganti.Unlock()
+		if err := s.tg.pesan(r.Context(), q, "HanyaJasa Pusat tersambung. Ancaman dan perlindungan yang mati akan dikabarkan di sini."); err != nil {
+			tolak(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		if s.tg.setelan().Token == "" {
+			if err := s.g.anggapDikabari(time.Now()); err != nil {
+				hasil(w, err)
+				return
+			}
+		}
+		if err := s.tg.simpan(q); err != nil {
+			hasil(w, err)
+			return
+		}
+		hasil(w, s.g.catat(alamatIP(r), "Kabar Telegram dikirim ke %s", q.Judul))
+	}))
+	m.HandleFunc("POST /api/telegram/mati", admin(func(w http.ResponseWriter, r *http.Request) {
+		if !baca(w, r, &struct{}{}) {
+			return
+		}
+		s.tg.ganti.Lock()
+		defer s.tg.ganti.Unlock()
+		if err := s.tg.simpan(setelanTelegram{}); err != nil {
+			hasil(w, err)
+			return
+		}
+		hasil(w, s.g.catat(alamatIP(r), "Kabar Telegram dimatikan"))
 	}))
 	type sasaran struct {
 		ID       string `json:"id"`
