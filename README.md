@@ -304,6 +304,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.12.1 | Ringkasan di dasbor ikut memperingatkan bila antivirus atau firewall Windows mati, dan Blokir IP ditandai tidak efektif selama Windows Firewall mati. Membuka Pemeriksaan Keamanan langsung memperbarui ikon dan Ringkasan |
 | 0.12.0 | **Peringatan perlindungan mati**: ikon di dekat jam menjadi kuning dan notifikasi muncul bila antivirus atau firewall Windows mati. Ancaman di dalam ZIP selalu menyebut nama berkasnya, juga pada ZIP tanpa kompresi. Perbaikan: teks panjang di Ringkasan tidak lagi menimpa kartu sebelahnya |
 | 0.11.1 | Pemasang satu berkas `setup.exe` untuk Windows 64-bit, dengan mode senyap `/S` dan copot senyap |
 | 0.11.0 | **Deteksi perilaku** (peringatan; membekukan bawaan mati), program baru diperiksa seketika saat mulai berjalan, folder dipantau seketika, cek tanda tangan digital program untuk mengurangi salah deteksi, dan asal unduhan ancaman |
