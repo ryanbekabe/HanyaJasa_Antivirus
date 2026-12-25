@@ -40,7 +40,7 @@ func TestNilaiTandaTangan(t *testing.T) {
 		// yang tidak boleh ditawar tanda tangan
 		{"eicar.exe", sistem.TTSah, Berbahaya, 100, false, pe([]byte(eicar))},
 		{"saya.exe", sistem.TTSah, Mencurigakan, 60, false, pe([]byte("tandabuatansaya"))},
-		{"Invoice.pdf.exe", sistem.TTSah, Berbahaya, 105, true, pe(shadow)},
+		{"Invoice.pdf.exe", sistem.TTSah, Berbahaya, 120, true, pe(shadow)},
 		// tidak perlu diperiksa
 		{"biasa.exe", sistem.TTRusak, Bersih, 0, false, pe([]byte("halo"))},
 		{"skrip.bat", sistem.TTSah, Mencurigakan, 90, false, shadow},
