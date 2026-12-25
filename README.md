@@ -3,7 +3,7 @@
 Antivirus + **Internet Security** + **LAN Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
 Unduhan ZIP ±6 MB; aplikasinya memasang dirinya sendiri dan antarmukanya berupa dasbor di peramban
 (`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
-Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.13.1**; yang baru ada di versi berikutnya diberi tanda
+Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.14.0**
 ([riwayat versi](#riwayat-versi)).
 
 > ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
@@ -30,7 +30,7 @@ Service Windows dan HanyaJasa Pusat tidak diperlukan untuk satu komputer dengan 
 
 ### Panduan jaringan LAN kantor
 
-Langkah 1-3 bisa dipakai sejak v0.13.0. Langkah 4-6 memakai **HanyaJasa Pusat (mulai v0.14.0, belum dirilis)** dan boleh dilewati: tanpa Pusat, setiap komputer tetap terlindungi tetapi harus diperiksa satu per satu.
+Langkah 1-3 bisa dipakai sejak v0.13.0. Langkah 4-6 memakai **HanyaJasa Pusat (mulai v0.14.0)** dan boleh dilewati: tanpa Pusat, setiap komputer tetap terlindungi tetapi harus diperiksa satu per satu.
 
 1. **Siapkan akun.** Beri pegawai akun Windows biasa, bukan Administrator, supaya pengaturan tidak bisa mereka ubah.
 2. **Pasang di setiap komputer** (Windows 64-bit), dari Command Prompt sebagai Administrator. Mulailah dari 5-10 komputer yang tidak kritis dengan Mode Pantau Saja selama 2-4 minggu. Untuk mencoba di 2-3 komputer lebih dulu, tersedia [panduan uji satu halaman](https://github.com/ryanbekabe/HanyaJasa_Antivirus/blob/main/docs/panduan-uji-awal.pdf):
@@ -40,7 +40,7 @@ Langkah 1-3 bisa dipakai sejak v0.13.0. Langkah 4-6 memakai **HanyaJasa Pusat (m
    ```
 
    Selama mode ini ancaman hanya dilaporkan, jadi Microsoft Defender harus tetap menyala. Untuk Windows 32-bit dan ARM64, ekstrak ZIP lalu jalankan `HanyaJasaAV.exe pasang --service --pantau-saja --lengkap`.
-3. **Pastikan perlindungan yang bawaannya mati sudah menyala.** `/LENGKAP` (mulai v0.14.0, belum dirilis) menyalakan Perisai Ransomware, Perlindungan web, dan Blokir IP; dua yang terakhir menyusul setelah daftarnya selesai diunduh. Dengan v0.13.0, hilangkan `/LENGKAP` dan nyalakan sendiri di setiap komputer: klik kanan ikon di dekat jam → **Buka sebagai Administrator**, lalu nyalakan ketiga saklarnya di Ringkasan. Bila ada aplikasi kantor yang salah terdeteksi, masukkan ke pengecualian.
+3. **Pastikan perlindungan yang bawaannya mati sudah menyala.** `/LENGKAP` (mulai v0.14.0) menyalakan Perisai Ransomware, Perlindungan web, dan Blokir IP; dua yang terakhir menyusul setelah daftarnya selesai diunduh. Dengan v0.13.0, hilangkan `/LENGKAP` dan nyalakan sendiri di setiap komputer: klik kanan ikon di dekat jam → **Buka sebagai Administrator**, lalu nyalakan ketiga saklarnya di Ringkasan. Bila ada aplikasi kantor yang salah terdeteksi, masukkan ke pengecualian.
 4. **Siapkan server Pusat** di satu komputer Windows atau Linux yang selalu menyala dan ber-IP tetap: [panduan server](https://github.com/ryanbekabe/HanyaJasa_Antivirus/blob/main/pusat/README.md). Tetapkan IP-nya lebih dulu, karena alamat itu tertanam di setiap komputer yang mendaftar.
 5. **Daftarkan setiap komputer.** Di dasbor Pusat, buat kode di **Tambah komputer** (satu kode bisa untuk banyak komputer), lalu di setiap komputer sebagai Administrator:
 
@@ -213,7 +213,7 @@ hjav.exe pantau-saja mati
 - **Virus dan ransomware tidak dihentikan** selama mode ini aktif. Pakai hanya bila peringatannya dipantau dan komputer
   itu juga dilindungi antivirus lain, misalnya Microsoft Defender.
 
-## HanyaJasa Pusat (mulai v0.14.0, belum dirilis)
+## HanyaJasa Pusat
 
 Satu dasbor untuk melihat keadaan banyak komputer di jaringan kantor sendiri. Servernya milik Anda; tidak ada data yang lewat HanyaJasa.
 
@@ -486,6 +486,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.14.0 | **HanyaJasa Pusat**: satu dasbor di jaringan kantor sendiri untuk melihat keadaan banyak komputer, dengan kabar ke tim IT (pilihan). Hanya membaca: Pusat tidak bisa memerintah komputer, dan nama berkas tidak dikirim. Servernya berjalan di Windows atau Linux. **Pilihan pemasangan `/LENGKAP`**: menyalakan juga Perisai Ransomware, Perlindungan Web, dan Blokir IP |
 | 0.13.1 | Berkas bernama menyamar seperti `Faktur.pdf.exe` diperingatkan walau tidak ada tanda bahaya lain. Pintasan dokumen (`.lnk`) dan pustaka di `node_modules` tidak ikut terkena |
 | 0.13.0 | **Mode Pantau Saja**: ancaman hanya dilaporkan, tidak ditindak sendiri. **Service Windows dan pengaturan terkunci** (pilihan, `setup.exe /SERVICE`): melindungi semua akun di komputer yang dipakai bergantian, dan pengaturannya hanya bisa diubah Administrator. Desktop, Dokumen, dan Unduhan yang dipindahkan ke OneDrive ikut dipantau tanpa mengunduh berkas yang hanya ada di awan. Perbaikan: pesan "GAGAL dikarantina" yang keliru untuk berkas yang sudah dikarantina |
 | 0.12.2 | **Kenapa program ini hidup?** Tombol di Program Berjalan dan kartu virus menunjukkan apa yang menyalakan program (Task Scheduler, Registry, Service, dan lainnya) beserta cara mengatasinya, juga setelah prosesnya dimatikan. Mematikan statistik tidak lagi langsung menghapus data di server: dihapus otomatis 90 hari kemudian, atau segera bila diminta |
