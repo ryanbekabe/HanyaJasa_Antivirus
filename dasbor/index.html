@@ -52,7 +52,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 #tblPohon .angka{text-align:right;font-variant-numeric:tabular-nums}#tblPohon tr[data-p]{cursor:pointer}#tblPohon tr[data-p]:hover{background:#eef2ff}
 #tblPohon .potong{max-width:210px;overflow:hidden;text-overflow:ellipsis}#tblPohon .cmd{max-width:560px;font-family:Consolas,monospace;font-size:12px}
 #tblPohon .buka .potong{white-space:normal;overflow-wrap:anywhere}
-#tblPohon .akhiri{padding:1px 8px;border:1px solid #fca5a5;border-radius:5px;background:#fff;color:var(--merah);cursor:pointer;font:inherit}#tblPohon .akhiri:hover{background:var(--merah);color:#fff}
+#tblPohon .akhiri{padding:1px 8px;border:1px solid #fca5a5;border-radius:5px;background:#fff;color:var(--merah);cursor:pointer;font:inherit}#tblPohon .akhiri:hover{background:var(--merah);color:#fff}#tblPohon .akhiri[data-kenapa]{border-color:#93c5fd;color:var(--biru)}#tblPohon .akhiri[data-kenapa]:hover{background:var(--biru);color:#fff}
 dialog{border:0;border-radius:10px;padding:22px;max-width:520px;width:calc(100% - 32px);box-shadow:0 10px 40px #0005;overflow-wrap:anywhere}dialog::backdrop{background:#0f172a99}dialog h2{margin:0 0 10px;font-size:17px}dialog .aksi{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 #tblPohon .lipat{display:inline-block;width:18px;border:0;background:none;padding:0;cursor:pointer;color:var(--redup);font:inherit}
 progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;display:none;max-width:420px}
@@ -187,8 +187,8 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <div class="kartu"><h2>Layanan yang menunggu sambungan</h2><p class="redup">Program yang bisa dihubungi dari jaringan bila Windows Firewall mengizinkannya (TCP).</p><div id="tblTerbuka"></div></div>
 </section>
 
-<section id="startup"><div class="kartu"><h2>Cari sumber startup</h2>
- <p class="redup">Program terus muncul walau sudah dimatikan? Temukan pemicunya: Registry, Service, Task Scheduler, folder Startup, ekstensi/COM, WMI, atau program lain. Isi nama atau jalur lengkapnya (jalur lengkap lebih teliti: pemicu dari program lain di folder aplikasi yang sama ikut dicari).</p>
+<section id="startup"><div class="kartu"><h2>Kenapa program ini hidup?</h2>
+ <p class="redup">Program terus muncul walau sudah dimatikan? Temukan pemicunya dan cara mengatasinya: Registry, Service, Task Scheduler, folder Startup, ekstensi/COM, WMI, atau program lain. Isi nama atau jalur lengkapnya (jalur lengkap lebih teliti: pemicu dari program lain di folder aplikasi yang sama ikut dicari).</p>
  <div class="baris"><input type="text" id="cariProg" placeholder="wpscloudsvr.exe atau C:\Users\Nama\AppData\Local\...\program.exe"><button class="tbl" id="btnCari">Cari</button></div>
  <div id="hasilSumber"></div></div><div class="kartu"><h2>Program yang berjalan otomatis <button class="tbl abu" style="float:right" onclick="muatStartup()">Periksa</button></h2>
  <p class="redup">Malware sering memasang dirinya di sini agar ikut jalan setiap Windows menyala. Daftar ini mencakup Registry, folder Startup, serta tugas Task Scheduler dan Service yang bukan bawaan Windows. Setiap program ikut dipindai.</p><div id="tblStartup"></div></div></section>
@@ -306,6 +306,7 @@ function tampilVirus(){const d=st.virus||[],kini=JSON.stringify(d);$('#virusAkti
   +(v.perilaku?'<br><b>'+esc(v.perilaku)+'</b><br><span class="redup">Dijalankan oleh: '+(v.rantai||[]).map(esc).join('<br>← ')+'</span>':'')
   +'<br><span class="redup">'+v.proses.map(p=>(p.anak?'↳ ':'')+esc(p.nama)+' (PID '+p.pid+') '+esc(p.status)+(p.ket?': '+esc(p.ket):'')).join('<br>')+'</span>'
   +v.startup.map((s,i)=>'<br><b>Menyala otomatis lewat '+esc(s.jenis)+':</b> '+esc(s.nama)+' <button class="tbl abu" data-s="'+v.id+'" data-i="'+i+'">Matikan startup ini</button>').join('')
+  +'<br><button class="kecil" data-kenapa="'+esc(v.jalur)+'">Kenapa program ini hidup?</button>'
   +'</td><td class="'+(w[v.status]??'t-Berbahaya')+'">'+esc(v.status)+'<br><span class="redup">'+esc(v.ket)+'</span></td><td>'
   +(v.perilaku?(['dibekukan','masih berjalan'].includes(v.status)?'<button class="tbl merah" data-v="'+v.id+'" data-a="matikan">Matikan prosesnya</button> ':'')+(v.status=='dibekukan'?'':'<button class="tbl abu" data-v="'+v.id+'" data-a="izinkan">Izinkan seterusnya</button> '):['dimatikan','dilanjutkan'].includes(v.status)?'':'<button class="tbl merah" data-v="'+v.id+'" data-a="matikan">'+(v.status=='sudah berakhir'?'Karantina':'Matikan & karantina')+'</button> ')
   +(v.status=='dibekukan'?'<button class="tbl abu" data-v="'+v.id+'" data-a="lanjut">Lanjutkan, ini program saya</button>':'<button class="tbl abu" data-v="'+v.id+'" data-a="tutup">Tutup</button>')+'</td></tr>'));}
@@ -428,14 +429,22 @@ async function matikanSumber(t,muat){if(!t)return;
  try{const r=await post('/api/startup/matikan',{jenis:t.jenis,lokasi:t.lokasi,nama:t.nama});pesan(r.pesan);await muat();}catch(x){pesan(x.message)}}
 $('#tblStartup').onclick=e=>matikanSumber(ds[e.target.dataset.i],muatStartup);
 let hs;
-async function cariSumber(){const b=$('#btnCari'),d=$('#hasilSumber');b.disabled=true;d.innerHTML='<progress></progress><p class="redup">Mencari… bisa sampai satu menit.</p>';
- try{hs=await post('/api/startup/cari',{program:$('#cariProg').value});
- const n=hs.temuan.filter(t=>t.aktif).length;
+let cariKe=0;
+const barisTemuan=([t,i])=>'<tr'+(t.aktif?'':' style="opacity:.55"')+'><td class="pas"><b>'+esc(t.jenis)+'</b></td><td>'+esc(t.nama)+'<br><span class="redup">'+esc(t.lokasi)+'</span></td><td>'+esc(t.perintah)+(t.persis?'':'<br><span class="redup">program lain dari aplikasi yang sama</span>')+'</td><td>'+esc(t.status)+'</td><td>'+esc(t.saran)+'</td><td>'+(t.bisa?'<button class="tbl abu" data-i="'+i+'">'+(t.menghapus?'Hapus':'Nonaktifkan')+'</button>':'')+'</td></tr>';
+const barisAsal=p=>'<tr><td>'+p.pid+'</td><td>'+esc(p.jalur||p.nama)+'<br><span class="redup">sejak '+esc(p.mulai)+'</span></td><td><b>'+(p.pemicu?(p.yakin?'':'Kemungkinan ')+esc(p.pemicu):esc(p.petunjuk))+'</b>'+(p.pemicu?'<br>'+esc(p.petunjuk):'')+'<br><span class="redup">'+esc(p.rantai.join(' ← '))+'</span></td></tr>';
+async function cariSumber(){const ke=++cariKe,b=$('#btnCari'),d=$('#hasilSumber');b.disabled=true;hs=null;d.innerHTML='<progress></progress><p class="redup">Mencari… bisa sampai satu menit.</p>';
+ try{const r=await post('/api/startup/cari',{program:$('#cariProg').value});if(ke!=cariKe)return;hs=r;
+ const semua=hs.temuan.map((t,i)=>[t,i]).sort((a,b)=>b[0].aktif-a[0].aktif||b[0].persis-a[0].persis),com=semua.filter(x=>x[0].jenis=='Ekstensi/COM'),utama=semua.filter(x=>x[0].jenis!='Ekstensi/COM'),n=utama.filter(x=>x[0].aktif).length,kol=['Jenis','Nama & lokasi','Perintah','Kapan menyala','Cara mengatasi',''];
+ const asal=[...hs.proses,...hs.riwayat],tahu=asal.find(p=>p.pemicu&&p.yakin)||asal.find(p=>p.pemicu)||asal[0];
  d.innerHTML=(hs.admin?'':'<p class="peringatan">Tanpa Administrator, sebagian tugas terjadwal tidak terlihat dan Service tidak bisa dimatikan.</p>')+(hs.galat||[]).map(g=>'<p class="t-galat">'+esc(g)+'</p>').join('')
- +'<h2>Sedang berjalan</h2>'+(hs.proses.length?tabel(['PID','Program','Dinyalakan oleh'],hs.proses.map(p=>'<tr><td>'+p.pid+'</td><td>'+esc(p.jalur||p.nama)+'<br><span class="redup">sejak '+esc(p.mulai)+'</span></td><td><b>'+esc(p.petunjuk)+'</b><br><span class="redup">'+esc(p.rantai.join(' ← '))+'</span></td></tr>')):'<p class="redup">Program ini tidak sedang berjalan.</p>')
- +'<h2>Sumber ditemukan: '+hs.temuan.length+' ('+n+' aktif)</h2>'+(hs.folder?'<p class="redup">Folder aplikasi yang ikut dicari: '+esc(hs.folder)+'</p>':'')
- +tabel(['Jenis','Nama & lokasi','Perintah','Status',''],hs.temuan.map((t,i)=>'<tr><td class="pas"><b>'+esc(t.jenis)+'</b></td><td>'+esc(t.nama)+'<br><span class="redup">'+esc(t.lokasi)+'</span></td><td>'+esc(t.perintah)+(t.persis?'':'<br><span class="redup">program lain dari aplikasi yang sama</span>')+'</td><td>'+esc(t.status)+'</td><td>'+(t.bisa?'<button class="tbl abu" data-i="'+i+'">'+(t.menghapus?'Hapus':'Nonaktifkan')+'</button>':'')+'</td></tr>'));
- }catch(e){d.innerHTML='<p class="t-galat">'+esc(e.message)+'</p>'}b.disabled=false;}
+ +'<div class="peringatan" id="simpulan">'+(tahu?.pemicu?'<b>'+(tahu.yakin?'Dinyalakan oleh ':'Kemungkinan dinyalakan oleh ')+esc(tahu.pemicu)+'</b> ('+esc(tahu.mulai)+').':tahu?'<b>'+esc(tahu.petunjuk)+'</b> ('+esc(tahu.mulai)+')':'<b>Penyalaannya belum tercatat</b> sejak HanyaJasa Antivirus terakhir dijalankan.')
+ +'<br>'+(n?n+' pemicu aktif bisa menyalakannya lagi. Ikuti kolom Cara mengatasi di bawah.':'Tidak ada pemicu otomatis yang aktif. Program ini dibuka oleh Anda atau oleh program lain.')+'</div>'
+ +'<h2>Pemicu: '+utama.length+' ('+n+' aktif)</h2>'+(hs.folder?'<p class="redup">Folder aplikasi yang ikut dicari: '+esc(hs.folder)+'</p>':'')+tabel(kol,utama.map(barisTemuan))
+ +(com.length?'<details><summary>'+com.length+' ekstensi/COM: tidak menyala sendiri, hanya bila dipanggil program lain</summary>'+tabel(kol,com.map(barisTemuan))+'</details>':'')
+ +'<h2>Sedang berjalan</h2>'+(hs.proses.length?tabel(['PID','Program','Dinyalakan oleh'],hs.proses.map(barisAsal)):'<p class="redup">Program ini tidak sedang berjalan.</p>')
+ +(hs.riwayat.length?'<h2>Penyalaan sebelumnya</h2><p class="redup">Paling banyak 5, hanya diingat selama aplikasi ini berjalan; tidak disimpan ke berkas atau dikirim.</p>'+tabel(['PID','Program','Dinyalakan oleh'],hs.riwayat.map(barisAsal)):'');
+ }catch(e){if(ke==cariKe)d.innerHTML='<p class="t-galat">'+esc(e.message)+'</p>'}if(ke==cariKe)b.disabled=false;}
+document.addEventListener('click',e=>{const j=e.target.dataset?.kenapa;if(!j)return;buka('startup');$('#cariProg').value=j;cariSumber();scrollTo(0,0);});
 $('#btnCari').onclick=cariSumber;
 $('#hasilSumber').onclick=e=>matikanSumber(hs?.temuan[e.target.dataset.i],cariSumber);
 let peristiwaLalu='';
@@ -466,7 +475,7 @@ const teksTT=x=>{const p=x.penanda?': '+esc(x.penanda):'';return({sah:'<br><span
 function tampilProgram(){const c=$('#cariP').value.trim().toLowerCase(),f=saringan[$('#saringP').value],u={Berbahaya:0,Mencurigakan:1};
  const d=dp.filter(x=>(!f||f(x))&&(x.nama+' '+x.jalur+' '+x.sha256).toLowerCase().includes(c)).sort((a,b)=>(u[a.tingkat]??2)-(u[b.tingkat]??2)||b.berjalan-a.berjalan);
  berhalaman('tblProgram',['Program','SHA-256','Terakhir terlihat','Hasil pindai',''],d,x=>
-  '<tr><td><b>'+esc(x.nama)+'</b><br><span class="redup">'+esc(x.jalur)+'</span>'+teksTT(x)+'</td><td class="pas"><span title="'+esc(x.sha256)+'">'+esc(x.sha256.slice(0,16))+'…</span><br><button class="kecil" data-salin="'+esc(x.sha256)+'">Salin</button> · <a class="kecil" href="https://www.virustotal.com/gui/file/'+esc(x.sha256)+'" target="_blank" rel="noopener noreferrer">Cek di VirusTotal</a></td><td class="pas">'+(x.berjalan?'sedang berjalan':esc(x.terakhir.slice(0,16)))+'</td><td class="t-'+esc(x.tingkat)+'">'+esc(x.tingkat)+' '+esc(x.ancaman||'')+'</td><td>'+(ditandaiSaya(x)?'<button class="tbl" data-b="'+esc(x.sha256)+'">Batalkan tanda</button>':'<button class="tbl abu" data-t="'+esc(x.sha256)+'">Tandai berbahaya</button>')+'</td></tr>');}
+  '<tr><td><b>'+esc(x.nama)+'</b><br><span class="redup">'+esc(x.jalur)+'</span>'+teksTT(x)+'</td><td class="pas"><span title="'+esc(x.sha256)+'">'+esc(x.sha256.slice(0,16))+'…</span><br><button class="kecil" data-salin="'+esc(x.sha256)+'">Salin</button> · <a class="kecil" href="https://www.virustotal.com/gui/file/'+esc(x.sha256)+'" target="_blank" rel="noopener noreferrer">Cek di VirusTotal</a><br><button class="kecil" data-kenapa="'+esc(x.jalur)+'">Kenapa hidup?</button></td><td class="pas">'+(x.berjalan?'sedang berjalan':esc(x.terakhir.slice(0,16)))+'</td><td class="t-'+esc(x.tingkat)+'">'+esc(x.tingkat)+' '+esc(x.ancaman||'')+'</td><td>'+(ditandaiSaya(x)?'<button class="tbl" data-b="'+esc(x.sha256)+'">Batalkan tanda</button>':'<button class="tbl abu" data-t="'+esc(x.sha256)+'">Tandai berbahaya</button>')+'</td></tr>');}
 function subProgram(n){$$('#subP button').forEach(b=>b.classList.toggle('aktif',b.dataset.sub==n));$$('#program [data-panel]').forEach(p=>p.style.display=p.dataset.panel==n?'block':'none');tampilCatat();n=='jalan'?muatPohon():muatProgram();}
 $('#subP').onclick=e=>{const b=e.target.closest('button');if(b)subProgram(b.dataset.sub);};
 const saringUlang=()=>{(daftarHal.tblProgram??={}).n=1;tampilProgram();};
@@ -512,7 +521,7 @@ function tampilPohon(){const c=$('#cariPohon').value.trim().toLowerCase(),punya=
  $('#rPohon').innerHTML='<p><b>'+pohon.length+' proses</b></p>';
  $('#tblPohon').innerHTML=tabel(['Program','','CPU','Memori privat','Memori kerja','PID','Keterangan','Perusahaan','Baris perintah'],saringPohon(pohon,c).map(x=>{const k=kunciP(x);
   return '<tr data-p="'+esc(k)+'"'+(terbuka.has(k)?' class="buka"':'')+'><td title="'+esc(x.jalur)+'" style="padding-left:'+(8+x.dalam*18)+'px">'+(punya.has(k)&&!c?'<button class="lipat" data-l="'+esc(k)+'">'+(lipatan.has(k)?'▸':'▾')+'</button>':'<span class="lipat"></span>')+'<b>'+esc(x.nama)+'</b>'+(['Berbahaya','Mencurigakan'].includes(x.tingkat)?' <span class="t-'+x.tingkat+'">'+x.tingkat+' '+esc(x.ancaman)+'</span>':'')
-   +'</td><td>'+(x.lindung?'':'<button class="akhiri" data-akhiri="'+esc(k)+'" aria-label="Akhiri '+esc(x.nama)+'">Akhiri</button>')+'</td><td class="angka">'+(x.persen==null?'':x.persen<.01?(x.persen>0?'&lt; 0,01':''):x.persen.toLocaleString('id',{maximumFractionDigits:2}))+'</td><td class="angka">'+ukuranKB(x.privat)+'</td><td class="angka">'+ukuranKB(x.memori)+'</td><td class="angka">'+x.pid
+   +'</td><td>'+(x.lindung?'':'<button class="akhiri" data-akhiri="'+esc(k)+'" aria-label="Akhiri '+esc(x.nama)+'">Akhiri</button>')+(x.jalur?' <button class="akhiri" data-kenapa="'+esc(x.jalur)+'" title="Kenapa program ini hidup?" aria-label="Kenapa '+esc(x.nama)+' hidup?">Pemicu</button>':'')+'</td><td class="angka">'+(x.persen==null?'':x.persen<.01?(x.persen>0?'&lt; 0,01':''):x.persen.toLocaleString('id',{maximumFractionDigits:2}))+'</td><td class="angka">'+ukuranKB(x.privat)+'</td><td class="angka">'+ukuranKB(x.memori)+'</td><td class="angka">'+x.pid
    +'</td><td class="potong" title="'+esc(x.keterangan)+'">'+esc(x.keterangan)+'</td><td class="potong" title="'+esc(x.perusahaan)+'">'+esc(x.perusahaan)+'</td><td class="potong cmd">'+esc(x.perintah||x.jalur)+'</td></tr>'}));}
 let akhiri; // disalin saat dialog dibuka: pohon terus dimuat ulang di belakangnya
 function keturunan(i){const o=[];let lewati=-1;for(let j=i+1;j<pohon.length&&pohon[j].dalam>pohon[i].dalam;j++){const x=pohon[j];if(lewati>=0&&x.dalam>lewati)continue;lewati=x.lindung?x.dalam:-1;if(!x.lindung)o.push(x);}return o;}
@@ -522,7 +531,7 @@ function tanyaAkhiri(k){const i=pohon.findIndex(x=>kunciP(x)==k);if(i<0){pesan('
 $('#akBatal').onclick=()=>$('#dlgAkhiri').close();
 $('#akYa').onclick=async e=>{e.target.disabled=true;try{pesan((await post('/api/program/akhiri',{pid:akhiri.pid,mulai:akhiri.mulai,anak:$('#akIkut').checked})).pesan);}catch(x){pesan(x.message)}e.target.disabled=false;$('#dlgAkhiri').close();muatPohon();};
 $('#cariPohon').oninput=tampilPohon;$('#pohonOto').onchange=muatPohon;
-$('#tblPohon').onclick=e=>{if(e.target.dataset.akhiri)return tanyaAkhiri(e.target.dataset.akhiri);const l=e.target.dataset.l,k=l||e.target.closest('tr[data-p]')?.dataset.p;if(!k||!l&&!getSelection().isCollapsed)return;const s=l?lipatan:terbuka;s.has(k)?s.delete(k):s.add(k);tampilPohon();};
+$('#tblPohon').onclick=e=>{if(e.target.dataset.kenapa)return;if(e.target.dataset.akhiri)return tanyaAkhiri(e.target.dataset.akhiri);const l=e.target.dataset.l,k=l||e.target.closest('tr[data-p]')?.dataset.p;if(!k||!l&&!getSelection().isCollapsed)return;const s=l?lipatan:terbuka;s.has(k)?s.delete(k):s.add(k);tampilPohon();};
 let kfg={};
 async function muatAtur(){kfg=await api('/api/konfigurasi');$('#aDarurat').value=st.darurat=='ya'?'ya':'tidak';$('#aKontak').value=st.kontak;$('#aIzin').textContent=st.ransom_diizinkan+' program diizinkan mengubah umpan.';
  $('#aPelacak').innerHTML='<b>Pelacak pelaku:</b> '+(st.pelacak?'aktif':!st.ransomware?'mati karena perisai belum dinyalakan':'tidak aktif'+esc(st.pelacak_galat?' ('+st.pelacak_galat+')':''));$('#aKO').checked=kfg.karantina_otomatis;$('#aKM').checked=kfg.karantina_mencurigakan;

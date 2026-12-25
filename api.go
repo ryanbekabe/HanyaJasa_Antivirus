@@ -666,6 +666,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			kirimGalat(w, 400, err.Error())
 			return
 		}
+		h.Lengkapi(l.riwayatNyala(q.Program))
 		l.ingatTemuan(h.Temuan)
 		kirimJSON(w, h)
 	})

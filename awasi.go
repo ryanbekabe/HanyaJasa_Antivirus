@@ -30,6 +30,8 @@ var kabarProses = struct {
 const (
 	maksRantai   = 12 // induk yang diingat; rantai program yang terus melahirkan penerusnya tidak boleh menumpuk
 	maksPerintah = 500
+	maksNyala    = 5    // penyalaan terakhir yang diingat per program
+	maksNama     = 1000 // nama program yang diingat
 )
 
 type simpul struct {
@@ -42,6 +44,47 @@ type keadaanAwasi struct {
 	mu    sync.Mutex
 	aktif bool
 	galat string
+	nyala map[string][]sistem.ProsesJalan // nama program -> penyalaan, terbaru di depan; memuat baris perintah, jadi hanya di memori
+}
+
+// ingatNyala mencatat siapa yang menyalakan program, karena induknya sering sudah tertutup saat pengguna bertanya.
+func (l *Layanan) ingatNyala(s *simpul) {
+	var r []sistem.LangkahAsal
+	for x := s; x != nil; x = x.induk {
+		r = append(r, sistem.LangkahAsal{PID: x.PID, Nama: x.nama, Jalur: x.Jalur, Perintah: x.perintah})
+	}
+	kapan := time.Now()
+	if s.Mulai != 0 {
+		kapan = time.Unix(0, s.Mulai)
+	}
+	p, n := sistem.AsalProses(r, kapan.Format(formatWaktu)), strings.ToLower(s.nama)
+	l.awasi.mu.Lock()
+	defer l.awasi.mu.Unlock()
+	if l.awasi.nyala == nil {
+		l.awasi.nyala = map[string][]sistem.ProsesJalan{}
+	}
+	d, ada := l.awasi.nyala[n]
+	if !ada && len(l.awasi.nyala) >= maksNama { // buang yang paling lama tidak menyala
+		tua := ""
+		for k, x := range l.awasi.nyala {
+			if tua == "" || x[0].Mulai < l.awasi.nyala[tua][0].Mulai {
+				tua = k
+			}
+		}
+		delete(l.awasi.nyala, tua)
+	}
+	d = append([]sistem.ProsesJalan{p}, d...)
+	l.awasi.nyala[n] = d[:min(len(d), maksNyala)]
+}
+
+func (l *Layanan) riwayatNyala(program string) []sistem.ProsesJalan {
+	s, err := sistem.BuatSasaran(program)
+	if err != nil {
+		return nil
+	}
+	l.awasi.mu.Lock()
+	defer l.awasi.mu.Unlock()
+	return slices.Clone(l.awasi.nyala[s.Berkas])
 }
 
 func (l *Layanan) keadaanSeketika() (bool, string) {
@@ -144,6 +187,7 @@ func (l *Layanan) olahKejadian(ctx context.Context, kabar <-chan sistem.Kejadian
 		if k.Jenis != sistem.ProsesMulai || l.milikSendiri(s) {
 			continue
 		}
+		l.ingatNyala(s)
 		if l.kfg.Ambil().Perilaku {
 			l.nilaiProses(s)
 		}

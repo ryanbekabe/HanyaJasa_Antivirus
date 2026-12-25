@@ -39,6 +39,7 @@ type Temuan struct {
 	Bisa      bool   `json:"bisa"`      // bisa dimatikan dari dasbor
 	ButuhHak  bool   `json:"butuh_hak"` // perlu Administrator
 	Menghapus bool   `json:"menghapus"` // mematikan berarti menghapus entri
+	Saran     string `json:"saran,omitempty"`
 }
 
 // ProsesJalan adalah proses yang sedang berjalan beserta asal-usulnya.
@@ -49,6 +50,9 @@ type ProsesJalan struct {
 	Mulai    string   `json:"mulai"`
 	Rantai   []string `json:"rantai"` // induk, kakek, ...
 	Petunjuk string   `json:"petunjuk"`
+	Pemicu   string   `json:"pemicu,omitempty"` // "Task Scheduler: \Nama"; kosong bila tidak diketahui
+	Yakin    bool     `json:"yakin"`
+	langkah  []barisProses
 }
 
 // HasilSumber adalah hasil pencarian sumber startup.
@@ -58,6 +62,7 @@ type HasilSumber struct {
 	Admin   bool          `json:"admin"`
 	Temuan  []Temuan      `json:"temuan"`
 	Proses  []ProsesJalan `json:"proses"`
+	Riwayat []ProsesJalan `json:"riwayat"` // penyalaan yang prosesnya sudah berakhir
 	Galat   []string      `json:"galat,omitempty"`
 }
 
@@ -160,7 +165,7 @@ func BacaTugas(out string) []TugasJadwal {
 			}
 		}
 		if x := reInterval.FindStringSubmatch(m[2]); x != nil && len(t.Pemicu) > 0 {
-			t.Pemicu = append(t.Pemicu, "berulang tiap "+strings.TrimPrefix(strings.TrimPrefix(x[1], "P"), "T"))
+			t.Pemicu = append(t.Pemicu, "berulang tiap "+jangkaWaktu(x[1]))
 		}
 		o = append(o, t)
 	}
@@ -230,7 +235,7 @@ func SusunProses(semua []barisProses, s Sasaran) []ProsesJalan {
 		if !strings.EqualFold(p.N, s.Berkas) {
 			continue
 		}
-		h := ProsesJalan{PID: p.I, Nama: p.N, Jalur: p.J, Mulai: p.M, Rantai: []string{}}
+		h := ProsesJalan{PID: p.I, Nama: p.N, Jalur: p.J, Mulai: p.M, Rantai: []string{}, langkah: []barisProses{p}}
 		anak := p
 		for i := 0; i < 8; i++ {
 			q, ada := id[anak.P]
@@ -242,6 +247,7 @@ func SusunProses(semua []barisProses, s Sasaran) []ProsesJalan {
 				break
 			}
 			h.Rantai = append(h.Rantai, fmt.Sprintf("%s (PID %d)", q.N, q.I))
+			h.langkah = append(h.langkah, q)
 			if h.Petunjuk == "" && !strings.EqualFold(q.N, p.N) {
 				h.Petunjuk = petunjukInduk(q)
 			}
@@ -299,7 +305,7 @@ func CariSumber(program string) (HasilSumber, error) {
 	}
 	tambah := func(t Temuan, teks string) {
 		if kena, persis := s.Cocok(teks); kena {
-			t.Persis = persis
+			t.Persis, t.Saran = persis, saranTemuan(t)
 			h.Temuan = append(h.Temuan, t)
 		}
 	}
@@ -412,6 +418,7 @@ func CariSumber(program string) (HasilSumber, error) {
 	for _, w := range ps.W {
 		tambah(Temuan{Jenis: JenisWMI, Lokasi: `root\subscription`, Nama: w.N, Perintah: strings.TrimSpace(w.C), Status: "dipicu peristiwa Windows, patut dicurigai", Aktif: true}, w.C)
 	}
+	h.Lengkapi(nil)
 	return h, nil
 }
 

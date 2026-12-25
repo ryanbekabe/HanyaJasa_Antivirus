@@ -85,7 +85,7 @@ func TestBacaTugas(t *testing.T) {
 </Tasks>`
 	d := BacaTugas(x)
 	if len(d) != 2 || d[0].Nama != `\WpsUpdateTask_a` || d[0].Perintah != `C:\A & B\wpsupdate.exe /from=task` || !d[0].Aktif ||
-		strings.Join(d[0].Pemicu, ",") != "saat login,terjadwal,berulang tiap 1H" || d[1].Aktif {
+		strings.Join(d[0].Pemicu, ",") != "saat login,terjadwal,berulang tiap 1 jam" || d[1].Aktif {
 		t.Fatalf("%+v", d)
 	}
 }

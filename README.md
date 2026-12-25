@@ -149,13 +149,23 @@ Data (konfigurasi, karantina, log, daftar unduhan) disimpan di `%APPDATA%\HanyaJ
 Mematikan Perlindungan Web mengembalikan berkas `hosts` seperti semula; mematikan Blokir IP
 menghapus aturan firewall `HanyaJasaAV_*`.
 
-## Cari sumber startup
+## Kenapa program ini hidup?
 
-Menu **Program Startup → Cari sumber startup** menelusuri apa yang membuat sebuah program terus berjalan:
-Registry (Run, RunOnce, Policies, Winlogon, Active Setup, IFEO), Service, Task Scheduler, folder Startup,
-ekstensi/COM, WMI, dan proses induknya bila sedang berjalan. Service & tugas hanya dinonaktifkan (bisa
-dinyalakan lagi); entri Run & folder Startup dihapus. Daftar di bawahnya menampilkan semua program otomatis,
-termasuk tugas terjadwal & service yang bukan bawaan Windows, beserta hasil pindainya (`hjav.exe startup`). Milik Windows tidak bisa dimatikan dari sini.
+Tombol **Pemicu** (Sedang berjalan), **Kenapa hidup?** (Pernah berjalan), dan **Kenapa program ini hidup?** (kartu virus
+yang dihentikan) membuka menu **Program Startup** dan menelusuri apa yang membuat program itu berjalan: Registry (Run,
+RunOnce, Policies, Winlogon, Active Setup, IFEO), Service, Task Scheduler, folder Startup, ekstensi/COM, dan WMI.
+Nama program juga bisa diketik langsung, atau lewat `hjav.exe sumber`.
+
+- **Penyala yang sebenarnya** dikenali bila baris perintah prosesnya sama dengan milik pemicu itu dan induknya memang
+  pelaksananya (misalnya Task Scheduler). Bila tidak pasti, tertulis "Kemungkinan": program yang diklik di Explorer
+  tampak sama dengan yang dinyalakan Registry Run.
+- Lima penyalaan terakhir tiap program diingat di memori selama aplikasi berjalan (butuh Administrator), jadi pemicunya
+  tetap diketahui walau prosesnya sudah dimatikan. Catatan ini tidak disimpan ke berkas atau dikirim.
+- Setiap pemicu disertai cara mengatasinya. Service & tugas hanya dinonaktifkan (bisa dinyalakan lagi); entri Run &
+  folder Startup dihapus. Milik Windows tidak bisa dimatikan dari sini.
+
+Daftar di bawahnya menampilkan semua program otomatis, termasuk tugas terjadwal & service yang bukan bawaan Windows,
+beserta hasil pindainya (`hjav.exe startup`).
 
 ## Pembaruan aplikasi otomatis
 
