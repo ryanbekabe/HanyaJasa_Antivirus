@@ -3,7 +3,7 @@
 Antivirus + **Internet Security** + **LAN Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
 Unduhan ZIP ±6 MB; aplikasinya memasang dirinya sendiri dan antarmukanya berupa dasbor di peramban
 (`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
-Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.13.0**; yang baru ada di versi berikutnya diberi tanda
+Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.13.1**; yang baru ada di versi berikutnya diberi tanda
 ([riwayat versi](#riwayat-versi)).
 
 > ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
@@ -346,11 +346,13 @@ GitHub Actions (`.github/workflows/build.yml`) otomatis menguji di Windows & Lin
 `.exe` untuk amd64, 386, dan arm64 pada push ke `main`, pull request, dan tag. Untuk rilis:
 
 ```
-# naikkan var Versi di main.go (harus sama dengan tag), lalu
+# naikkan var Versi di main.go (harus sama dengan tag) dan versi di promosi/layanan-hanyajasa-com.json, lalu
 git tag vX.Y.Z && git push origin vX.Y.Z
-# setelah Actions selesai, salin ke halaman unduhan www.hanyajasa.com
+# setelah Actions selesai, di VPS: salin unduhannya dan perbarui halaman layanan www.hanyajasa.com
 bash terbitkan_hanyajasa_com.sh vX.Y.Z
 ```
+
+Skrip itu mengambil teks halaman dari tag, dan berhenti sebelum menerbitkan apa pun bila teksnya belum menyebut versi tersebut.
 
 ### setup.exe
 
