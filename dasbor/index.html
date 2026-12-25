@@ -39,7 +39,7 @@ input[type=text],textarea,select{width:100%;padding:8px;border:1px solid #cbd5e1
 textarea{min-height:90px;font-family:Consolas,monospace;font-size:13px}
 .baris{display:flex;gap:8px;margin:8px 0}.baris input,.baris select{flex:1;min-width:0}
 /* Akun biasa saat dilindungi service: hanya melihat dan memindai. Penolakannya tetap di server. */
-body.pegawai nav button:not([data-h=ringkasan]):not([data-h=pindai]),body.pegawai section .tbl,body.pegawai .adm,body.pegawai #tanyaDarurat,body.pegawai #tanyaStatistik,body.pegawai #catatMati2,body.pegawai #statusWindows a{display:none!important}
+body.pegawai nav button:not([data-h=ringkasan]):not([data-h=pindai]),body.pegawai section .tbl,body.pegawai [data-kenapa],body.pegawai .adm,body.pegawai #tanyaDarurat,body.pegawai #tanyaStatistik,body.pegawai #catatMati2,body.pegawai #statusWindows a{display:none!important}
 body.pegawai #pindai .kartu:first-child .tbl{display:inline-block!important}body.pegawai .saklar{pointer-events:none;opacity:.6}
 .redup{color:var(--redup);font-size:13px}.peringatan{background:#fef3c7;border:1px solid #fcd34d;padding:10px 14px;border-radius:8px;margin-bottom:16px}
 .kartu h2 button.tbl{font-size:13px}
@@ -279,7 +279,7 @@ async function muatStatus(){const u=urutStatus;try{const s=await api('/api/statu
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
 
  $('#adaBuronan').style.display=st.buronan?'block':'none';$('#nBuronan').textContent=st.buronan;
- const peg=st.hak=='pegawai';document.body.classList.toggle('pegawai',peg);$('#dikunci').style.display=peg?'block':'none';$('#sesiAdmin').style.display=st.service&&!peg?'block':'none';
+ const peg=st.hak=='pegawai';if(!peg&&document.body.classList.contains('pegawai'))$$('input[data-fitur]').forEach(i=>i.disabled=false);document.body.classList.toggle('pegawai',peg);$('#dikunci').style.display=peg?'block':'none';$('#sesiAdmin').style.display=st.service&&!peg?'block':'none';
  if(st.service){$('#iAuto .saklar').style.display='none';$('#rAuto').textContent='selalu, lewat Service Windows, untuk semua akun';}if(peg)$$('input[data-fitur]').forEach(i=>i.disabled=true);
  tampilCatat();
  tampilAlarm();tampilVirus();tampilAlarmLan();$('#rLan').textContent=st.lan_jaga?(st.lan_alarm.length?st.lan_alarm.length+' peringatan':'jaringan diawasi'):'mati; mengenali serangan dari jaringan lokal';
