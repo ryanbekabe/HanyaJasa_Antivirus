@@ -84,7 +84,7 @@ admin_header('Komputer Pengirim Statistik', 'program');
         <td><a href="<?= e(url('admin/program.php?pc=' . substr($r['pemasang'], 0, 12))) ?>" style="color:var(--primary)"><b><?= (int) $r['n'] ?></b> program</a>
           <?php if ($r['bahaya']): ?><div class="pk-kecil pk-merah"><?= (int) $r['bahaya'] ?> berbahaya/curiga</div><?php endif; ?></td>
         <td class="pk-kecil"><?= e($waktu($r['pertama'])) ?></td>
-        <td class="pk-kecil"><?= e($waktu($r['terakhir'])) ?></td>
+        <td class="pk-kecil"><?= e($waktu($r['terakhir'])) ?><?php if (!empty($r['berhenti'])): ?><br><b>Statistik dimatikan <?= e($waktu($r['berhenti'])) ?></b><br>data dihapus otomatis setelah <?= e($waktu($r['berhenti'] + 90 * 86400)) ?><?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
     <?php if (!$baris && !$galat): ?><tr><td colspan="8" class="empty">Tidak ada komputer yang cocok.</td></tr><?php endif; ?>
