@@ -192,8 +192,15 @@ func (p *Penyimpan) Ubah(f func(k *Konfigurasi)) error {
 	return p.simpanKunci()
 }
 
-// folderData: %APPDATA%\HanyaJasaAV di Windows (bisa diganti dengan HJAV_DATA).
+// folderData: %APPDATA%\HanyaJasaAV di Windows (bisa diganti dengan HJAV_DATA), atau folder terkunci milik service.
 func folderData() (string, error) {
+	if modeService {
+		return sistem.FolderService(), nil
+	}
+	return folderPengguna()
+}
+
+func folderPengguna() (string, error) {
 	d := os.Getenv("HJAV_DATA")
 	if d == "" {
 		c, err := os.UserConfigDir()

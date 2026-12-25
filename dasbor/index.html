@@ -38,6 +38,9 @@ th{color:var(--redup);font-weight:600}
 input[type=text],textarea,select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
 textarea{min-height:90px;font-family:Consolas,monospace;font-size:13px}
 .baris{display:flex;gap:8px;margin:8px 0}.baris input,.baris select{flex:1;min-width:0}
+/* Akun biasa saat dilindungi service: hanya melihat dan memindai. Penolakannya tetap di server. */
+body.pegawai nav button:not([data-h=ringkasan]):not([data-h=pindai]),body.pegawai section .tbl,body.pegawai [data-kenapa],body.pegawai .adm,body.pegawai #tanyaDarurat,body.pegawai #tanyaStatistik,body.pegawai #catatMati2,body.pegawai #statusWindows a{display:none!important}
+body.pegawai #pindai .kartu:first-child .tbl{display:inline-block!important}body.pegawai .saklar{pointer-events:none;opacity:.6}
 .redup{color:var(--redup);font-size:13px}.peringatan{background:#fef3c7;border:1px solid #fcd34d;padding:10px 14px;border-radius:8px;margin-bottom:16px}
 .kartu h2 button.tbl{font-size:13px}
 .sub{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--garis)}
@@ -66,9 +69,11 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
  <button data-h="startup">Program Startup</button><button data-h="peristiwa">Riwayat</button><button data-h="atur">Pengaturan</button>
 </nav>
 <main>
-<div id="tanpaToken" class="peringatan" style="display:none"><b>Buka dasbor dari aplikasi HanyaJasa Antivirus</b><br>Demi keamanan, halaman ini hanya bisa dipakai setelah dibuka oleh aplikasinya. Klik dua kali <b>HanyaJasaAV.exe</b>; dasbor akan terbuka sendiri. Setelah itu alamat ini bisa dibuka langsung di peramban yang sama.<br><span class="redup">Perlindungan yang sedang berjalan tidak terganggu.</span></div>
+<div id="tanpaToken" class="peringatan" style="display:none"><b>Buka dasbor dari aplikasi HanyaJasa Antivirus</b><br>Demi keamanan, halaman ini hanya bisa dipakai setelah dibuka oleh aplikasinya. Klik dua kali ikon HanyaJasa di dekat jam atau <b>HanyaJasaAV.exe</b>; dasbor akan terbuka sendiri. Setelah itu alamat ini bisa dibuka langsung di peramban yang sama.<br><span class="redup">Perlindungan yang sedang berjalan tidak terganggu.</span></div>
 <div id="bukanAdmin" class="peringatan" style="display:none">⚠️ Berjalan <b>tanpa hak Administrator</b>. Pemindaian & perlindungan waktu-nyata tetap jalan, tetapi Perlindungan Web, Blokir IP, Firewall, dan Perisai LAN butuh: tutup aplikasi → klik kanan <b>HanyaJasaAV.exe</b> → <b>Run as administrator</b>.</div>
 
+<div id="dikunci" class="peringatan" style="display:none">🔒 <b>Pengaturan dikunci administrator.</b> Anda tetap bisa melihat keadaan dan memindai. Untuk mengubah pengaturan: klik kanan ikon HanyaJasa di dekat jam → <b>Buka sebagai Administrator</b>.</div>
+<div id="sesiAdmin" class="peringatan" style="display:none">🔓 <b>Pengaturan terbuka sebagai Administrator.</b> Terkunci lagi sendiri 30 menit setelah dibuka. <button class="tbl" id="btnKunci">Kunci sekarang</button></div>
 <section id="ringkasan" class="aktif">
  <div class="peringatan" id="alarmR" style="display:none;background:#fee2e2;border-color:var(--merah)"><b class="t-ancaman">KEMUNGKINAN RANSOMWARE <span id="alarmW"></span></b><br>Berkas umpan diubah atau dihapus oleh sebuah program. <div id="alarmP"></div>1. Putuskan internet/jaringan, cabut flashdisk dan hard disk luar.<br>2. Bila dokumen Anda ikut berubah atau tidak bisa dibuka, matikan komputer.<br>3. Jangan sambungkan hard disk cadangan sebelum komputer dibersihkan.<div id="alarmD"></div><div id="alarmL"></div>
   <p><button class="tbl" id="btnLapor">Kirim laporan ke HanyaJasa</button> <button class="tbl abu" id="btnLihatLapor">Lihat isi laporan</button> <button class="tbl abu" id="btnAlarm">Sudah ditangani, pasang umpan baru</button></p><textarea id="tLapor" readonly style="display:none;min-height:220px"></textarea></div>
@@ -86,7 +91,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
   <div class="item"><div><b>Mode Pantau Saja</b><span>ancaman hanya dilaporkan, tidak ditindak sendiri; untuk komputer yang tidak boleh terganggu</span></div><label class="saklar"><input type="checkbox" data-fitur="pantau_saja"><i></i></label></div>
   <div class="item"><div><b>Perlindungan web</b><span id="rWeb"></span></div><label class="saklar"><input type="checkbox" data-fitur="web"><i></i></label></div>
   <div class="item"><div><b>Blokir IP berbahaya</b><span id="rIP"></span></div><label class="saklar"><input type="checkbox" data-fitur="ip"><i></i></label></div>
-  <div class="item"><div><b>Jalan saat Windows menyala</b><span>autostart saat login</span></div><label class="saklar"><input type="checkbox" data-fitur="autostart"><i></i></label></div>
+  <div class="item" id="iAuto"><div><b>Jalan saat Windows menyala</b><span id="rAuto">autostart saat login</span></div><label class="saklar"><input type="checkbox" data-fitur="autostart"><i></i></label></div>
   <div class="item"><div><b>Pindai flashdisk otomatis</b><span>saat dicolok, termasuk memulihkan folder yang disembunyikan virus shortcut</span></div><label class="saklar"><input type="checkbox" data-fitur="usb"><i></i></label></div>
   <div class="item"><div><b>Perisai Ransomware</b><span id="rRansom"></span></div><label class="saklar"><input type="checkbox" data-fitur="ransomware"><i></i></label></div>
   <div class="item"><div><b>Penjaga LAN</b><span id="rLan"></span></div><label class="saklar"><input type="checkbox" data-fitur="lan_jaga"><i></i></label></div>
@@ -104,7 +109,7 @@ progress{width:100%}#pesan{position:fixed;bottom:16px;right:16px;background:#0f1
   <p class="redup">Pindai cepat: Downloads, Desktop, Documents, Temp, AppData, folder Startup, dan program startup.</p>
   <div class="baris"><input type="text" id="jalur" placeholder="Pindai folder/berkas tertentu, mis. D:\ atau C:\Users\Nama\Downloads\setup.exe"><button class="tbl" onclick="pindai('jalur')">Pindai</button></div>
  </div>
- <div class="kartu"><h2>Pindai cepat terjadwal</h2><p class="redup">Bila komputer mati pada waktunya, pemindaian dijalankan sekali setelah komputer menyala.</p>
+ <div class="kartu adm"><h2>Pindai cepat terjadwal</h2><p class="redup">Bila komputer mati pada waktunya, pemindaian dijalankan sekali setelah komputer menyala.</p>
   <div class="baris"><select id="jJenis"><option value="">Mati</option><option value="harian">Tiap hari</option><option value="mingguan">Tiap minggu</option></select><select id="jHari"><option value="0">Minggu</option><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option></select><select id="jJam"><option value="0">00.00</option><option value="1">01.00</option><option value="2">02.00</option><option value="3">03.00</option><option value="4">04.00</option><option value="5">05.00</option><option value="6">06.00</option><option value="7">07.00</option><option value="8">08.00</option><option value="9">09.00</option><option value="10">10.00</option><option value="11">11.00</option><option value="12">12.00</option><option value="13">13.00</option><option value="14">14.00</option><option value="15">15.00</option><option value="16">16.00</option><option value="17">17.00</option><option value="18">18.00</option><option value="19">19.00</option><option value="20">20.00</option><option value="21">21.00</option><option value="22">22.00</option><option value="23">23.00</option></select><button class="tbl" id="btnJadwal">Simpan</button></div></div>
  <div class="kartu"><h2>Hasil pemindaian</h2><div id="tugas" class="redup">Belum ada pemindaian.</div><div id="tugasAncaman"></div></div>
 </section>
@@ -233,7 +238,7 @@ const tok=(location.hash.match(/t=([0-9a-f]{32})/)||[])[1]||localStorage.getItem
 if(tok){localStorage.setItem('t',tok);history.replaceState(null,'','/');}
 let terkunci=false,jadwal;
 function kunci(){if(terkunci)return;terkunci=true;clearInterval(jadwal);if(localStorage.getItem('t')===tok)localStorage.removeItem('t');
- $('#tanpaToken').style.display='block';$('#nav').style.display='none';$$('section').forEach(s=>s.classList.remove('aktif'));$('#bukanAdmin').style.display='none';}
+ $('#tanpaToken').style.display='block';$('#nav').style.display='none';$$('section').forEach(s=>s.classList.remove('aktif'));['#bukanAdmin','#dikunci','#sesiAdmin'].forEach(x=>$(x).style.display='none');}
 // Dasbor dibuka dari aplikasi di tab lain: tab yang terkunci ikut pulih.
 addEventListener('storage',e=>{if(terkunci&&e.key==='t'&&e.newValue)location.reload();});
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
@@ -274,6 +279,8 @@ async function muatStatus(){const u=urutStatus;try{const s=await api('/api/statu
  $$('input[data-fitur]').forEach(i=>{if(!i.dataset.sibuk)i.checked=!!st[i.dataset.fitur];});
 
  $('#adaBuronan').style.display=st.buronan?'block':'none';$('#nBuronan').textContent=st.buronan;
+ const peg=st.hak=='pegawai';if(!peg&&document.body.classList.contains('pegawai'))$$('input[data-fitur]').forEach(i=>i.disabled=false);document.body.classList.toggle('pegawai',peg);$('#dikunci').style.display=peg?'block':'none';$('#sesiAdmin').style.display=st.service&&!peg?'block':'none';
+ if(st.service){$('#iAuto .saklar').style.display='none';$('#rAuto').textContent='selalu, lewat Service Windows, untuk semua akun';}if(peg)$$('input[data-fitur]').forEach(i=>i.disabled=true);
  tampilCatat();
  tampilAlarm();tampilVirus();tampilAlarmLan();$('#rLan').textContent=st.lan_jaga?(st.lan_alarm.length?st.lan_alarm.length+' peringatan':'jaringan diawasi'):'mati; mengenali serangan dari jaringan lokal';
  const sb=st.statistik=='ya'&&!(st.statistik_os&&st.statistik_ip);$('#statistikBaruOS').style.display=st.statistik_os?'none':'inline';$('#statistikBaru').style.display=sb?'inline':'none';$('#tanyaStatistik').style.display=!st.statistik||sb?'block':'none';
@@ -297,6 +304,7 @@ $$('input[data-fitur]').forEach(i=>i.onchange=async()=>{if(i.dataset.fitur=='pan
  if(i.dataset.fitur!='pantau'&&i.dataset.fitur!='autostart'&&i.dataset.fitur!='aplikasi'&&i.dataset.fitur!='usb'&&i.dataset.fitur!='ransomware'&&i.dataset.fitur!='catat_program'&&!i.dataset.fitur.startsWith('lan_'))pesan('Memproses… (bisa beberapa detik)');
  try{const r=await post('/api/atur',{fitur:i.dataset.fitur,aktif:i.checked});pesan(r.pesan);}catch(e){pesan(e.message)}
  urutStatus++;delete i.dataset.sibuk;$$('input[data-fitur="'+i.dataset.fitur+'"]').forEach(x=>x.disabled=false);muatStatus();muatFW();if($('#lan').classList.contains('aktif'))muatLan(true);});
+$('#btnKunci').onclick=async()=>{try{await post('/api/sesi/tutup',{})}catch(e){}muatStatus();};
 $('#btnPerbarui').onclick=async e=>{e.target.disabled=true;pesan('Mengunduh pembaruan…');try{const r=await api('/api/perbarui',{method:'POST',body:'{}'});pesan(r.join('\n'));}catch(x){pesan(x.message)}e.target.disabled=false;muatStatus();};
 $('#btnApp').onclick=async()=>{try{if(st.app?.tersedia){await post('/api/aplikasi/pasang',{});pesan('Mengunduh & memasang versi baru. Aplikasi akan memulai ulang sendiri.');}
  else{const a=await post('/api/aplikasi/cek',{});pesan(a.tersedia?'Versi baru tersedia: v'+a.tersedia:'Aplikasi sudah versi terbaru');}}catch(e){pesan(e.message)}muatStatus();};

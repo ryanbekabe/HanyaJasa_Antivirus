@@ -35,7 +35,7 @@ func DaftarStartup() []EntriStartup {
 		return nil
 	}
 	var semua []EntriStartup
-	for _, k := range KunciRun {
+	for _, k := range kunciSemua(KunciRun) {
 		nilai, _ := regBaca(k) // kunci boleh tidak ada
 		for _, v := range nilai {
 			if v.Data != "" {
@@ -62,7 +62,7 @@ func DaftarStartup() []EntriStartup {
 
 // HapusStartup mematikan satu entri startup (registri atau berkas di folder Startup).
 func HapusStartup(sumber, nama string) error {
-	for _, k := range KunciRun {
+	for _, k := range kunciSemua(KunciRun) {
 		if k == sumber {
 			return regHapusNilai(k, nama)
 		}

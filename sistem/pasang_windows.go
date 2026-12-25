@@ -126,14 +126,16 @@ func pintasan() string {
 }
 
 // PasangIntegrasi mendaftarkan aplikasi terpasang ke Windows: autostart berhak admin, menu klik kanan
-// Explorer, menu Start, dan daftar "Aplikasi terpasang".
+// Explorer, menu Start, dan daftar "Aplikasi terpasang". pengguna kosong = tanpa autostart, karena dijalankan service.
 func PasangIntegrasi(exe, pengguna, versi string) error {
 	ikon := filepath.Join(filepath.Dir(exe), "ikon.ico")
 	if err := os.WriteFile(ikon, BerkasICO(), 0o644); err != nil {
 		return err
 	}
-	if err := buatTugas(exe, pengguna, true); err != nil {
-		return err
+	if pengguna != "" {
+		if err := buatTugas(exe, pengguna, true); err != nil {
+			return err
+		}
 	}
 	for _, j := range jenisExplorer {
 		k := kelasExplorer + j + `\shell\HanyaJasaAV`

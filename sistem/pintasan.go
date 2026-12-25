@@ -181,5 +181,3 @@ func TujuanStartup(jalur string) string {
 	}
 	return ""
 }
-
-func folderStartup() []string { return FolderPenting()[4:] }

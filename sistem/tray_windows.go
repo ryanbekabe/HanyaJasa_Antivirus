@@ -270,6 +270,10 @@ func TutupTray() {
 
 // Notifikasi menampilkan pemberitahuan di pojok layar; tanpa ikon tray, yang penting memakai kotak pesan.
 func Notifikasi(judul, pesan string, penting bool) {
+	if Kabarkan != nil {
+		Kabarkan(judul, pesan, penting, false)
+		return
+	}
 	tray.Lock()
 	tampil := tray.ada && kirimIkon(nimUbah, func(d *dataIkon) {
 		d.Tanda |= 0x10

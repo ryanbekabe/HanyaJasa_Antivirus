@@ -3,6 +3,8 @@
 //
 //	setup.exe        bertanya dulu, lalu membuka dasbor
 //	setup.exe /S     tanpa tampilan (Windows tetap boleh menampilkan izin Administrator)
+//	/SERVICE         lindungi semua akun lewat Service Windows dan kunci pengaturannya
+//	/PANTAU-SAJA     mulai dengan Mode Pantau Saja
 package main
 
 import (
@@ -29,6 +31,8 @@ const (
 
 type pilihan struct {
 	senyap        bool
+	service       bool // jalankan sebagai Service Windows untuk semua akun
+	pantauSaja    bool
 	kerja         bool   // proses berhak admin yang dipanggil pemasang ini sendiri
 	dir, pengguna string // milik pengguna yang membuka pemasang; UAC bisa memakai akun admin lain
 }
@@ -38,6 +42,10 @@ func bacaPilihan(arg []string) (p pilihan, ok bool) {
 		switch strings.ToLower(strings.TrimLeft(arg[i], "/-")) {
 		case "s", "silent", "quiet", "q":
 			p.senyap = true
+		case "service":
+			p.service = true
+		case "pantau-saja":
+			p.pantauSaja = true
 		case "kerja":
 			if i+2 >= len(arg) {
 				return p, false

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -58,28 +59,30 @@ type Layanan struct {
 	karantina *mesin.Karantina
 	exe       string
 
-	mu          sync.Mutex
-	peristiwa   []Peristiwa
-	tugas       *Tugas
-	pantauStop  context.CancelFunc
-	aplikasi    KeadaanAplikasi
-	antrean     []antrePindai
-	jedaSampai  time.Time // nol = tidak dijeda
-	jedaTimer   *time.Timer
-	ancamanBaru atomic.Bool                 // ada ancaman sejak dasbor terakhir dibuka
-	temuan      map[[3]string]sistem.Temuan // sumber startup yang sudah ditampilkan (jenis, lokasi, nama)
-	pendengar   net.Listener
-	beralih     atomic.Bool // port sedang diserahkan ke versi baru
-	ipBahaya    *internet.DaftarIP
-	program     catatanProgram
-	buronan     keadaanBuronan
-	ransomware  perisaiRansomware
-	virus       keadaanVirus
-	awasi       keadaanAwasi
-	lan         keadaanLAN
-	winMati     map[string]bool // perlindungan Windows yang sedang mati (nama butir pemeriksaan)
-	kunciTanda  sync.Mutex      // satu perubahan tanda-saya.txt dalam satu waktu
-	sibuk       sync.Mutex      // satu pembaruan/penerapan dalam satu waktu
+	mu            sync.Mutex
+	peristiwa     []Peristiwa
+	tugas         *Tugas
+	pantauStop    context.CancelFunc
+	aplikasi      KeadaanAplikasi
+	antrean       []antrePindai
+	jedaSampai    time.Time // nol = tidak dijeda
+	jedaTimer     *time.Timer
+	ancamanBaru   atomic.Bool                 // ada ancaman sejak dasbor terakhir dibuka
+	temuan        map[[3]string]sistem.Temuan // sumber startup yang sudah ditampilkan (jenis, lokasi, nama)
+	pendengar     net.Listener
+	beralih       atomic.Bool // port sedang diserahkan ke versi baru
+	ipBahaya      *internet.DaftarIP
+	program       catatanProgram
+	buronan       keadaanBuronan
+	ransomware    perisaiRansomware
+	virus         keadaanVirus
+	awasi         keadaanAwasi
+	lan           keadaanLAN
+	winMati       map[string]bool // perlindungan Windows yang sedang mati (nama butir pemeriksaan)
+	baki          keadaanBaki
+	pindaiPegawai atomic.Bool // pemindaian terakhir dimulai akun biasa
+	kunciTanda    sync.Mutex  // satu perubahan tanda-saya.txt dalam satu waktu
+	sibuk         sync.Mutex  // satu pembaruan/penerapan dalam satu waktu
 }
 
 func layananBaru(dir string) (*Layanan, error) {
@@ -295,7 +298,7 @@ func (l *Layanan) aturPantau(aktif bool) {
 	ctx, batal := context.WithCancel(context.Background())
 	l.pantauStop = batal
 	l.mu.Unlock()
-	folder := mesin.FolderAda(l.kfg.Ambil().FolderPantau)
+	folder := l.folderDipantau()
 	p := &mesin.Pemantau{Folder: folder, Kedalaman: 2, Interval: 3 * time.Second, Berkas: func(j string) {
 		h := l.pemindai.PindaiBerkas(j)
 		l.tangani(&h, "waktu-nyata", true)
@@ -306,6 +309,46 @@ func (l *Layanan) aturPantau(aktif bool) {
 	}}
 	go p.Jalankan(ctx)
 	l.catat("info", "Perlindungan waktu-nyata AKTIF memantau %d folder: %s", len(folder), strings.Join(folder, "; "))
+}
+
+// folderDipantau adalah folder pilihan pengguna; service menambahkan folder setiap akun di komputer ini.
+func (l *Layanan) folderDipantau() []string {
+	f := l.kfg.Ambil().FolderPantau
+	if modeService {
+		for _, x := range sistem.FolderPenting() {
+			if !slices.ContainsFunc(f, func(y string) bool { return samaJalur(filepath.Clean(x), filepath.Clean(y)) }) {
+				f = append(f, x)
+			}
+		}
+	}
+	return mesin.FolderAda(f)
+}
+
+// jagaAkun mulai melindungi folder akun yang baru dibuat atau baru pertama kali masuk.
+func (l *Layanan) jagaAkun(ctx context.Context) {
+	lama := l.folderDipantau()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Minute):
+		}
+		kini := l.folderDipantau()
+		if slices.Equal(lama, kini) {
+			continue
+		}
+		lama = kini
+		if l.pantauJalan() {
+			l.aturPantau(true)
+		}
+		if l.kfg.Ambil().Ransomware && l.alarmRansomware() == nil {
+			if p, err := l.aturRansomware(true); err != nil {
+				l.catat("galat", "Umpan untuk akun baru: %v", err)
+			} else {
+				l.catat("info", "%s", p)
+			}
+		}
+	}
 }
 
 func (l *Layanan) pantauJalan() bool {
@@ -353,6 +396,7 @@ func (l *Layanan) mulaiPindai(jenis string, jalur []string, kabari bool) error {
 		return fmt.Errorf("masih ada pemindaian berjalan")
 	}
 	l.tugas = t
+	l.pindaiPegawai.Store(false)
 	l.mu.Unlock()
 	l.catat("info", "Pemindaian %s dimulai: %s", jenis, strings.Join(target, "; "))
 	go func() {

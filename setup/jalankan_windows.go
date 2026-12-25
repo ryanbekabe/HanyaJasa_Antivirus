@@ -38,7 +38,7 @@ func jalankan(p pilihan) int {
 		}
 	}
 	if p.kerja {
-		k, err := kerjakan(p.dir, p.pengguna)
+		k, err := kerjakan(p.dir, p.pengguna, p.opsi())
 		if err != nil {
 			kabari(err.Error())
 		}
@@ -71,7 +71,7 @@ func jalankan(p pilihan) int {
 	}
 	var k int
 	if sistem.Admin() {
-		if k, err = kerjakan(dir, u.Username); err != nil {
+		if k, err = kerjakan(dir, u.Username, p.opsi()); err != nil {
 			kabari(err.Error())
 		}
 	} else {
@@ -83,6 +83,12 @@ func jalankan(p pilihan) int {
 		arg := []string{"/kerja", dir, u.Username}
 		if p.senyap {
 			arg = append(arg, "/S")
+		}
+		if p.service {
+			arg = append(arg, "/SERVICE")
+		}
+		if p.pantauSaja {
+			arg = append(arg, "/PANTAU-SAJA")
 		}
 		if k, err = jalankanAdmin(exe, arg...); err == galatDibatalkan {
 			kabari("Pemasangan dibatalkan: izin Administrator tidak diberikan.")
@@ -107,8 +113,19 @@ func versi(exe string) string {
 	return strings.TrimPrefix(strings.TrimSpace(string(o)), judul+" ")
 }
 
+// opsi adalah pilihan yang diteruskan ke perintah "pasang".
+func (p pilihan) opsi() (o []string) {
+	if p.service {
+		o = append(o, "--service")
+	}
+	if p.pantauSaja {
+		o = append(o, "--pantau-saja")
+	}
+	return o
+}
+
 // kerjakan memasang aplikasi (butuh admin).
-func kerjakan(dir, pengguna string) (int, error) {
+func kerjakan(dir, pengguna string, opsi []string) (int, error) {
 	n, _ := syscall.UTF16PtrFromString(`Global\HanyaJasaAntivirusSetup`)
 	h, _, err := procCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(n)))
 	if h == 0 || err == galatSudahAda {
@@ -126,7 +143,7 @@ func kerjakan(dir, pengguna string) (int, error) {
 	if err := ekstrak(isi, sem); err != nil {
 		return kodeUntuk(err), fmt.Errorf("Pemasangan gagal: %w", err)
 	}
-	c := sistem.Perintah(filepath.Join(sem, "HanyaJasaAV.exe"), "pasang", dir, pengguna)
+	c := sistem.Perintah(filepath.Join(sem, "HanyaJasaAV.exe"), append([]string{"pasang", dir, pengguna}, opsi...)...)
 	c.Env = append(os.Environ(), "HJAV_DIAM=1") // pesannya ditampilkan pemasang ini
 	c.WaitDelay = 5 * time.Second
 	o, err := c.CombinedOutput()

@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"os"
@@ -45,6 +46,15 @@ func kirimGalat(w http.ResponseWriter, kode int, pesan string) {
 
 // penjaga: hanya Host lokal (mencegah DNS rebinding) dan token benar (mencegah CSRF).
 func penjaga(port int, token string, h http.Handler) http.Handler {
+	return penjagaHak(port, func(t string) hak {
+		if subtle.ConstantTimeCompare([]byte(t), []byte(token)) == 1 {
+			return hakAdmin
+		}
+		return ""
+	}, h)
+}
+
+func penjagaHak(port int, periksa func(token string) hak, h http.Handler) http.Handler {
 	p := strconv.Itoa(port)
 	host := map[string]bool{"127.0.0.1:" + p: true, "localhost:" + p: true}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -55,10 +65,17 @@ func penjaga(port int, token string, h http.Handler) http.Handler {
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'")
 		w.Header().Set("Cache-Control", "no-store")
-		if strings.HasPrefix(r.URL.Path, "/api/") &&
-			subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(token)) != 1 {
-			kirimGalat(w, http.StatusUnauthorized, "token salah — buka dasbor dari ikon/aplikasi HanyaJasa Antivirus")
-			return
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			p := periksa(r.Header.Get("X-Token"))
+			if p == "" {
+				kirimGalat(w, http.StatusUnauthorized, "token salah — buka dasbor dari ikon/aplikasi HanyaJasa Antivirus")
+				return
+			}
+			if p != hakAdmin && !bolehPegawai[r.Method+" "+r.URL.Path] {
+				kirimGalat(w, http.StatusForbidden, pesanTerkunci)
+				return
+			}
+			r.Header.Set(kepalaHak, string(p))
 		}
 		if r.Method == http.MethodPost && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 			kirimGalat(w, http.StatusUnsupportedMediaType, "harus JSON")
@@ -89,16 +106,17 @@ func (l *Layanan) rute() *http.ServeMux {
 		buronan, _ := l.buronanMenunggu()
 		seketika, seketikaGalat := l.keadaanSeketika()
 		pelacak, pelacakGalat := l.keadaanPelacak()
-		kirimJSON(w, map[string]any{
+		s := map[string]any{
+			"service": modeService, "hak": hakPeminta(r),
 			"pelacak": pelacak, "pelacak_galat": pelacakGalat, "darurat": k.Darurat, "kontak": k.Kontak, "ransom_diizinkan": len(k.RansomDiizinkan),
 			"buronan": len(buronan),
 			"exe":     l.exe, "terpasang": sistem.Terpasang(l.exe), "bisa_pasang": sistem.FolderPasang(), "usb": k.PindaiUSB, "jeda": jeda,
 			"versi": Versi, "os": runtime.GOOS + "/" + runtime.GOARCH, "admin": sistem.Admin(),
-			"pantau": l.pantauJalan(), "folder_pantau": mesin.FolderAda(k.FolderPantau),
+			"pantau": l.pantauJalan(), "folder_pantau": l.folderDipantau(),
 			"tanda": l.pemindai.Basis().Jumlah(), "karantina": len(l.karantina.Daftar()),
 			"web": k.WebAktif, "domain_diblokir": internet.HitungHosts(internet.JalurHosts()),
 			"ip": k.IPAktif, "ip_daftar": l.daftarIP().Jumlah(), "windows_mati": l.perlindunganWindowsMati(),
-			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
+			"pembaruan": k.PembaruanTerakhir, "autostart": modeService || sistem.AutostartAktif(),
 			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
 			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik_ip": k.StatistikIP, "statistik": k.Statistik,
 			"seketika": seketika, "seketika_galat": seketikaGalat, "perilaku": k.Perilaku, "perilaku_bekukan": k.PerilakuBekukan,
@@ -106,7 +124,18 @@ func (l *Layanan) rute() *http.ServeMux {
 			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
 			"lan_jaga": k.LANJaga, "lan_baru": k.LANBaru, "lan_perangkap": k.LANPerangkap, "lan_login": k.LANLogin, "lan_tutup": k.LANTutup, "lan_alarm": l.daftarAlarmLAN(),
 			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
-		})
+		}
+		if hakPeminta(r) != hakAdmin { // tidak perlu diketahui pegawai
+			delete(s, "kontak")
+			delete(s, "data")
+			s["buronan"] = 0
+		}
+		kirimJSON(w, s)
+	})
+	m.HandleFunc("GET /api/baki", l.apiBaki)
+	m.HandleFunc("POST /api/sesi/tutup", func(w http.ResponseWriter, r *http.Request) {
+		tutupSesi(l.dir, r.Header.Get("X-Token"))
+		kirimJSON(w, map[string]bool{"ok": true})
 	})
 	m.HandleFunc("GET /api/peristiwa", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.daftarPeristiwa()) })
 
@@ -120,13 +149,33 @@ func (l *Layanan) rute() *http.ServeMux {
 			kirimGalat(w, 400, "permintaan salah")
 			return
 		}
+		pegawai := hakPeminta(r) != hakAdmin
+		if pegawai {
+			err := jalurPegawai(q.Jalur)
+			if q.Jenis == "flashdisk" { // ikut mengubah atribut berkas; dijalankan sendiri saat flashdisk dicolok
+				err = errors.New(pesanTerkunci)
+			}
+			if err != nil {
+				kirimGalat(w, 400, err.Error())
+				return
+			}
+		}
+		t := l.salinTugas()
+		mengantre := t != nil && t.Berjalan
 		if err := l.mulaiPindai(q.Jenis, q.Jalur, q.Kabari); err != nil {
 			kirimGalat(w, 409, err.Error())
 			return
 		}
+		if pegawai && !mengantre {
+			l.pindaiPegawai.Store(true)
+		}
 		kirimJSON(w, map[string]bool{"ok": true})
 	})
 	m.HandleFunc("POST /api/pindai/batal", func(w http.ResponseWriter, r *http.Request) {
+		if hakPeminta(r) != hakAdmin && !l.pindaiPegawai.Load() {
+			kirimGalat(w, http.StatusForbidden, "Pemindaian ini dimulai administrator atau jadwal, jadi tidak bisa dihentikan dari sini.")
+			return
+		}
 		l.batalPindai()
 		kirimJSON(w, map[string]bool{"ok": true})
 	})
@@ -449,6 +498,10 @@ func (l *Layanan) rute() *http.ServeMux {
 			}
 		case "autostart":
 			pesan = "ok"
+			if modeService {
+				kirimGalat(w, 409, "Perlindungan dijalankan Service Windows, jadi selalu menyala bersama komputer.")
+				return
+			}
 			if err := sistem.Autostart(q.Aktif); err != nil {
 				pesan = err.Error()
 			}
@@ -557,6 +610,10 @@ func (l *Layanan) rute() *http.ServeMux {
 	m.HandleFunc("POST /api/perbarui", func(w http.ResponseWriter, r *http.Request) { kirimJSON(w, l.perbarui()) })
 
 	m.HandleFunc("POST /api/keluar", func(w http.ResponseWriter, r *http.Request) {
+		if modeService {
+			kirimGalat(w, 409, "Perlindungan dijalankan Service Windows; hentikan lewat Windows.")
+			return
+		}
 		kirimJSON(w, map[string]bool{"ok": true})
 		time.AfterFunc(300*time.Millisecond, l.keluar)
 	})

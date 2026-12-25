@@ -8,12 +8,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"hanyajasa/antivirus/mesin"
-	"hanyajasa/antivirus/pembaruan"
 	"hanyajasa/antivirus/sistem"
 )
 
@@ -37,7 +37,10 @@ Pemakaian:
   hjav.exe lan                    perangkat di jaringan, layanan terbuka, dan folder berbagi (hanya membaca)
   hjav.exe autostart nyala|mati   jalankan otomatis saat login Windows
   hjav.exe pantau-saja nyala|mati ancaman hanya dilaporkan, tidak dimatikan atau dikarantina
+  hjav.exe service [nyala|mati]   lindungi semua akun lewat Service Windows; pengaturan dikunci untuk akun biasa
   HanyaJasaAV.exe pasang          pasang ke C:\Program Files\HanyaJasa Antivirus (meminta hak admin)
+       --service                  sekaligus sebagai Service Windows
+       --pantau-saja              mulai dengan Mode Pantau Saja
   HanyaJasaAV.exe copot           copot aplikasi terpasang
   hjav.exe versi
 
@@ -47,19 +50,47 @@ Fitur Perlindungan Web (hosts) dan Firewall memerlukan "Run as administrator".
 `
 
 func main() {
-	dir, err := folderData()
-	if err != nil {
-		gagal(err)
-	}
-	sistem.FolderPintasan = dir
 	arg := os.Args[1:]
 	perintah := ""
 	if len(arg) > 0 {
 		perintah = strings.TrimLeft(strings.ToLower(arg[0]), "-/")
 	}
+	if perintah == "service-jalan" {
+		jalankanSebagaiService()
+		return
+	}
+	modeService = os.Getenv("HJAV_DATA") == "" && sistem.ServiceTerpasang()
+	dir, err := folderData()
+	if err != nil {
+		gagal(err)
+	}
+	sistem.FolderPintasan = dir
+	if modeService {
+		sistem.FolderPintasan = os.TempDir() // folder data tidak terbaca Explorer milik pengguna
+		if slices.Contains(butuhAdmin, perintah) && !sistem.Admin() {
+			gagal(fmt.Errorf("pengaturan komputer ini dikunci; jalankan lagi sebagai Administrator"))
+		}
+	}
 	switch perintah {
 	case "", "latar":
 		jalankan(dir, perintah == "")
+	case "service":
+		cliService(arg[1:])
+	case "baki": // dinyalakan service di setiap akun yang masuk
+		jalankanBaki(dir)
+	case "izinkan-sesi":
+		if len(arg) != 2 || !modeService {
+			gagal(fmt.Errorf("perintah ini dipakai ikon di dekat jam"))
+		}
+		if err := izinkanSesi(dir, arg[1]); err != nil {
+			gagal(err)
+		}
+	case "ganti-service": // dipakai pembaruan aplikasi
+		if len(arg) == 2 && modeService {
+			if err := gantiService(dir, arg[1]); err != nil {
+				gagal(err)
+			}
+		}
 	case "lanjut": // dipakai pembaruan aplikasi
 		lanjutkan(dir, arg[1:])
 	case "pasang":
@@ -126,6 +157,10 @@ func jalankan(dir string, buka bool) {
 	if buka && arahkan(dir) {
 		return
 	}
+	if modeService {
+		bukaService(dir, buka)
+		return
+	}
 	c, err := klienDari(dir)
 	if err != nil {
 		gagal(err)
@@ -173,17 +208,28 @@ func layani(dir string, ln net.Listener, buka bool) {
 	}
 	k := l.kfg.Ambil()
 	token := tokenDasbor(dir)
-	url := alamatDasbor(k.Port, token)
+	port := ln.Addr().(*net.TCPAddr).Port
+	url := alamatDasbor(port, token)
+	jaga := penjaga(port, token, l.rute())
+	if modeService {
+		sistem.Kabarkan = l.kabarkan
+		jaga = penjagaHak(port, hakToken(dir, token), l.rute())
+	}
 	l.catat("info", "HanyaJasa Antivirus %s mulai (admin: %v)", Versi, sistem.Admin())
 	if k.PantauAktif {
 		l.aturPantau(true)
 	}
 	go l.perbaruiBerkala(context.Background())
 	go l.aplikasiBerkala(context.Background())
-	go pembaruan.Bersihkan(l.exe)
+	go bersihkanLama(l.exe)
 	go l.jagaProses(context.Background())
 	go l.programBerkala(context.Background())
-	go l.jagaTray()
+	if modeService {
+		go l.jagaBaki(context.Background())
+		go l.jagaAkun(context.Background())
+	} else {
+		go l.jagaTray()
+	}
 	go l.jagaUSB(context.Background())
 	go l.jagaRansomware(context.Background())
 	go l.jagaJadwal(context.Background())
@@ -194,7 +240,7 @@ func layani(dir string, ln net.Listener, buka bool) {
 		go func() { time.Sleep(300 * time.Millisecond); sistem.BukaURL(url) }()
 	}
 	fmt.Println("Dasbor:", url)
-	srv := &http.Server{Handler: penjaga(k.Port, token, l.rute()), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Handler: jaga, ReadHeaderTimeout: 10 * time.Second}
 	err := srv.Serve(ln)
 	if l.beralih.Load() {
 		select {} // port diserahkan ke versi baru; alihkan() yang mengakhiri proses ini
