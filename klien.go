@@ -20,10 +20,11 @@ type klien struct {
 }
 
 type statusKlien struct {
-	Versi      string `json:"versi"`
-	PID        int    `json:"pid"`
-	Exe        string `json:"exe"`
-	PantauSaja bool   `json:"pantau_saja"`
+	Versi      string       `json:"versi"`
+	PID        int          `json:"pid"`
+	Exe        string       `json:"exe"`
+	PantauSaja bool         `json:"pantau_saja"`
+	Pusat      *tampilPusat `json:"pusat"`
 }
 
 func klienDari(dir string) (*klien, error) {

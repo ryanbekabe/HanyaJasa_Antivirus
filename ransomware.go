@@ -248,6 +248,7 @@ func (l *Layanan) periksaUmpan(kini time.Time) bool {
 		}
 	}
 
+	l.kabariPusat(sumberPerisai, mesin.Berbahaya, "KemungkinanRansomware", tindakLapor)
 	l.catat("ancaman", "[perisai ransomware] KEMUNGKINAN RANSOMWARE: berkas umpan berubah atau hilang: %s", strings.Join(kena, "; "))
 	l.ancamanBaru.Store(true)
 	sistem.Peringatan("KEMUNGKINAN RANSOMWARE", "Berkas umpan HanyaJasa Antivirus diubah atau dihapus. Ini tanda ada program yang sedang mengunci dokumen Anda.\n\n"+ringkasPelaku(pelaku)+

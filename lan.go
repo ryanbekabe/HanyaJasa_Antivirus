@@ -297,6 +297,7 @@ func (l *Layanan) alarmLAN(e lan.Kejadian, kini time.Time) {
 			a.Ket = e.Ket
 			if a.Tingkat != e.Tingkat && e.Tingkat == lan.Berbahaya {
 				a.Tingkat = e.Tingkat
+				l.kabariPusat(sumberLAN, e.Tingkat, "LAN."+e.Jenis, tindakLapor)
 				l.catat("ancaman", "[LAN] %s", e.Ket)
 			}
 			return
@@ -342,6 +343,7 @@ func (l *Layanan) alarmLAN(e lan.Kejadian, kini time.Time) {
 		s.alarm = s.alarm[1:]
 	}
 	siapa := strings.TrimSpace(a.IP + " " + a.Program)
+	l.kabariPusat(sumberLAN, e.Tingkat, "LAN."+e.Jenis, tindakLapor)
 	l.catat("ancaman", "[LAN] %s %s: %s %s", e.Tingkat, judulnya, siapa, a.Ket)
 	sistem.Notifikasi(judulnya, siapa+"\n"+a.Ket, true)
 }

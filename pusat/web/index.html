@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HanyaJasa Pusat</title>
+<link rel="stylesheet" href="/pusat.css">
+</head>
+<body>
+<main id="masuk" hidden>
+ <form id="formMasuk" class="kartu sempit">
+  <h1>HanyaJasa Pusat</h1>
+  <label>Sandi dasbor<input id="sandi" type="password" autocomplete="current-password" required></label>
+  <button>Masuk</button>
+  <p id="galatMasuk" class="bahaya" role="alert"></p>
+ </form>
+</main>
+<main id="dasbor" hidden>
+ <header><h1>HanyaJasa Pusat</h1><span id="segar" class="redup"></span><button id="keluar" class="abu">Keluar</button></header>
+ <p id="putus" class="kartu bahaya" role="alert" hidden></p>
+ <section class="angka" id="ringkas"></section>
+ <section class="kartu"><h2>Komputer</h2>
+  <input id="cari" type="search" placeholder="Cari nama atau alamat IP" aria-label="Cari komputer">
+  <div class="gulir"><table><thead><tr><th>Komputer</th><th>Keadaan</th><th>Perlu diperhatikan</th><th>Versi</th><th>Terakhir melapor</th><th></th></tr></thead><tbody id="komputer"></tbody></table></div></section>
+ <section class="kartu"><h2>Ancaman</h2>
+  <p class="redup">Nama dan lokasi berkas tidak dikirim ke sini. Rinciannya ada di dasbor komputer yang bersangkutan.</p>
+  <div class="gulir"><table><thead><tr><th>Waktu</th><th>Komputer</th><th>Ancaman</th><th>Tindakan</th><th></th></tr></thead><tbody id="kejadian"></tbody></table></div></section>
+ <section class="kartu"><h2>Tambah komputer</h2>
+  <form id="formKode" class="baris"><label>Untuk berapa komputer<input id="jumlah" type="number" min="1" max="200" value="1" required></label><label>Berlaku (jam)<input id="jam" type="number" min="1" max="168" value="24" required></label><button>Buat kode</button></form>
+  <div id="hasilKode" hidden><p>Jalankan di setiap komputer, dari Command Prompt sebagai Administrator, di folder HanyaJasa Antivirus. Kode ini hanya ditampilkan sekali.</p><pre id="kode"></pre><button id="salin" class="abu">Salin</button></div>
+  <ul id="daftarKode"></ul></section>
+ <section class="kartu"><h2>Catatan</h2><div class="gulir"><table><tbody id="catatan"></tbody></table></div></section>
+</main>
+<script src="/pusat.js"></script>
+</body>
+</html>

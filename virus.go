@@ -172,6 +172,7 @@ func (l *Layanan) virusBerjalan(h mesin.Hasil, baru bool) {
 	if !baru {
 		return
 	}
+	l.kabariPusat(sumberProgram, h.Tingkat, h.Ancaman, tindakLapor)
 	l.catat("ancaman", "[program berjalan] %s %s: %s — belum ditindak (periksa di dasbor)", h.Tingkat, h.Ancaman, h.Jalur)
 	l.ancamanBaru.Store(true)
 	sistem.Notifikasi("Program "+h.Tingkat+" sedang berjalan", fmt.Sprintf("%s\n%s\nPeriksa di menu Program Berjalan.", h.Ancaman, filepath.Base(h.Jalur)), true)
@@ -371,6 +372,7 @@ func (l *Layanan) kabarkanVirus(t *TindakanVirus, sumber string, berubah bool) {
 	if !kabari {
 		return
 	}
+	l.kabariPusat(sumberProgram, t.Tingkat, t.Ancaman, tindakanVirus(t))
 	l.catat("ancaman", "[%s] %s %s: %s — %s. %s", sumber, t.Tingkat, t.Ancaman, t.Jalur, t.Status, t.Ket)
 	l.ancamanBaru.Store(true)
 	judulNya := "Virus aktif dihentikan"
