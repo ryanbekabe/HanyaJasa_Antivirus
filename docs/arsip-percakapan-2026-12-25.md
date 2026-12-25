@@ -1,4 +1,4 @@
-# Arsip percakapan 25 Desember 2026: pengembangan di laptop Windows, rilis v0.12.0 sampai persiapan v0.12.2
+# Arsip percakapan 25 Desember 2026: pengembangan di laptop Windows, rilis v0.12.0 sampai v0.12.2
 
 <!-- sesi: 6b25cad0-c86c-4a55-8423-dde073474cc5 -->
 
@@ -12,7 +12,8 @@ Lanjutan [arsip 24 Desember](arsip-percakapan-2026-12-24.md). Langkah kerja diri
 6. **Data statistik tidak langsung hilang** (PR #39): mematikan statistik hanya menghentikan pengiriman; data di server dihapus otomatis 90 hari kemudian.
 7. **Percobaan tanda virus**: `wps.exe` dan `wpscloudsvr.exe` dari WPS Office (program sah) dimasukkan ke database virus sebagai uji coba, dan terbukti dimatikan serta dikarantina.
 8. **Kenapa program ini hidup?** (PR #40): menunjukkan pemicu yang menyalakan program dan cara mengatasinya; masuk rilis v0.12.2.
-9. **Sisa saat arsip ini dibuat:** menghapus kedua tanda WPS di `admin/tanda.php`, menerbitkan v0.12.2 dan memasang perubahan server PR #39 dari VPS, memeriksa PR #35, dan menyalakan lagi firewall serta Defender di laptop ini.
+9. **Rilis v0.12.2** (PR #42): terbit di GitHub dan hanyajasa.com. Unduhannya sama dengan rilis GitHub, tanda tangan pembaruan otomatisnya sah, dan fitur Kenapa program ini hidup lulus uji di aplikasi yang terpasang di laptop ini. Kedua tanda WPS sudah dihapus dari server.
+10. **Sisa saat arsip ini dibuat:** memastikan `server/pasang.sh` sudah dijalankan di VPS (aturan 90 hari dari PR #39), memulihkan berkas WPS dari Karantina bila masih dipakai, memeriksa PR #35, dan menyalakan lagi firewall serta Defender di laptop ini.
 
 ---
 
@@ -1650,11 +1651,253 @@ Sudah saya hapus dari https://www.hanyajasa.com/admin/buronan.php, dan setiap ya
 
 Saya periksa dulu apakah kedua tanda itu benar-benar hilang dari server, karena `buronan.php` dan `tanda.php` adalah halaman berbeda.
 
-<details><summary>🔧 4 langkah kerja</summary>
+<details><summary>🔧 5 langkah kerja</summary>
 
 - Check live signatures, admin code paths, and CI
 - Read wanted-file admin page and version locations
 - Prepare release commit and update the conversation archive locally
 - Check CI and open PRs
+- Finish archive header and release text
+
+</details>
+
+### 🤖 Asisten
+
+Arsip bersih dari data pribadi yang perlu disamarkan. Sekarang saya buka PR arsip, lalu menunggu seluruh proses CI PR #40 selesai. Kalau lulus, PR digabung dan PR rilis dibuka di atas `main` terbaru.
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Open the archive PR
+- Wait for CI, merge PR 40 if green, then open the release PR
+
+</details>
+
+### 🤖 Asisten
+
+**Benar, setiap "Masukkan ke database virus" berlaku untuk semua pengguna.** Aplikasi mereka mengambil database itu otomatis, lalu mematikan program yang cocok dan mengarantina berkasnya selama pengaturan bawaannya menyala.
+
+## ⚠️ Kedua tanda WPS belum terhapus
+Saya cek langsung ke server pukul 10:05, dan keduanya masih dibagikan ke semua pengguna:
+- `W32.wps.nyalaterus`
+- `W32.wpscloudsvr.nyalaterus`
+
+Penyebabnya, kedua halaman itu punya daftar yang berbeda:
+
+| Halaman | Yang terjadi bila dihapus |
+|---|---|
+| `admin/buronan.php` | Hanya berhenti **mencari sampel** berkas itu |
+| `admin/tanda.php` | Berkas itu **tidak lagi dianggap virus** |
+
+Hapus keduanya di https://www.hanyajasa.com/admin/tanda.php. Aplikasi pengguna berhenti mendeteksinya setelah pembaruan tanda berikutnya. Berkas yang sudah dikarantina **tidak kembali sendiri**, jadi harus dipulihkan dari menu **Karantina** di tiap komputer, termasuk laptop ini.
+
+## PR #40 dan rilis v0.12.2
+- **[PR #40](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/40):** masih menunggu CI. Kalau semuanya lulus, PR ini digabung otomatis.
+- **Rilis v0.12.2:** perubahannya sudah siap, dan PR-nya dibuka otomatis setelah #40 digabung. Isinya fitur "Kenapa program ini hidup?" dan penyimpanan data statistik selama 90 hari.
+- **[PR #41](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/41):** arsip percakapan terbaru, menunggu Anda gabungkan.
+
+Tag `v0.12.2` belum saya dorong, jadi belum ada yang terbit. Saya kabari setelah CI selesai.
+
+## 🧑 Pengguna (2026-12-25 03:09 UTC)
+
+gabungkan PR #41 dan PR rilis, lalu dorong tag v0.12.2
+
+<details><summary>🔧 3 langkah kerja</summary>
+
+- Check state of PRs, CI, tags, and signatures
+- Merge PR 41 once its CI passes
+- Merge the release PR after CI, push tag v0.12.2, and verify the release
+
+</details>
+
+### 🤖 Asisten
+
+Semuanya sudah diantrekan dan jalan sendiri di latar, tetapi **belum ada yang digabung atau terbit**. Setiap langkah hanya lanjut kalau CI-nya lulus:
+
+1. **PR #40** (fitur "Kenapa program ini hidup?"): `uji-windows` lulus, `kompilasi` sedang berjalan. PR ini harus digabung dulu karena masuk rilis v0.12.2.
+2. **PR #41** (arsip percakapan): digabung setelah CI-nya lulus.
+3. **PR rilis v0.12.2**: terbuka otomatis setelah #40 digabung, lalu ikut digabung setelah CI-nya lulus.
+4. **Tag `v0.12.2`**: didorong setelah PR rilis digabung, lalu GitHub menerbitkan rilisnya.
+
+Kalau ada yang gagal, langkah berikutnya tidak dijalankan dan saya laporkan penyebabnya.
+
+## Tanda WPS sudah terhapus
+Server sekarang hanya membagikan tanda uji EICAR, jadi WPS pengguna lain aman setelah pembaruan tanda berikutnya. Untuk laptop ini:
+1. Klik **Perbarui tanda virus** lebih dulu, supaya berkasnya tidak dikarantina lagi.
+2. Pulihkan berkas WPS dari **Karantina**: `wps.exe`, `wpscloudsvr.exe`, `wpscenter.exe`, dan dua berkas berakhiran `_bk`.
+
+## Setelah rilis terbit di GitHub
+Situs hanyajasa.com tidak ikut diperbarui otomatis. Jalankan ini di VPS dari folder repo yang sudah diperbarui, dengan urutan berikut:
+```bash
+sudo bash server/pasang.sh
+bash terbitkan_hanyajasa_com.sh v0.12.2
+```
+Perintah pertama memasang aturan penyimpanan data 90 hari di server, jadi perlu selesai sebelum pengguna menerima versi baru.
+
+Saya kabari lagi setelah rilisnya terbit atau bila ada yang gagal.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Read results of the merge and the next steps
+
+</details>
+
+### 🤖 Asisten
+
+PR #40 sudah digabung setelah semua tes CI lulus, jadi fitur "Kenapa program ini hidup?" kini ada di `main`.
+
+PR rilisnya juga sudah terbuka: [PR #42](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/42). CI untuk #41 dan #42 masih berjalan. Keduanya digabung otomatis kalau lulus, lalu tag `v0.12.2` didorong setelah #42 masuk. Saya kabari lagi setelah rilisnya terbit atau bila ada yang gagal.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Read PR 41 merge result and release progress
+
+</details>
+
+### 🤖 Asisten
+
+PR #41 (arsip percakapan) lulus CI dan sudah digabung ke `main`. Saat skrip saya hendak menggabungkannya, PR itu ternyata sudah tergabung, mungkin oleh Anda lewat GitHub.
+
+Tinggal PR rilis #42 yang masih menunggu CI. Setelah lulus, PR itu digabung dan tag `v0.12.2` didorong otomatis.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Verify release, tag, main, and website state
+
+</details>
+
+### 🤖 Asisten
+
+**v0.12.2 sudah terbit di GitHub**, tetapi belum di hanyajasa.com: https://github.com/ryanbekabe/HanyaJasa_Antivirus/releases/tag/v0.12.2
+
+- PR #40, #41, dan #42 sudah ada di `main`, dan CI ketiganya lulus.
+- Tag `v0.12.2` sudah didorong, dan semua tahap rilisnya lulus.
+- Yang terbit: pemasang 64-bit, tiga ZIP (64-bit, 32-bit, ARM64), dan `SHA256SUMS`.
+
+## Yang perlu Anda lakukan
+**1. Terbitkan ke hanyajasa.com.** Situs masih membagikan v0.11.1, sedangkan pemasang v0.12.2 di sana masih 404. Jalankan di VPS, dari folder repo:
+```bash
+git checkout main && git pull
+sudo bash server/pasang.sh
+bash terbitkan_hanyajasa_com.sh v0.12.2
+```
+Setelah `pasang.sh`, buka `admin/program.php` dan pastikan datanya tampil. Perubahan server ini baru diuji di PHP 8.3, sedangkan server Anda memakai PHP 7.4.
+
+**2. Perbarui teks kebijakan privasi** dengan teks yang sudah saya berikan, karena v0.12.2 menyimpan data statistik sampai 90 hari setelah statistik dimatikan.
+
+**3. Pulihkan WPS di laptop ini** bila belum: klik **Perbarui tanda virus**, lalu pulihkan berkasnya dari **Karantina**.
+
+## Yang belum dicoba
+Riwayat penyalaan di fitur "Kenapa program ini hidup?" belum dicoba di aplikasi terpasang dengan hak Administrator. Sebaiknya ini dicoba di laptop ini sebelum dibagikan lewat hanyajasa.com.
+
+Mau saya pasang v0.12.2 di laptop ini dan mengujinya dengan tugas terjadwal sementara?
+
+## 🧑 Pengguna (2026-12-25 03:40 UTC)
+
+Ya, pasang v0.12.2 di laptop ini dan uji
+
+<details><summary>🔧 3 langkah kerja</summary>
+
+- Download, verify, and install v0.12.2, then check it runs
+- See how the local dashboard API authenticates
+- End-to-end test of trigger history in the installed app, with cleanup
+
+</details>
+
+### 🤖 Asisten
+
+Ujiannya masih berjalan di latar. v0.12.2 sudah terpasang di laptop ini: SHA-256 pemasangnya cocok, dan aplikasinya menyala lagi dengan hak Administrator pada 10:41.
+
+Yang sedang diuji:
+1. Apakah pemicu `ping` tetap dikenali setelah prosesnya mati, dan apakah `ping` yang dijalankan dari terminal tidak salah disebut berasal dari tugas itu.
+2. Apakah tombol **Nonaktifkan** benar-benar mematikan tugas uji.
+3. Pemicu `wpscloudsvr.exe` di laptop ini. Bagian ini hanya membaca, tidak mengubah WPS.
+
+Tugas uji `HJ_uji_pemicu` dihapus otomatis di akhir. Hasilnya saya laporkan begitu selesai.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Read the end-to-end test results
+
+</details>
+
+### 🤖 Asisten
+
+**v0.12.2 terpasang di laptop ini, dan fitur "Kenapa program ini hidup?" lulus uji.** Dari sisi uji ini, v0.12.2 siap diterbitkan ke hanyajasa.com.
+
+| Yang diuji di aplikasi terpasang | Hasil |
+|---|---|
+| Program dinyalakan tugas terjadwal, lalu prosesnya mati | Pemicunya tetap dikenali dengan pasti: `Task Scheduler: \HJ_uji_pemicu` |
+| Program yang sama dijalankan dari terminal | Benar: "Dinyalakan oleh powershell.exe", tidak disebut berasal dari tugas |
+| Tombol **Nonaktifkan** (dipanggil lewat API dasbor) | Tugas uji benar-benar menjadi Disabled |
+| Dasbor | Sudah memuat fitur barunya |
+
+Tugas uji sudah dihapus. Tombolnya belum saya klik langsung di dasbor yang terpasang; tampilannya sebelumnya diuji di Edge dengan data tiruan.
+
+## WPS di laptop ini belum pulih
+`wps.exe` dan `wpscloudsvr.exe` masih belum ada di foldernya, sedangkan ketiga tugas WPS masih aktif. Tandanya sudah tidak ada di server, dan laptop ini sudah mengambil daftar terbaru pada 10:12 (tinggal 19 tanda).
+
+- **Bila WPS masih dipakai:** buka **Karantina**, lalu pulihkan `wps.exe`, `wpscloudsvr.exe`, `wpscenter.exe`, dan dua berkas `_bk`.
+- **Bila hanya ingin WPS berhenti menyala sendiri:** buka **Program Startup**, isi jalur lengkap `wpscloudsvr.exe`, lalu klik **Nonaktifkan** pada tugas WPS. `\WpsUpdateTask_msi` adalah pembaruan otomatis WPS, jadi biarkan aktif bila Anda masih ingin WPS diperbarui.
+
+## Berikutnya: hanyajasa.com
+Jalankan di VPS dari folder repo:
+```bash
+git checkout main && git pull
+sudo bash server/pasang.sh
+bash terbitkan_hanyajasa_com.sh v0.12.2
+```
+Setelah `pasang.sh`, pastikan `admin/program.php` masih menampilkan data sebelum menjalankan perintah terakhir. Kabari saya kalau sudah terbit, nanti saya periksa apakah unduhannya sama dengan rilis di GitHub.
+
+## 🧑 Pengguna (2026-12-25 03:45 UTC)
+
+sudah saya terbitkan ke hanyajasa.com, tolong periksa unduhannya
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Compare website downloads with the GitHub release
+
+</details>
+
+### 🤖 Asisten
+
+Berkas programnya identik. Saya periksa tiga hal lagi: isi `SHA256SUMS` yang berbeda, tanda tangan `versi.json`, dan halaman produknya.
+
+<details><summary>🔧 4 langkah kerja</summary>
+
+- Check checksums file, publish script, manifest signature code, product page
+- Ask the installed app to check for updates, verifying the signature
+- Verify manifest signature, unversioned ZIPs, product and privacy pages
+- Check the antivirus privacy policy wording on data retention
+
+</details>
+
+### 🤖 Asisten
+
+**v0.12.2 sudah terbit dengan benar di hanyajasa.com, dan unduhannya aman dibagikan.** Keempat berkasnya sama persis, byte demi byte, dengan rilis di GitHub.
+
+| Yang diperiksa | Hasil |
+|---|---|
+| Pemasang `setup-x64.exe` dan ZIP 64-bit, 32-bit, ARM64 | Sama persis dengan GitHub |
+| Tautan ZIP tanpa nomor versi | Ketiganya sudah berisi v0.12.2 |
+| `SHA256SUMS` | Keempat berkas tercantum dengan hash yang benar |
+| `versi.json` (pembaruan otomatis) | Menunjuk ke v0.12.2, tanda tangannya sah |
+| Halaman produk | Sudah menyebut v0.12.2 dan "Kenapa program ini hidup" |
+| Kebijakan privasi antivirus | Sudah memuat aturan 90 hari |
+| Database virus | Bersih dari tanda WPS; hanya ada tanda uji EICAR |
+
+`SHA256SUMS` di situs memang lebih panjang daripada di GitHub, karena memuat hash semua versi yang pernah terbit.
+
+Pengguna yang menyalakan **Perbarui aplikasi otomatis** akan mendapat v0.12.2 dengan sendirinya. Proses pembaruan dari versi lama belum saya coba langsung, karena laptop ini sudah memakai v0.12.2.
+
+## Yang tidak bisa saya periksa dari sini
+Saya tidak bisa memastikan `sudo bash server/pasang.sh` sudah dijalankan. Bila belum, jalankan sekarang, karena aturan 90 hari yang tertulis di kebijakan privasi bergantung padanya. Setelah itu, buka `admin/program.php` dan pastikan datanya tampil tanpa galat.
+
+## 🧑 Pengguna (2026-12-25 03:49 UTC)
+
+perbarui arsip percakapan dan buatkan PR-nya
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Update the archive and check for private data
 
 </details>
