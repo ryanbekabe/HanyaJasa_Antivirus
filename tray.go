@@ -44,6 +44,9 @@ func (l *Layanan) keadaan() (sistem.Warna, string) {
 	if win := l.perlindunganWindowsMati(); len(win) > 0 {
 		return sistem.Kuning, judul + "\nWindows: " + strings.Join(win, " & ") + " MATI"
 	}
+	if k.PantauSaja {
+		return sistem.Kuning, judul + "\nMode Pantau Saja: ancaman hanya dilaporkan"
+	}
 	var mati []string
 	if !k.WebAktif {
 		mati = append(mati, "Perlindungan Web")
@@ -209,6 +212,9 @@ func (l *Layanan) jagaUSB(ctx context.Context) {
 
 // pulihkanFlashdisk menampilkan lagi folder yang disembunyikan virus shortcut.
 func (l *Layanan) pulihkanFlashdisk(akar string) string {
+	if l.kfg.Ambil().PantauSaja { // atribut berkas di flashdisk juga tidak diubah
+		return ""
+	}
 	p := sistem.PulihkanTersembunyi(akar)
 	if len(p) == 0 {
 		return ""

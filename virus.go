@@ -65,10 +65,11 @@ type TindakanVirus struct {
 }
 
 type keadaanVirus struct {
-	kerja sync.Mutex // satu penindakan dalam satu waktu
-	mu    sync.Mutex
-	d     []*TindakanVirus // terbaru di depan
-	latar sync.WaitGroup   // pencarian startup yang masih berjalan
+	kerja   sync.Mutex // satu penindakan dalam satu waktu
+	mu      sync.Mutex
+	d       []*TindakanVirus // terbaru di depan
+	latar   sync.WaitGroup   // pencarian startup yang masih berjalan
+	ditutup map[string]bool  // proses yang catatannya ditutup pengguna selagi masih berjalan (Mode Pantau Saja)
 }
 
 func (l *Layanan) berkasVirus() string { return filepath.Join(l.dir, "virus-aktif.json") }
@@ -154,7 +155,11 @@ func karantinaSendiri(k Konfigurasi, tingkat string) bool {
 
 // virusBerjalan dipanggil tiap putaran untuk setiap program berjalan yang terdeteksi. baru = pertama kali terdeteksi.
 func (l *Layanan) virusBerjalan(h mesin.Hasil, baru bool) {
-	k := l.kfg.Ambil()
+	asli := l.kfg.Ambil()
+	if asli.PantauSaja && !sistem.MilikWindows(h.Jalur) && l.laporVirus(h) {
+		return
+	}
+	k := asli.tindakan()
 	if k.MatikanVirus && !sistem.MilikWindows(h.Jalur) {
 		if karantinaSendiri(k, h.Tingkat) {
 			if l.basmi(h, "program berjalan", false) != nil {
@@ -234,7 +239,7 @@ func (t *TindakanVirus) buangSelesai() {
 // basmi mematikan semua proses dari berkas itu dan mengarantina berkasnya. Hasilnya nil bila tidak ditangani di sini:
 // fitur mati, berkas milik Windows, atau (hanyaBilaAktif) tidak ada proses yang memakainya.
 func (l *Layanan) basmi(h mesin.Hasil, sumber string, hanyaBilaAktif bool) *TindakanVirus {
-	if !l.kfg.Ambil().MatikanVirus || sistem.MilikWindows(h.Jalur) {
+	if !l.kfg.Ambil().tindakan().MatikanVirus || sistem.MilikWindows(h.Jalur) {
 		return nil
 	}
 	l.virus.kerja.Lock()
@@ -371,6 +376,8 @@ func (l *Layanan) kabarkanVirus(t *TindakanVirus, sumber string, berubah bool) {
 		judulNya = "Perilaku berbahaya dibekukan"
 	case t.Perilaku != "":
 		judulNya = "Perilaku mencurigakan terdeteksi"
+	case t.Status == pelakuJalan && l.kfg.Ambil().PantauSaja:
+		judulNya = "Ancaman sedang berjalan"
 	case t.Status == pelakuBeku:
 		judulNya = "Program mencurigakan dibekukan"
 	case t.Status == virusGagal || t.Status == pelakuJalan:
@@ -413,7 +420,7 @@ func (l *Layanan) segarkanVirus() {
 	l.virus.kerja.Lock()
 	defer l.virus.kerja.Unlock()
 	menunggu := func(t *TindakanVirus) bool {
-		return t.hitung(pelakuBeku) > 0 || t.Perilaku != "" && t.hitung(pelakuJalan) > 0
+		return t.hitung(pelakuBeku) > 0 || (t.Perilaku != "" || t.Status == pelakuJalan) && t.hitung(pelakuJalan) > 0
 	}
 	if l.ambilVirus(menunggu) == nil {
 		return
@@ -504,8 +511,8 @@ func (l *Layanan) tindakVirus(id int, aksi string) (string, error) {
 		l.basmiKunci(t, "pilihan pengguna")
 		return t.Nama + ": " + t.Ket, nil
 	case "lanjut":
-		if t.Status != pelakuBeku {
-			return "", errors.New("program itu tidak sedang dibekukan")
+		if t.Status != pelakuBeku && t.Status != pelakuJalan {
+			return "", errors.New("program itu tidak sedang berjalan atau dibekukan")
 		}
 		// diizinkan lebih dulu, agar putaran berikutnya tidak membekukannya lagi
 		if err := l.kfg.Ubah(func(k *Konfigurasi) {
@@ -524,10 +531,15 @@ func (l *Layanan) tindakVirus(id int, aksi string) (string, error) {
 		l.program.mu.Unlock()
 		err := lanjutkanBeku(t)
 		if err == nil {
+			for i := range t.Proses {
+				if t.Proses[i].Status == pelakuJalan {
+					t.Proses[i].Status = pelakuDiizinkan
+				}
+			}
 			t.Status, t.Ket = pelakuLanjut, "Diizinkan pengguna; berkas dengan isi yang sama tidak dianggap ancaman lagi."
 		}
 		l.taruhVirus(t)
-		l.catat("info", "Program yang dibekukan dilanjutkan pengguna: %s", t.Jalur)
+		l.catat("info", "Program yang terdeteksi diizinkan pengguna: %s", t.Jalur)
 		if err != nil {
 			return "", fmt.Errorf("sebagian gagal dilanjutkan: %w", err)
 		}
@@ -541,6 +553,14 @@ func (l *Layanan) tindakVirus(id int, aksi string) (string, error) {
 		}
 		l.virus.mu.Lock()
 		defer l.virus.mu.Unlock()
+		if l.virus.ditutup == nil {
+			l.virus.ditutup = map[string]bool{}
+		}
+		for _, p := range t.Proses {
+			if p.Status == pelakuJalan {
+				l.virus.ditutup[kunciProses(p)] = true
+			}
+		}
 		l.virus.d = slices.DeleteFunc(l.virus.d, func(x *TindakanVirus) bool { return x.ID == id })
 		l.simpanVirus()
 		return "Catatan ditutup.", nil

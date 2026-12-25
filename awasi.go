@@ -257,7 +257,7 @@ func (l *Layanan) nilaiProses(s *simpul) {
 		}
 		t.Rantai = append(t.Rantai, potong(strings.ToValidUTF8(b, "?"), maksPerintah))
 	}
-	bekukan := n.Kuat && k.PerilakuBekukan
+	bekukan := n.Kuat && k.tindakan().PerilakuBekukan
 	if bekukan && n.Pelaku > 0 {
 		// program cadangan yang sah juga menghapus shadow copy; menghentikannya di tengah kerja bisa merusak cadangan
 		if tt, _ := kabarProses.tanda(mesin.JalurMentah(pelaku.Jalur)); tt == sistem.TTSah {

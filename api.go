@@ -102,7 +102,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
 			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik_ip": k.StatistikIP, "statistik": k.Statistik,
 			"seketika": seketika, "seketika_galat": seketikaGalat, "perilaku": k.Perilaku, "perilaku_bekukan": k.PerilakuBekukan,
-			"matikan_virus": k.MatikanVirus, "virus": l.daftarVirus(),
+			"pantau_saja": k.PantauSaja, "matikan_virus": k.MatikanVirus, "virus": l.daftarVirus(),
 			"ransomware": k.Ransomware, "umpan": len(k.Umpan), "alarm_ransomware": l.alarmRansomware(), "jadwal": k.Jadwal,
 			"lan_jaga": k.LANJaga, "lan_baru": k.LANBaru, "lan_perangkap": k.LANPerangkap, "lan_login": k.LANLogin, "lan_tutup": k.LANTutup, "lan_alarm": l.daftarAlarmLAN(),
 			"aplikasi": k.PerbaruiAplikasi, "app": l.keadaanAplikasi(),
@@ -426,6 +426,8 @@ func (l *Layanan) rute() *http.ServeMux {
 			if q.Aktif {
 				pesan = "Virus yang sedang berjalan akan dihentikan"
 			}
+		case "pantau_saja":
+			pesan = l.aturPantauSaja(q.Aktif)
 		case "ransomware":
 			var err error
 			if pesan, err = l.aturRansomware(q.Aktif); err != nil {

@@ -51,6 +51,7 @@ type Konfigurasi struct {
 	PerilakuBekukan       bool       `json:"perilaku_bekukan"`          // bekukan dulu yang kuat, lalu tanyakan
 	PerilakuDiizinkan     []string   `json:"perilaku_diizinkan"`        // kunci perilaku yang diizinkan pengguna
 	MatikanVirus          bool       `json:"matikan_virus"`             // hentikan virus yang sedang berjalan; Mencurigakan dibekukan lalu ditanyakan
+	PantauSaja            bool       `json:"pantau_saja"`               // ancaman hanya dilaporkan, lihat Konfigurasi.tindakan
 	Statistik             string     `json:"statistik"`                 // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
 	StatistikID           string     `json:"statistik_id,omitempty"`    // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
 	StatistikTunda        string     `json:"statistik_tunda,omitempty"` // dimatikan tanpa menghapus data di server: "" | perlu (server belum diberi tahu) | sudah

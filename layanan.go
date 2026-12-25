@@ -221,8 +221,12 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 	if !h.Ancam() {
 		return
 	}
-	k := l.kfg.Ambil()
+	asli := l.kfg.Ambil()
+	k := asli.tindakan()
 	tindakan := "dibiarkan (periksa di dasbor)"
+	if asli.PantauSaja {
+		tindakan = "hanya dilaporkan, Mode Pantau Saja (periksa di dasbor)"
+	}
 	switch {
 	case !karantinaSendiri(k, h.Tingkat):
 	case sistem.MilikWindows(h.Jalur): // salah deteksi di sini bisa membuat Windows tidak menyala

@@ -168,7 +168,7 @@ func (l *Layanan) tangkapPelaku(id string, umpan []string, sejak time.Time) []Pe
 		sama := func(p Pelaku) bool {
 			w, _ := time.ParseInLocation(formatWaktu, p.Waktu, time.Local)
 			// PID yang sama untuk program yang sama, kecuali prosesnya sudah berakhir jauh sebelum catatan ini
-			return p.PID == j.PID && samaJalur(p.Jalur, j.Jalur) && (p.Status == pelakuBeku || p.Status == pelakuLanjut || j.Waktu.Sub(w) < 2*time.Minute)
+			return p.PID == j.PID && samaJalur(p.Jalur, j.Jalur) && (p.Status == pelakuBeku || p.Status == pelakuLanjut || p.Status == pelakuJalan && p.Mulai != 0 || j.Waktu.Sub(w) < 2*time.Minute)
 		}
 		if slices.ContainsFunc(a.Pelaku, sama) {
 			continue
@@ -193,6 +193,8 @@ func (l *Layanan) tangkapPelaku(id string, umpan []string, sejak time.Time) []Pe
 			if strings.EqualFold(p.Nama, "explorer.exe") {
 				p.Ket = "File Explorer. Kemungkinan besar berkas umpan diubah atau dihapus oleh pengguna sendiri."
 			}
+		case l.kfg.Ambil().PantauSaja:
+			pantauPelaku(&p, j.Waktu)
 		default:
 			mulai, err := lacak.bekukan(j.PID, j.Jalur, j.Waktu)
 			p.Mulai = mulai
@@ -219,9 +221,11 @@ func (l *Layanan) tangkapPelaku(id string, umpan []string, sejak time.Time) []Pe
 				p.Ukuran = st.Size()
 			}
 		}
-		if p.Status == pelakuBeku && !p.Windows && p.SHA256 != "" && slices.Contains(l.kfg.Ambil().RansomDiizinkan, p.SHA256) {
-			if err := lacak.lanjutkan(p.PID, p.Jalur, p.Mulai); err == nil {
-				p.Status = pelakuDiizinkan
+		if !p.Windows && p.SHA256 != "" && slices.Contains(l.kfg.Ambil().RansomDiizinkan, p.SHA256) {
+			switch {
+			case p.Status == pelakuJalan && p.Mulai != 0, // dipantau saja, tidak pernah dibekukan
+				p.Status == pelakuBeku && lacak.lanjutkan(p.PID, p.Jalur, p.Mulai) == nil:
+				p.Status, p.Ket = pelakuDiizinkan, ""
 			}
 		}
 		l.catat("ancaman", "[perisai ransomware] %s (PID %d) mengubah umpan %s — %s. %s", p.Jalur, p.PID, strings.Join(p.Berkas, ", "), p.Status, p.Ket)
@@ -314,10 +318,14 @@ func (l *Layanan) tindakPelaku(idPelaku int, aksi string) (string, error) {
 		simpan()
 		return p.Nama + " dimatikan dan dikarantina.", nil
 	case "lanjut":
-		if p.Status != pelakuBeku {
+		dipantau := p.Status == pelakuJalan && p.Mulai != 0 // Mode Pantau Saja: tidak pernah dibekukan
+		if p.Status != pelakuBeku && !dipantau {
 			return "", errors.New("program itu tidak sedang dibekukan")
 		}
-		err := lacak.lanjutkan(p.PID, p.Jalur, p.Mulai)
+		var err error
+		if !dipantau {
+			err = lacak.lanjutkan(p.PID, p.Jalur, p.Mulai)
+		}
 		if errors.Is(err, sistem.ErrProsesBerakhir) {
 			p.Status = pelakuBerakhir
 			simpan()
