@@ -73,10 +73,11 @@ Menjaga komputer dari perangkat lain di Wi-Fi atau kabel yang sama. Data jaringa
 | Fitur | Cara kerja |
 |---|---|
 | Pemeriksaan Keamanan | antivirus utama, firewall, versi & pembaruan Windows, UAC, SmartScreen, Remote Desktop, SMB1, login otomatis, proxy, ekstensi berkas; hanya membaca |
+| Peringatan perlindungan mati | antivirus dan firewall Windows diperiksa tiap 5 menit; bila mati, ikon di dekat jam menjadi kuning dan satu notifikasi muncul |
 | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
 | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam; tanda HanyaJasa diperiksa tiap 30 menit |
 | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
-| Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda, merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
+| Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda (termasuk antivirus atau firewall Windows), merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
 | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
 
 ### Kerja sama dengan HanyaJasa (hanya dengan izin)

@@ -78,9 +78,11 @@ func nilaiKeamanan(baca func(string) ([]NilaiReg, error), av []ProdukAV, errAV e
 	server := strings.Contains(jenis, "Server") // Server tidak mengisi daftar Security Center
 
 	// Antivirus utama
-	var nyala, usang []string
+	var nyala, usang, padam []string
 	for _, p := range av {
-		if p.aktif() {
+		if !p.aktif() {
+			padam = append(padam, p.Nama)
+		} else {
 			nyala = append(nyala, p.Nama)
 			if !p.terbaru() {
 				usang = append(usang, p.Nama)
@@ -91,7 +93,11 @@ func nilaiKeamanan(baca func(string) ([]NilaiReg, error), av []ProdukAV, errAV e
 	case errAV != nil || server && len(av) == 0:
 		tambah("Antivirus utama", AmanTakTahu, "Windows Security Center tidak bisa dibaca (wajar di Windows Server).", "")
 	case len(nyala) == 0:
-		tambah("Antivirus utama", AmanBahaya, "Tidak ada antivirus aktif yang terdaftar di Windows.", "Buka Windows Security → Virus & threat protection, lalu nyalakan Real-time protection.")
+		ket := "Tidak ada antivirus aktif yang terdaftar di Windows."
+		if len(padam) > 0 {
+			ket = strings.Join(padam, ", ") + " terpasang, tetapi perlindungannya tidak aktif."
+		}
+		tambah("Antivirus utama", AmanBahaya, ket, "Buka Windows Security → Virus & threat protection, lalu nyalakan Real-time protection.")
 	case len(usang) == len(nyala):
 		tambah("Antivirus utama", AmanPerhatian, strings.Join(usang, ", ")+" aktif, tetapi basis virusnya usang.", "Jalankan pembaruan di antivirus tersebut atau lewat Windows Update.")
 	default:

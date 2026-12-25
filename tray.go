@@ -41,6 +41,9 @@ func (l *Layanan) keadaan() (sistem.Warna, string) {
 	if !l.pantauJalan() {
 		return sistem.Kuning, judul + "\nPerlindungan waktu-nyata MATI"
 	}
+	if win := l.perlindunganWindowsMati(); len(win) > 0 {
+		return sistem.Kuning, judul + "\nWindows: " + strings.Join(win, " & ") + " MATI"
+	}
 	var mati []string
 	if !k.WebAktif {
 		mati = append(mati, "Perlindungan Web")
