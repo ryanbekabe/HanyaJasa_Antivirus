@@ -418,6 +418,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.13.0 | **Mode Pantau Saja**: ancaman hanya dilaporkan, tidak ditindak sendiri. **Service Windows dan pengaturan terkunci** (pilihan, `setup.exe /SERVICE`): melindungi semua akun di komputer yang dipakai bergantian, dan pengaturannya hanya bisa diubah Administrator. Desktop, Dokumen, dan Unduhan yang dipindahkan ke OneDrive ikut dipantau tanpa mengunduh berkas yang hanya ada di awan. Perbaikan: pesan "GAGAL dikarantina" yang keliru untuk berkas yang sudah dikarantina |
 | 0.12.2 | **Kenapa program ini hidup?** Tombol di Program Berjalan dan kartu virus menunjukkan apa yang menyalakan program (Task Scheduler, Registry, Service, dan lainnya) beserta cara mengatasinya, juga setelah prosesnya dimatikan. Mematikan statistik tidak lagi langsung menghapus data di server: dihapus otomatis 90 hari kemudian, atau segera bila diminta |
 | 0.12.1 | Ringkasan di dasbor ikut memperingatkan bila antivirus atau firewall Windows mati, dan Blokir IP ditandai tidak efektif selama Windows Firewall mati. Membuka Pemeriksaan Keamanan langsung memperbarui ikon dan Ringkasan |
 | 0.12.0 | **Peringatan perlindungan mati**: ikon di dekat jam menjadi kuning dan notifikasi muncul bila antivirus atau firewall Windows mati. Ancaman di dalam ZIP selalu menyebut nama berkasnya, juga pada ZIP tanpa kompresi. Perbaikan: teks panjang di Ringkasan tidak lagi menimpa kartu sebelahnya |
