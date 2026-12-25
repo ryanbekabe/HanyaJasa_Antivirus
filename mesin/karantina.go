@@ -190,7 +190,8 @@ func (k *Karantina) Pulihkan(id string) (string, error) {
 		return "", err
 	}
 	if Ketat { // folder asalnya bisa saja sudah diganti tautan ke folder Windows
-		if d, err := filepath.EvalSymlinks(filepath.Dir(tujuan)); err != nil || !strings.EqualFold(d, filepath.Dir(tujuan)) {
+		asal := sistem.JalurPanjang(filepath.Dir(tujuan)) // nama pendek (RUNNER~1) bukan pengalihan
+		if d, err := filepath.EvalSymlinks(asal); err != nil || !strings.EqualFold(d, asal) {
 			return "", fmt.Errorf("folder asalnya sekarang dialihkan ke tempat lain: %s", d)
 		}
 	}
