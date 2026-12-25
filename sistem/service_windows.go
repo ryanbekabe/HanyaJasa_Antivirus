@@ -83,12 +83,12 @@ func utamaService(_, _ uintptr) uintptr {
 	return 0
 }
 
-// JalankanService menyerahkan proses ini ke pengelola service Windows. kerja harus kembali setelah berhenti ditutup.
-func JalankanService(kerja func(berhenti <-chan struct{})) error {
+// Jalankan menyerahkan proses ini ke pengelola service Windows. kerja harus kembali setelah berhenti ditutup.
+func (l LayananWindows) Jalankan(kerja func(berhenti <-chan struct{})) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	layananSvc.kerja, layananSvc.berhenti = kerja, make(chan struct{})
-	layananSvc.nama, _ = syscall.UTF16PtrFromString(NamaService)
+	layananSvc.nama, _ = syscall.UTF16PtrFromString(string(l))
 	tabel := [2]struct {
 		nama *uint16
 		proc uintptr
@@ -102,13 +102,13 @@ func JalankanService(kerja func(berhenti <-chan struct{})) error {
 	return nil
 }
 
-func denganService(hak uintptr, f func(h uintptr) error) error {
+func (l LayananWindows) dengan(hak uintptr, f func(h uintptr) error) error {
 	m, _, err := procBukaSCM.Call(0, 0, 1) // SC_MANAGER_CONNECT
 	if m == 0 {
 		return err
 	}
 	defer procTutupSvc.Call(m)
-	n, _ := syscall.UTF16PtrFromString(NamaService)
+	n, _ := syscall.UTF16PtrFromString(string(l))
 	h, _, err := procBukaSvc.Call(m, uintptr(unsafe.Pointer(n)), hak)
 	if h == 0 {
 		return err
@@ -119,10 +119,10 @@ func denganService(hak uintptr, f func(h uintptr) error) error {
 
 const galatTanpaService = syscall.Errno(1060) // ERROR_SERVICE_DOES_NOT_EXIST
 
-// KeadaanService bisa ditanyakan akun biasa.
-func KeadaanService() (KeadaanSvc, error) {
+// Keadaan bisa ditanyakan akun biasa.
+func (l LayananWindows) Keadaan() (KeadaanSvc, error) {
 	var s statusSvc
-	err := denganService(4, func(h uintptr) error { // SERVICE_QUERY_STATUS
+	err := l.dengan(4, func(h uintptr) error { // SERVICE_QUERY_STATUS
 		if r, _, err := procTanyaSvc.Call(h, uintptr(unsafe.Pointer(&s))); r == 0 {
 			return err
 		}
@@ -134,26 +134,26 @@ func KeadaanService() (KeadaanSvc, error) {
 	return KeadaanSvc(s.Keadaan), err
 }
 
-// ServiceTerpasang memeriksa apakah perlindungan komputer ini dijalankan sebagai service.
-func ServiceTerpasang() bool {
-	k, err := KeadaanService()
-	return err == nil && k != SvcTidakAda || err != nil && regAda(`HKLM\SYSTEM\CurrentControlSet\Services\`+NamaService)
+// Terpasang memeriksa apakah perlindungan komputer ini dijalankan sebagai service.
+func (l LayananWindows) Terpasang() bool {
+	k, err := l.Keadaan()
+	return err == nil && k != SvcTidakAda || err != nil && regAda(`HKLM\SYSTEM\CurrentControlSet\Services\`+string(l))
 }
 
-func tungguService(mau KeadaanSvc, lama time.Duration) error {
+func (l LayananWindows) tunggu(mau KeadaanSvc, lama time.Duration) error {
 	for batas := time.Now().Add(lama); ; time.Sleep(200 * time.Millisecond) {
-		k, err := KeadaanService()
+		k, err := l.Keadaan()
 		if err == nil && k == mau {
 			return nil
 		}
 		if time.Now().After(batas) {
-			return errors.Join(fmt.Errorf("service %s tidak mencapai keadaan yang diminta (sekarang %d)", NamaService, k), err)
+			return errors.Join(fmt.Errorf("service %s tidak mencapai keadaan yang diminta (sekarang %d)", string(l), k), err)
 		}
 	}
 }
 
-func MulaiService() error {
-	err := denganService(0x10, func(h uintptr) error { // SERVICE_START
+func (l LayananWindows) Mulai() error {
+	err := l.dengan(0x10, func(h uintptr) error { // SERVICE_START
 		if r, _, err := procMulaiSvc.Call(h, 0, 0); r == 0 && err != syscall.Errno(1056) { // sudah berjalan
 			return err
 		}
@@ -162,12 +162,12 @@ func MulaiService() error {
 	if err != nil {
 		return fmt.Errorf("service tidak bisa dinyalakan: %w", err)
 	}
-	return tungguService(SvcBerjalan, 30*time.Second)
+	return l.tunggu(SvcBerjalan, 30*time.Second)
 }
 
-// HentikanService menunggu sampai service benar-benar berhenti. Tidak terpasang = tidak ada yang dihentikan.
-func HentikanService() error {
-	err := denganService(0x20, func(h uintptr) error { // SERVICE_STOP
+// Hentikan menunggu sampai service benar-benar berhenti. Tidak terpasang = tidak ada yang dihentikan.
+func (l LayananWindows) Hentikan() error {
+	err := l.dengan(0x20, func(h uintptr) error { // SERVICE_STOP
 		var s statusSvc
 		r, _, err := procKendaliSvc.Call(h, 1, uintptr(unsafe.Pointer(&s)))
 		if r == 0 && err != syscall.Errno(1062) && err != syscall.Errno(1061) { // tidak berjalan; sedang berhenti
@@ -181,29 +181,40 @@ func HentikanService() error {
 	if err != nil {
 		return fmt.Errorf("service tidak bisa dihentikan: %w", err)
 	}
-	return tungguService(SvcBerhenti, 40*time.Second)
+	return l.tunggu(SvcBerhenti, 40*time.Second)
 }
 
-// PasangService mendaftarkan exe sebagai service yang menyala sebelum siapa pun masuk, dan dinyalakan lagi oleh
+// Pasang mendaftarkan sebuah program sebagai service yang menyala sebelum siapa pun masuk, dan dinyalakan lagi oleh
 // Windows bila berakhir tidak wajar. Akun biasa tidak bisa menghentikannya.
-func PasangService(exe string) error {
-	jalur := `"` + exe + `" service-jalan` // tanda kutip wajib: jalurnya mengandung spasi
-	aksi := "create"
-	if ServiceTerpasang() {
+func (l LayananWindows) Pasang(exe, perintah, akun, tampil, ket string) error {
+	jalur := `"` + exe + `" ` + perintah // tanda kutip wajib: jalurnya mengandung spasi
+	aksi, n := "create", string(l)
+	if l.Terpasang() {
 		aksi = "config"
 	}
 	return errors.Join(
-		jalan("sc", aksi, NamaService, "binPath=", jalur, "start=", "auto", "obj=", "LocalSystem", "DisplayName=", namaFolder),
-		jalan("sc", "description", NamaService, "Perlindungan HanyaJasa Antivirus untuk semua akun di komputer ini."),
-		jalan("sc", "failure", NamaService, "reset=", "86400", "actions=", "restart/3000/restart/10000/restart/60000"),
-		jalan("sc", "failureflag", NamaService, "1"))
+		jalan("sc", aksi, n, "binPath=", jalur, "start=", "auto", "obj=", akun, "DisplayName=", tampil),
+		jalan("sc", "description", n, ket),
+		jalan("sc", "failure", n, "reset=", "86400", "actions=", "restart/3000/restart/10000/restart/60000"),
+		jalan("sc", "failureflag", n, "1"))
 }
 
-func HapusService() error {
-	if err := HentikanService(); err != nil {
+func JalankanService(kerja func(berhenti <-chan struct{})) error { return utama.Jalankan(kerja) }
+func KeadaanService() (KeadaanSvc, error)                        { return utama.Keadaan() }
+func ServiceTerpasang() bool                                     { return utama.Terpasang() }
+func MulaiService() error                                        { return utama.Mulai() }
+func HentikanService() error                                     { return utama.Hentikan() }
+func HapusService() error                                        { return utama.Hapus() }
+
+func PasangService(exe string) error {
+	return utama.Pasang(exe, "service-jalan", "LocalSystem", namaFolder, "Perlindungan HanyaJasa Antivirus untuk semua akun di komputer ini.")
+}
+
+func (l LayananWindows) Hapus() error {
+	if err := l.Hentikan(); err != nil {
 		return err
 	}
-	err := denganService(0x10000, func(h uintptr) error { // DELETE
+	err := l.dengan(0x10000, func(h uintptr) error { // DELETE
 		if r, _, err := procHapusSvc.Call(h); r == 0 && err != syscall.Errno(1072) { // sudah ditandai untuk dihapus
 			return err
 		}
@@ -237,13 +248,16 @@ var procFolderKhusus = shell32.NewProc("SHGetFolderPathW")
 
 // FolderService adalah folder data saat berjalan sebagai service. Ditanyakan ke Windows, bukan ke variabel
 // lingkungan, karena variabel itu bisa diubah akun biasa.
-func FolderService() string {
+func FolderService() string { return FolderDataUmum("HanyaJasaAV") }
+
+// FolderDataUmum mengembalikan folder bernama itu di ProgramData.
+func FolderDataUmum(nama string) string {
 	b := make([]uint16, syscall.MAX_PATH)
 	d := `C:\ProgramData`
 	if r, _, _ := procFolderKhusus.Call(0, 0x23, 0, 0, uintptr(unsafe.Pointer(&b[0]))); r == 0 { // CSIDL_COMMON_APPDATA
 		d = syscall.UTF16ToString(b)
 	}
-	return filepath.Join(d, "HanyaJasaAV")
+	return filepath.Join(d, nama)
 }
 
 func buatFolder(j, hak string) error {
@@ -286,7 +300,16 @@ func milikAdmin(j string) bool {
 // folder di ProgramData, jadi folder bernama sama yang sudah disiapkan orang lain disingkirkan, tidak dipakai.
 func SiapkanFolderService() error {
 	d := FolderService()
-	for _, x := range [][2]string{{d, hakTerkunci}, {filepath.Join(d, "umum"), hakUmum}} {
+	return siapkanFolder([2]string{d, hakTerkunci}, [2]string{filepath.Join(d, "umum"), hakUmum})
+}
+
+// SiapkanFolderAkun membuat folder yang hanya bisa dibuka Administrator dan satu service berakun NT SERVICE.
+func SiapkanFolderAkun(d string, l LayananWindows) error {
+	return siapkanFolder([2]string{d, hakTerkunci + "(A;OICI;FA;;;" + l.SID() + ")"})
+}
+
+func siapkanFolder(folder ...[2]string) error {
+	for _, x := range folder {
 		if _, err := os.Lstat(x[0]); err == nil && !milikAdmin(x[0]) {
 			if err := os.Rename(x[0], x[0]+".asing-"+time.Now().Format("20060102-150405")); err != nil {
 				return fmt.Errorf("folder %s bukan milik Administrator dan tidak bisa disingkirkan: %w", x[0], err)

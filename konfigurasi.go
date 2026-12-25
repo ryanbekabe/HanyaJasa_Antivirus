@@ -52,6 +52,7 @@ type Konfigurasi struct {
 	PerilakuDiizinkan     []string   `json:"perilaku_diizinkan"`        // kunci perilaku yang diizinkan pengguna
 	MatikanVirus          bool       `json:"matikan_virus"`             // hentikan virus yang sedang berjalan; Mencurigakan dibekukan lalu ditanyakan
 	PantauSaja            bool       `json:"pantau_saja"`               // ancaman hanya dilaporkan, lihat Konfigurasi.tindakan
+	LengkapTunda          []string   `json:"lengkap_tunda,omitempty"`   // diminta saat memasang tetapi belum menyala, lihat lengkap.go
 	Statistik             string     `json:"statistik"`                 // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
 	StatistikID           string     `json:"statistik_id,omitempty"`    // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
 	StatistikTunda        string     `json:"statistik_tunda,omitempty"` // dimatikan tanpa menghapus data di server: "" | perlu (server belum diberi tahu) | sudah
@@ -176,6 +177,7 @@ func (p *Penyimpan) Ambil() Konfigurasi {
 	k.Sumber = append([]Sumber(nil), p.k.Sumber...)
 	k.AturanFirewall = append([]AturanFW(nil), p.k.AturanFirewall...)
 	k.Umpan = append([]string(nil), p.k.Umpan...)
+	k.LengkapTunda = append([]string(nil), p.k.LengkapTunda...)
 	k.RansomDiizinkan = append([]string(nil), p.k.RansomDiizinkan...)
 	k.LANPort = append([]int{}, p.k.LANPort...)
 	k.LANTutup = append([]string{}, p.k.LANTutup...)

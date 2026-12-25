@@ -11,42 +11,44 @@ Satu dasbor untuk melihat keadaan banyak komputer di jaringan kantor sendiri. Se
 
 Pakai satu komputer Windows atau Linux yang selalu menyala dan ber-IP tetap. Contoh di bawah memakai `192.168.1.10`; ganti dengan IP server Anda. Alamat ini tertanam di komputer yang mendaftar, jadi bila berubah, semua komputer harus didaftarkan ulang.
 
-**1. Kompilasi** (Go 1.22 atau lebih baru, dari folder utama repo), karena server belum ikut dalam rilis:
+**1. Ambil programnya:** `HanyaJasaPusat-X.Y.Z-windows-amd64.zip` atau `HanyaJasaPusat-X.Y.Z-linux-amd64.zip` (juga `arm64`) dari halaman [Releases](https://github.com/ryanbekabe/HanyaJasa_Antivirus/releases), mulai v0.14.0. Bisa juga dikompilasi sendiri dengan Go 1.22 dari folder utama repo: `go build -o hanyajasa-pusat ./pusat` (Windows: `-o hanyajasa-pusat.exe`).
+
+**2. Pasang.** Server langsung berjalan dan menyala sendiri setiap komputer dinyalakan, walau belum ada yang masuk.
 
 ```
-go build -o hanyajasa-pusat.exe ./pusat      (Windows)
-go build -o hanyajasa-pusat ./pusat          (Linux)
+Windows (Command Prompt sebagai Administrator, di folder hasil ekstrak):
+hanyajasa-pusat.exe pasang --alamat 192.168.1.10
+
+Linux dengan systemd:
+sudo ./hanyajasa-pusat pasang --alamat 192.168.1.10
 ```
 
-**2. Buka port 47120** hanya untuk jaringan lokal. Jangan membukanya ke internet lewat router.
+Sandi dasbor ditampilkan **sekali** saat pertama kali; simpan di tempat aman. Server berjalan dengan akun khusus berhak minim, bukan Administrator atau root.
 
-```
-Windows (PowerShell sebagai Administrator):
-New-NetFirewallRule -DisplayName "HanyaJasa Pusat" -Direction Inbound -Protocol TCP -LocalPort 47120 -RemoteAddress LocalSubnet -Action Allow
+| Perintah (Linux: awali dengan `sudo`) | Guna |
+|---|---|
+| `hanyajasa-pusat status` | memeriksa apakah server menjawab |
+| `hanyajasa-pusat sandi` | membuat sandi baru bila lupa |
+| `hanyajasa-pusat pasang` | memperbarui dari program versi baru; alamat, sandi, dan daftar komputer tetap |
+| `hanyajasa-pusat copot` | mencopot; datanya disimpan |
+| `hanyajasa-pusat jalan --alamat 192.168.1.10` | mencoba tanpa memasang, selama jendelanya terbuka |
 
-Linux dengan ufw (sesuaikan rentang jaringannya):
-sudo ufw allow from 192.168.1.0/24 to any port 47120 proto tcp
-```
+Di Windows, programnya dipasang di `C:\Program Files\HanyaJasa Pusat`; jalankan perintah di atas dari folder itu.
 
-`LocalSubnet` hanya mencakup jaringan yang sama dengan server. Bila kantor memakai beberapa subnet atau VLAN, tulis rentangnya, mis. `-RemoteAddress 192.168.1.0/24,192.168.2.0/24`.
-
-**3. Jalankan** (di Linux awali dengan `./`):
-
-```
-hanyajasa-pusat jalan --alamat 192.168.1.10
-```
-
-Sandi dasbor ditampilkan **sekali** saat pertama kali; simpan di tempat aman. Bila lupa, buat yang baru dengan `hanyajasa-pusat sandi`. Server berjalan selama jendela perintahnya terbuka; menyala otomatis bersama komputer belum tersedia.
-
-Alamat dan port juga bisa ditulis di `pengaturan.json` di folder data, atau di berkas lain lewat `--konfig <berkas>`, sehingga cukup `hanyajasa-pusat jalan`. Parameter perintah mengalahkan isi berkas.
+Alamat dan port juga bisa ditulis di `pengaturan.json` lalu dipakai dengan `pasang --konfig pengaturan.json`. Parameter perintah mengalahkan isi berkas.
 
 ```json
 {"alamat": "192.168.1.10", "port": 47120}
 ```
 
+**3. Firewall.** Port 47120 hanya boleh dibuka untuk jaringan lokal. Jangan membukanya ke internet lewat router.
+
+- **Windows:** sudah dibuka otomatis untuk jaringan yang sama dengan server. Bila kantor memakai beberapa subnet atau VLAN, tambahkan `--jaringan 192.168.1.0/24,192.168.2.0/24` saat memasang.
+- **Linux:** tidak diubah otomatis. Dengan ufw: `sudo ufw allow from 192.168.1.0/24 to any port 47120 proto tcp`
+
 **4. Buka dasbor** di `https://192.168.1.10:47120/`. Peramban memperingatkan karena sertifikatnya dibuat sendiri: cocokkan sidiknya dengan yang ditampilkan server sebelum melanjutkan.
 
-**5. Cadangkan folder data** (Linux `~/.config/HanyaJasaPusat`, Windows `%APPDATA%\HanyaJasaPusat`). Bila kuncinya hilang, semua komputer harus didaftarkan ulang. Isinya rahasia, jadi simpan cadangannya di tempat yang aman.
+**5. Cadangkan folder data** (Linux `/var/lib/hanyajasa-pusat`, Windows `C:\ProgramData\HanyaJasaPusat`). Bila kuncinya hilang, semua komputer harus didaftarkan ulang. Isinya rahasia, jadi simpan cadangannya di tempat yang aman.
 
 ## Kabar Telegram
 
@@ -66,7 +68,7 @@ hjav.exe pusat lepas
 
 | Gejala | Periksa |
 |---|---|
-| `hjav.exe pusat daftar` tidak bisa terhubung | Server masih berjalan, IP-nya benar, dan port 47120 sudah dibuka di firewall server |
+| `hjav.exe pusat daftar` tidak bisa terhubung | `hanyajasa-pusat status` di server, IP-nya benar, dan port 47120 terbuka di firewall server |
 | Kode pendaftaran ditolak | Kode sudah habis dipakai, dibatalkan, atau berakhir; buat kode baru |
 | Sertifikat tidak cocok | Kode dibuat oleh server lain, atau folder data server diganti; pulihkan cadangannya atau daftarkan ulang |
 | Terdaftar tetapi **Luring** | Jalankan `hjav.exe pusat status` di komputer itu sebagai Administrator; galat terakhirnya tampil di sana |

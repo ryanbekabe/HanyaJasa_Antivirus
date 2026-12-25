@@ -36,11 +36,11 @@ Langkah 1-3 bisa dipakai sejak v0.13.0. Langkah 4-6 memakai **HanyaJasa Pusat (m
 2. **Pasang di setiap komputer** (Windows 64-bit), dari Command Prompt sebagai Administrator. Mulailah dari 5-10 komputer yang tidak kritis dengan Mode Pantau Saja selama 2-4 minggu:
 
    ```
-   HanyaJasaAV-X.Y.Z-setup-x64.exe /S /SERVICE /PANTAU-SAJA
+   HanyaJasaAV-X.Y.Z-setup-x64.exe /S /SERVICE /PANTAU-SAJA /LENGKAP
    ```
 
-   Selama mode ini ancaman hanya dilaporkan, jadi Microsoft Defender harus tetap menyala. Untuk Windows 32-bit dan ARM64, pasang dari ZIP lalu jalankan `hjav.exe service nyala`.
-3. **Nyalakan perlindungan yang bawaannya mati.** Klik kanan ikon di dekat jam → **Buka sebagai Administrator**, lalu nyalakan **Perisai Ransomware**, **Perlindungan web**, dan **Blokir IP**. Bila ada aplikasi kantor yang salah terdeteksi, masukkan ke pengecualian.
+   Selama mode ini ancaman hanya dilaporkan, jadi Microsoft Defender harus tetap menyala. Untuk Windows 32-bit dan ARM64, ekstrak ZIP lalu jalankan `HanyaJasaAV.exe pasang --service --pantau-saja --lengkap`.
+3. **Pastikan perlindungan yang bawaannya mati sudah menyala.** `/LENGKAP` (mulai v0.14.0, belum dirilis) menyalakan Perisai Ransomware, Perlindungan web, dan Blokir IP; dua yang terakhir menyusul setelah daftarnya selesai diunduh. Dengan v0.13.0, hilangkan `/LENGKAP` dan nyalakan sendiri di setiap komputer: klik kanan ikon di dekat jam → **Buka sebagai Administrator**, lalu nyalakan ketiga saklarnya di Ringkasan. Bila ada aplikasi kantor yang salah terdeteksi, masukkan ke pengecualian.
 4. **Siapkan server Pusat** di satu komputer Windows atau Linux yang selalu menyala dan ber-IP tetap: [panduan server](https://github.com/ryanbekabe/HanyaJasa_Antivirus/blob/main/pusat/README.md). Tetapkan IP-nya lebih dulu, karena alamat itu tertanam di setiap komputer yang mendaftar.
 5. **Daftarkan setiap komputer.** Di dasbor Pusat, buat kode di **Tambah komputer** (satu kode bisa untuk banyak komputer), lalu di setiap komputer sebagai Administrator:
 
@@ -360,6 +360,7 @@ Alamatnya selalu memuat versi dan isinya tidak boleh berubah setelah terbit, kar
 ```
 HanyaJasaAV-X.Y.Z-setup-x64.exe /S     (tanpa tampilan; izin Administrator Windows tetap bisa muncul)
                                 /S /SERVICE /PANTAU-SAJA     (lihat Service Windows)
+                                /S /LENGKAP     (nyalakan juga Perisai Ransomware, Perlindungan Web, dan Blokir IP)
 "C:\Program Files\HanyaJasa Antivirus\HanyaJasaAV.exe" copot --yakin     (copot tanpa tampilan)
 ```
 
@@ -459,6 +460,7 @@ jadwal.go        pindai cepat terjadwal
 sampel.go        kirim sampel virus atas permintaan pengguna
 buronan.go       sampel yang diminta HanyaJasa: cocokkan lokal, tanya, kirim
 server/          penerima sampel, statistik & laporan darurat, daftar buronan, database virus (PHP), pasang: sudo bash server/pasang.sh
+lengkap.go       pilihan pemasangan /LENGKAP
 pusat.go         pelapor ke HanyaJasa Pusat dan perintah pendaftarannya
 pusat/           server HanyaJasa Pusat dan dasbornya (protokol bersama: pusat/protokol)
 klien.go         bicara dengan proses yang sedang berjalan

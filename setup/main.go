@@ -5,6 +5,7 @@
 //	setup.exe /S     tanpa tampilan (Windows tetap boleh menampilkan izin Administrator)
 //	/SERVICE         lindungi semua akun lewat Service Windows dan kunci pengaturannya
 //	/PANTAU-SAJA     mulai dengan Mode Pantau Saja
+//	/LENGKAP         nyalakan juga Perisai Ransomware, Perlindungan Web, dan Blokir IP
 package main
 
 import (
@@ -33,6 +34,7 @@ type pilihan struct {
 	senyap        bool
 	service       bool // jalankan sebagai Service Windows untuk semua akun
 	pantauSaja    bool
+	lengkap       bool
 	kerja         bool   // proses berhak admin yang dipanggil pemasang ini sendiri
 	dir, pengguna string // milik pengguna yang membuka pemasang; UAC bisa memakai akun admin lain
 }
@@ -46,6 +48,8 @@ func bacaPilihan(arg []string) (p pilihan, ok bool) {
 			p.service = true
 		case "pantau-saja":
 			p.pantauSaja = true
+		case "lengkap":
+			p.lengkap = true
 		case "kerja":
 			if i+2 >= len(arg) {
 				return p, false

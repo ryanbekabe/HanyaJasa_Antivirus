@@ -90,6 +90,9 @@ func jalankan(p pilihan) int {
 		if p.pantauSaja {
 			arg = append(arg, "/PANTAU-SAJA")
 		}
+		if p.lengkap {
+			arg = append(arg, "/LENGKAP")
+		}
 		if k, err = jalankanAdmin(exe, arg...); err == galatDibatalkan {
 			kabari("Pemasangan dibatalkan: izin Administrator tidak diberikan.")
 			return kodeDibatalkan
@@ -120,6 +123,9 @@ func (p pilihan) opsi() (o []string) {
 	}
 	if p.pantauSaja {
 		o = append(o, "--pantau-saja")
+	}
+	if p.lengkap {
+		o = append(o, "--lengkap")
 	}
 	return o
 }

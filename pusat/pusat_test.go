@@ -313,15 +313,15 @@ func TestDataRusakTidakDitimpa(t *testing.T) {
 
 func TestPengaturan(t *testing.T) {
 	d := t.TempDir()
-	if p, err := bacaPengaturan(d, "", pengaturan{Alamat: "10.0.0.2"}); err != nil || p != (pengaturan{"10.0.0.2", 47120}) {
+	if p, err := bacaPengaturan(d, "", pengaturan{Alamat: "10.0.0.2"}); err != nil || p != (pengaturan{Alamat: "10.0.0.2", Port: 47120}) {
 		t.Error("tanpa berkas:", p, err)
 	}
 	j := filepath.Join(d, "pengaturan.json")
 	os.WriteFile(j, []byte("\xef\xbb\xbf{\"alamat\": \"192.168.1.10\", \"port\": 5000}\r\n"), 0o600)
-	if p, err := bacaPengaturan(d, "", pengaturan{}); err != nil || p != (pengaturan{"192.168.1.10", 5000}) {
+	if p, err := bacaPengaturan(d, "", pengaturan{}); err != nil || p != (pengaturan{Alamat: "192.168.1.10", Port: 5000}) {
 		t.Error("dari berkas:", p, err)
 	}
-	if p, err := bacaPengaturan(t.TempDir(), j, pengaturan{Port: 6000}); err != nil || p != (pengaturan{"192.168.1.10", 6000}) {
+	if p, err := bacaPengaturan(t.TempDir(), j, pengaturan{Port: 6000}); err != nil || p != (pengaturan{Alamat: "192.168.1.10", Port: 6000}) {
 		t.Error("parameter harus mengalahkan berkas:", p, err)
 	}
 	if _, err := bacaPengaturan(d, filepath.Join(d, "tidak-ada.json"), pengaturan{}); err == nil {
@@ -332,5 +332,38 @@ func TestPengaturan(t *testing.T) {
 		if _, err := bacaPengaturan(d, "", pengaturan{}); err == nil {
 			t.Error("diterima:", isi)
 		}
+	}
+}
+
+func TestJaringanFirewall(t *testing.T) {
+	for a, b := range map[string]string{"": "LocalSubnet", "192.168.1.0/24, 10.0.0.0/8": "192.168.1.0/24,10.0.0.0/8"} {
+		if h, err := (pengaturan{Jaringan: a}).jaringanFirewall(); err != nil || h != b {
+			t.Error(a, h, err)
+		}
+	}
+	for _, a := range []string{"any", "0.0.0.0/0", "192.168.1.0", "192.168.1.0/24,", "x y"} {
+		if _, err := (pengaturan{Jaringan: a}).jaringanFirewall(); err == nil {
+			t.Error("diterima:", a)
+		}
+	}
+}
+
+func TestSalinData(t *testing.T) {
+	dari, ke := t.TempDir(), t.TempDir()
+	if ok, err := salinDataPusat(dari, ke); ok || err != nil {
+		t.Error("tanpa data lama:", ok, err)
+	}
+	a, err := sertifikat(dari)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := salinDataPusat(dari, ke); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if b, err := sertifikat(ke); err != nil || protokol.Sidik(a.Certificate[0]) != protokol.Sidik(b.Certificate[0]) {
+		t.Error("sidik berubah; komputer yang terdaftar akan menolak Pusat", err)
+	}
+	if ok, _ := salinDataPusat(dari, ke); ok {
+		t.Error("data layanan yang sudah ada ditimpa")
 	}
 }

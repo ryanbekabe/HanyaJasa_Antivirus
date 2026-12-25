@@ -232,7 +232,24 @@ var errMulaiUlang = errors.New("sudah disalin tetapi belum menyala; mulai ulang 
 const kodeMulaiUlang = 3010
 
 // opsiPasang adalah pilihan saat memasang.
-type opsiPasang struct{ service, pantauSaja bool }
+type opsiPasang struct{ service, pantauSaja, lengkap bool }
+
+// terapkan menulis pilihan ke pengaturan sebelum aplikasi dinyalakan.
+func (o opsiPasang) terapkan(dir string) error {
+	if !o.pantauSaja && !o.lengkap {
+		return nil
+	}
+	k, err := bukaKonfigurasi(dir)
+	if err != nil {
+		return err
+	}
+	return k.Ubah(func(k *Konfigurasi) {
+		k.PantauSaja = k.PantauSaja || o.pantauSaja
+		if o.lengkap {
+			k.mintaLengkap()
+		}
+	})
+}
 
 // pasang menyalin aplikasi ke Program Files dan mendaftarkannya ke Windows (butuh admin).
 func pasang(dir, pengguna string, o opsiPasang) (err error) {
@@ -277,16 +294,10 @@ func pasang(dir, pengguna string, o opsiPasang) (err error) {
 		if err := sistem.PasangIntegrasi(exeTerpasang(), "", Versi); err != nil {
 			return err
 		}
-		return nyalakanService(dir, pengguna, o.pantauSaja)
+		return nyalakanService(dir, pengguna, o)
 	}
-	if o.pantauSaja {
-		k, err := bukaKonfigurasi(dir)
-		if err != nil {
-			return err
-		}
-		if err := k.Ubah(func(k *Konfigurasi) { k.PantauSaja = true }); err != nil {
-			return err
-		}
+	if err := o.terapkan(dir); err != nil {
+		return err
 	}
 	if err := sistem.PasangIntegrasi(exeTerpasang(), pengguna, Versi); err != nil {
 		return err
@@ -359,6 +370,8 @@ func perintahPasang(dir string, arg []string) {
 			o.service = true
 		case "--pantau-saja":
 			o.pantauSaja = true
+		case "--lengkap":
+			o.lengkap = true
 		default:
 			sisa = append(sisa, a)
 			continue

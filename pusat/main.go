@@ -32,17 +32,27 @@ import (
 	"hanyajasa/antivirus/pusat/protokol"
 )
 
+// Versi diisi saat dibangun untuk rilis: -ldflags "-X main.Versi=X.Y.Z".
+var Versi = "pengembangan"
+
 const bantuan = `HanyaJasa Pusat
 
-Pemakaian:
-  hanyajasa-pusat jalan --alamat <IP tetap komputer ini>   jalankan server dan dasbor
-       --port 47120                                        port yang didengarkan
+Pemakaian (Windows: Command Prompt sebagai Administrator; Linux: awali dengan sudo):
+  hanyajasa-pusat pasang --alamat <IP tetap komputer ini>  pasang supaya menyala sendiri bersama komputer
+       --jaringan 192.168.1.0/24,192.168.2.0/24            Windows: jaringan yang boleh menghubungi (bawaan: jaringan yang sama)
+  hanyajasa-pusat status                                   periksa layanan yang terpasang
   hanyajasa-pusat sandi                                    buat sandi dasbor baru (yang lama tidak berlaku lagi)
-       --data <folder>                                     folder data (berlaku untuk keduanya)
+  hanyajasa-pusat copot                                    copot layanan; datanya disimpan
+  hanyajasa-pusat jalan --alamat <IP>                      jalankan tanpa dipasang, selama jendela ini terbuka
+  hanyajasa-pusat versi
 
-Alamat dan port juga bisa ditulis di berkas pengaturan.json di folder data, atau di berkas lain lewat --konfig <berkas>:
+Pilihan:
+  --port 47120       port yang didengarkan
+  --konfig <berkas>  berkas pengaturan (bawaan: pengaturan.json di folder data)
+  --data <folder>    folder data; untuk pasang: data lama yang dipindahkan
+
+Isi berkas pengaturan, dikalahkan parameter perintah:
   {"alamat": "192.168.1.10", "port": 47120}
-Parameter perintah mengalahkan isi berkas.
 `
 
 func main() {
@@ -52,24 +62,50 @@ func main() {
 	}
 	f := flag.NewFlagSet(perintah, flag.ExitOnError)
 	f.Usage = func() { fmt.Fprint(os.Stderr, bantuan) }
-	data, alamat, port := f.String("data", "", ""), f.String("alamat", "", ""), f.Int("port", 0, "")
-	konfig := f.String("konfig", "", "")
+	var q pengaturan
+	f.StringVar(&q.Alamat, "alamat", "", "")
+	f.IntVar(&q.Port, "port", 0, "")
+	f.StringVar(&q.Jaringan, "jaringan", "", "")
+	data, konfig := f.String("data", "", ""), f.String("konfig", "", "")
 	f.Parse(arg)
 	var err error
 	switch perintah {
-	case "jalan", "sandi":
+	case "pasang":
+		err = pasang(*data, *konfig, q)
+	case "copot":
+		err = copot()
+	case "status":
+		err = status()
+	case "versi":
+		fmt.Println("HanyaJasa Pusat", Versi)
+	case "sandi":
 		var dir string
-		if dir, err = siapkanFolder(*data); err != nil {
-			break
-		}
-		if perintah == "sandi" {
+		if dir, err = siapkanFolder(*data); err == nil {
 			err = gantiSandi(dir)
-		} else {
-			var p pengaturan
-			if p, err = bacaPengaturan(dir, *konfig, pengaturan{*alamat, *port}); err == nil {
-				err = jalan(dir, p.Alamat, p.Port)
-			}
 		}
+	case "jalan":
+		err = jalanManual(*data, *konfig, q)
+	case "layanan": // dipanggil Windows atau systemd
+		err = jalankanLayanan(func(berhenti <-chan struct{}) error {
+			d := folderLayanan()
+			p, err := bacaPengaturan(d, "", pengaturan{})
+			if err != nil {
+				return err
+			}
+			if !ada(jalurSandi(d)) { // jangan dibuat di sini: sandinya akan tertulis di log
+				return errors.New("sandi dasbor belum ada; jalankan: hanyajasa-pusat sandi")
+			}
+			ctx, batal := context.WithCancel(context.Background())
+			defer batal()
+			go func() {
+				select {
+				case <-berhenti: // nil di Linux: systemd memakai SIGTERM
+					batal()
+				case <-ctx.Done():
+				}
+			}()
+			return jalan(ctx, d, p)
+		})
 	default:
 		fmt.Print(bantuan)
 		return
@@ -80,20 +116,52 @@ func main() {
 	}
 }
 
+func jalanManual(data, konfig string, q pengaturan) error {
+	dir, err := siapkanFolder(data)
+	if err != nil {
+		return err
+	}
+	p, err := bacaPengaturan(dir, konfig, q)
+	if err != nil {
+		return err
+	}
+	if err := p.periksaAlamat(); err != nil {
+		return err
+	}
+	if !ada(jalurSandi(dir)) {
+		if err := gantiSandi(dir); err != nil {
+			return err
+		}
+	}
+	return jalan(context.Background(), dir, p)
+}
+
+func folderPribadi() (string, error) {
+	c, err := os.UserConfigDir()
+	return filepath.Join(c, "HanyaJasaPusat"), err
+}
+
+// siapkanFolder memilih folder data: yang disebut, milik layanan yang terpasang, atau milik pengguna ini.
 func siapkanFolder(d string) (string, error) {
+	if d == "" && layananAda() {
+		if !berhakAdmin() {
+			return "", errAdmin
+		}
+		return folderLayanan(), nil
+	}
 	if d == "" {
-		c, err := os.UserConfigDir()
-		if err != nil {
+		var err error
+		if d, err = folderPribadi(); err != nil {
 			return "", err
 		}
-		d = filepath.Join(c, "HanyaJasaPusat")
 	}
 	return d, os.MkdirAll(d, 0o700)
 }
 
 type pengaturan struct {
-	Alamat string `json:"alamat"`
-	Port   int    `json:"port"`
+	Alamat   string `json:"alamat"`
+	Port     int    `json:"port"`
+	Jaringan string `json:"jaringan,omitempty"`
 }
 
 // bacaPengaturan menggabungkan berkas dengan parameter perintah. Berkas bawaan boleh tidak ada; yang disebut lewat
@@ -115,6 +183,7 @@ func bacaPengaturan(dir, jalur string, parameter pengaturan) (p pengaturan, err 
 	}
 	p.Alamat = cmp.Or(parameter.Alamat, p.Alamat)
 	p.Port = cmp.Or(parameter.Port, p.Port, 47120)
+	p.Jaringan = cmp.Or(parameter.Jaringan, p.Jaringan)
 	if p.Port < 1 || p.Port > 65535 {
 		return p, fmt.Errorf("port %d salah; pakai 1-65535", p.Port)
 	}
@@ -168,10 +237,11 @@ func sertifikat(dir string) (c tls.Certificate, err error) {
 	return tls.LoadX509KeyPair(jc, jk)
 }
 
-func jalan(dir, alamat string, port int) error {
-	if ip := net.ParseIP(alamat); ip == nil || ip.IsUnspecified() {
-		return errors.New("tulis alamat IP tetap komputer ini, dengan --alamat 192.168.1.10 atau di pengaturan.json; semua komputer akan melapor ke sana")
+func jalan(ctx context.Context, dir string, p pengaturan) error {
+	if err := p.periksaAlamat(); err != nil {
+		return err
 	}
+	alamat, port := p.Alamat, p.Port
 	// Mendengarkan dulu: port yang sudah terpakai berarti Pusat lain mungkin sedang memakai data yang sama.
 	ln, err := net.Listen("tcp", ":"+strconv.Itoa(port))
 	if err != nil {
@@ -186,15 +256,10 @@ func jalan(dir, alamat string, port int) error {
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(jalurSandi(dir)); os.IsNotExist(err) {
-		if err := gantiSandi(dir); err != nil {
-			return err
-		}
-	}
 	fmt.Printf("Dasbor: https://%s/\nSidik SHA-256 sertifikat: %s\nPeramban akan memperingatkan karena sertifikatnya dibuat sendiri; cocokkan sidiknya sebelum melanjutkan.\n", s.alamat, sidik)
 	srv := &http.Server{Handler: s.rute(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{c}}, ErrorLog: log.New(diam{}, "", 0)}
-	ctx, batal := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, batal := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer batal()
 	go s.jagaKabar(ctx)
 	selesai := make(chan struct{})

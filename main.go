@@ -42,6 +42,7 @@ Pemakaian:
   HanyaJasaAV.exe pasang          pasang ke C:\Program Files\HanyaJasa Antivirus (meminta hak admin)
        --service                  sekaligus sebagai Service Windows
        --pantau-saja              mulai dengan Mode Pantau Saja
+       --lengkap                  nyalakan juga Perisai Ransomware, Perlindungan Web, dan Blokir IP
   HanyaJasaAV.exe copot           copot aplikasi terpasang
   hjav.exe versi
 
@@ -240,6 +241,7 @@ func layani(dir string, ln net.Listener, buka bool) {
 	go l.jagaLogin(context.Background())
 	go l.jagaPerlindungan(context.Background())
 	go l.jagaPusat(context.Background())
+	go l.jagaLengkap(context.Background())
 	if buka {
 		go func() { time.Sleep(300 * time.Millisecond); sistem.BukaURL(url) }()
 	}

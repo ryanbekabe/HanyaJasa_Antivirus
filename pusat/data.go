@@ -73,7 +73,9 @@ type gudang struct {
 
 // tulisAman mengganti berkas sekaligus: listrik padam di tengah penulisan tidak merusak isi lama.
 func tulisAman(jalur string, b []byte) error {
-	f, err := os.OpenFile(jalur+".tmp", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	// Selalu berkas baru: tautan jebakan bernama sama tidak boleh diikuti, sebab yang menulis kadang root.
+	os.Remove(jalur + ".tmp")
+	f, err := os.OpenFile(jalur+".tmp", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
@@ -83,6 +85,9 @@ func tulisAman(jalur string, b []byte) error {
 	}
 	if e := f.Close(); err == nil {
 		err = e
+	}
+	if err == nil {
+		err = samakanPemilik(jalur + ".tmp")
 	}
 	if err != nil {
 		return err
