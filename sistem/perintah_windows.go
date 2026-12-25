@@ -62,6 +62,10 @@ var kotakPesan = user32.NewProc("MessageBoxW")
 
 // Peringatan menampilkan kotak pesan Windows di depan semua jendela (tidak memblokir).
 func Peringatan(judul, pesan string) {
+	if Kabarkan != nil {
+		Kabarkan(judul, pesan, true, true)
+		return
+	}
 	go func() {
 		j, _ := syscall.UTF16PtrFromString(judul)
 		p, _ := syscall.UTF16PtrFromString(pesan)

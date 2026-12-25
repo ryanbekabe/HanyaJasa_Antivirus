@@ -42,6 +42,9 @@ func arahkan(dir string) bool {
 		return false
 	}
 	if sistem.Terpasang(exe) {
+		if modeService {
+			return false
+		}
 		c, err := klienDari(dir)
 		if err != nil {
 			return false
@@ -99,7 +102,7 @@ func isiSama(a, b string) bool {
 
 // mintaPasang menjalankan pemasangan di proses berhak admin. Folder data & nama pengguna ikut
 // dikirim karena UAC bisa memakai akun admin yang berbeda.
-func mintaPasang(dir string) error {
+func mintaPasang(dir string, opsi ...string) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -108,11 +111,16 @@ func mintaPasang(dir string) error {
 	if err != nil {
 		return err
 	}
-	return sistem.JalankanAdmin(exe, "pasang", dir, u.Username)
+	return sistem.JalankanAdmin(exe, append([]string{"pasang", dir, u.Username}, opsi...)...)
 }
 
 // hentikan mengakhiri antivirus yang sedang berjalan, juga aplikasi terpasang yang macet atau tidak menjawab.
 func hentikan(dir string) error {
+	if modeService {
+		if err := sistem.HentikanService(); err != nil {
+			return err
+		}
+	}
 	galat := hentikanLewatAPI(dir)
 	if sistem.FolderPasang() == "" { // bukan Windows
 		return galat
@@ -155,6 +163,9 @@ func hentikan(dir string) error {
 }
 
 func hentikanLewatAPI(dir string) error {
+	if modeService { // sudah dihentikan lewat Windows; yang tersisa hanya ikonnya
+		return nil
+	}
 	c, err := klienDari(dir)
 	if err != nil {
 		return err
@@ -220,8 +231,11 @@ var errMulaiUlang = errors.New("sudah disalin tetapi belum menyala; mulai ulang 
 // kodeMulaiUlang adalah kode keluar "pasang" untuk errMulaiUlang (ERROR_SUCCESS_REBOOT_REQUIRED); dibaca setup.exe.
 const kodeMulaiUlang = 3010
 
+// opsiPasang adalah pilihan saat memasang.
+type opsiPasang struct{ service, pantauSaja bool }
+
 // pasang menyalin aplikasi ke Program Files dan mendaftarkannya ke Windows (butuh admin).
-func pasang(dir, pengguna string) error {
+func pasang(dir, pengguna string, o opsiPasang) (err error) {
 	if sistem.FolderPasang() == "" {
 		return fmt.Errorf("pemasangan hanya tersedia di Windows")
 	}
@@ -232,7 +246,17 @@ func pasang(dir, pengguna string) error {
 	if err != nil {
 		return err
 	}
-	if err := hentikan(dir); err != nil {
+	if modeService { // ikonnya dibiarkan: ia mengganti dirinya sendiri setelah versi baru menyala
+		defer func() {
+			if err != nil {
+				err = errors.Join(err, sistem.MulaiService())
+			}
+		}()
+		err = sistem.HentikanService()
+	} else {
+		err = hentikan(dir)
+	}
+	if err != nil {
 		return err
 	}
 	if !sistem.Terpasang(exe) {
@@ -247,6 +271,21 @@ func pasang(dir, pengguna string) error {
 			if err := salinProgram(j, filepath.Join(sistem.FolderPasang(), n)); err != nil {
 				return err
 			}
+		}
+	}
+	if o.service || modeService {
+		if err := sistem.PasangIntegrasi(exeTerpasang(), "", Versi); err != nil {
+			return err
+		}
+		return nyalakanService(dir, pengguna, o.pantauSaja)
+	}
+	if o.pantauSaja {
+		k, err := bukaKonfigurasi(dir)
+		if err != nil {
+			return err
+		}
+		if err := k.Ubah(func(k *Konfigurasi) { k.PantauSaja = true }); err != nil {
+			return err
 		}
 	}
 	if err := sistem.PasangIntegrasi(exeTerpasang(), pengguna, Versi); err != nil {
@@ -298,6 +337,9 @@ func copot(dir string) error {
 			g = append(g, err)
 		}
 	}
+	if modeService {
+		g = append(g, sistem.HapusService())
+	}
 	g = append(g, sistem.LepasIntegrasi()...)
 	for _, n := range []string{"hjav.exe", "ikon.ico", "HanyaJasaAV.exe.lama", "hjav.exe.lama"} {
 		if err := os.Remove(filepath.Join(sistem.FolderPasang(), n)); err != nil && !os.IsNotExist(err) {
@@ -308,6 +350,21 @@ func copot(dir string) error {
 }
 
 func perintahPasang(dir string, arg []string) {
+	var o opsiPasang
+	var sisa, opsi []string
+	for _, a := range arg {
+		switch a {
+		case "--service":
+			o.service = true
+		case "--pantau-saja":
+			o.pantauSaja = true
+		default:
+			sisa = append(sisa, a)
+			continue
+		}
+		opsi = append(opsi, a)
+	}
+	arg = sisa
 	u, err := user.Current()
 	if err != nil {
 		gagalTampil(err)
@@ -316,12 +373,12 @@ func perintahPasang(dir string, arg []string) {
 	if len(arg) == 2 {
 		dir, pengguna = arg[0], arg[1]
 	} else if !sistem.Admin() {
-		if err := mintaPasang(dir); err != nil {
+		if err := mintaPasang(dir, opsi...); err != nil {
 			gagalTampil(err)
 		}
 		return
 	}
-	if err := pasang(dir, pengguna); err != nil {
+	if err := pasang(dir, pengguna, o); err != nil {
 		err = fmt.Errorf("pemasangan gagal: %w", err)
 		if errors.Is(err, errMulaiUlang) {
 			gagalTampilKode(err, kodeMulaiUlang)
@@ -373,7 +430,7 @@ func perintahMenu(dir string, arg []string) {
 	if err != nil {
 		gagalTampil(err)
 	}
-	if _, err := c.status(); err != nil {
+	if _, err := c.status(); err != nil && !modeService {
 		exe, _ := os.Executable()
 		if sistem.JalankanTugas() != nil || !c.tunggu(20*time.Second, apaSaja) {
 			sistem.Perintah(exe, "latar").Start()

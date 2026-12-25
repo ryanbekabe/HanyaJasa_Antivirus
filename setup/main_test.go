@@ -11,8 +11,9 @@ func TestBacaPilihan(t *testing.T) {
 		{nil, pilihan{}, true},
 		{[]string{"/S"}, pilihan{senyap: true}, true},
 		{[]string{"--silent"}, pilihan{senyap: true}, true},
-		{[]string{"/kerja", `C:\Users\Ani B\AppData`, `PC\Ani B`, "/S"}, pilihan{true, true, `C:\Users\Ani B\AppData`, `PC\Ani B`}, true},
+		{[]string{"/kerja", `C:\Users\Ani B\AppData`, `PC\Ani B`, "/S"}, pilihan{senyap: true, kerja: true, dir: `C:\Users\Ani B\AppData`, pengguna: `PC\Ani B`}, true},
 		{[]string{"/kerja", "x"}, pilihan{}, false},
+		{[]string{"/S", "/SERVICE", "/PANTAU-SAJA"}, pilihan{senyap: true, service: true, pantauSaja: true}, true},
 		{[]string{"/hapus"}, pilihan{}, false},
 	} {
 		if p, ok := bacaPilihan(x.arg); ok != x.ok || ok && p != x.mau {

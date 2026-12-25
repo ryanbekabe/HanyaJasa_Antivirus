@@ -42,7 +42,6 @@ func PrioritasRendah()                                  {}
 func MulaiTray(Tray) error                              { return errWindows }
 func AturTray(Warna, string)                            {}
 func TutupTray()                                        {}
-func Notifikasi(judul, pesan string, _ bool)            { Peringatan(judul, pesan) }
 func Tanya(judul, pesan string) bool                    { return false }
 func PesanTunggu(judul, pesan string)                   { Peringatan(judul, pesan) }
 func DriveLepas() []string                              { return nil }
@@ -64,6 +63,14 @@ func regAda(string) bool                                { return false }
 func regHapusNilai(kunci, nama string) error            { return errWindows }
 func autostartRegistri() bool                           { return false }
 
+func Notifikasi(judul, pesan string, penting bool) {
+	if Kabarkan != nil {
+		Kabarkan(judul, pesan, penting, false)
+		return
+	}
+	Peringatan(judul, pesan)
+}
+
 func AuditBerkas() (uint32, error)                                              { return 0, errWindows }
 func AturAudit(uint32) error                                                    { return errWindows }
 func AuditLogin() (uint32, error)                                               { return 0, errWindows }
@@ -82,4 +89,23 @@ func BacaProses(int) (Proses, bool)                                             
 func AwasiProses(context.Context, func(), func(KejadianProses)) error           { return errWindows }
 func SedangDitulis(string) bool                                                 { return false }
 func PantauPerubahan(context.Context, string, func(), func(string, bool)) error { return errWindows }
+func JalankanService(func(<-chan struct{})) error                               { return errWindows }
+func KeadaanService() (KeadaanSvc, error)                                       { return SvcTidakAda, nil }
+func ServiceTerpasang() bool                                                    { return false }
+func MulaiService() error                                                       { return errWindows }
+func HentikanService() error                                                    { return nil }
+func PasangService(string) error                                                { return errWindows }
+func HapusService() error                                                       { return errWindows }
+func HapusTugas() error                                                         { return errWindows }
+func PasangTugas(exe, pengguna string) error                                    { return errWindows }
+func FolderService() string                                                     { return "" }
+func SiapkanFolderService() error                                               { return errWindows }
+func SesiPengguna() []uint32                                                    { return nil }
+func JalankanDiSesi(uint32, string, ...string) error                            { return errWindows }
+func SesiIni() uint32                                                           { return 0 }
+func KunciIkon() bool                                                           { return true }
+func LepasKunciIkon()                                                           {}
+func sidMasuk() []string                                                        { return nil }
+func BukaUntukHapus(j string) (*os.File, error)                                 { return os.Open(j) }
+func HapusTerbuka(f *os.File) error                                             { return os.Remove(f.Name()) }
 func TandaTangan(*os.File) (keadaan, penanda string)                            { return TTTakTau, "" }

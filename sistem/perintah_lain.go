@@ -21,4 +21,10 @@ var FolderPintasan string
 func BukaURL(u string) error { return exec.Command("xdg-open", u).Start() }
 
 // Peringatan menulis peringatan ke stderr (di Windows muncul kotak pesan).
-func Peringatan(judul, pesan string) { fmt.Fprintln(os.Stderr, "["+judul+"]", pesan) }
+func Peringatan(judul, pesan string) {
+	if Kabarkan != nil {
+		Kabarkan(judul, pesan, true, true)
+		return
+	}
+	fmt.Fprintln(os.Stderr, "["+judul+"]", pesan)
+}

@@ -31,6 +31,7 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0*
 | Pohon proses | semua proses yang berjalan dari induk ke anak beserta CPU, memori, PID, keterangan, perusahaan, dan baris perintah. Hanya dibaca selama halamannya dibuka, tidak disimpan atau dikirim. Proses bisa diakhiri (beserta anaknya bila dipilih); proses inti Windows dan aplikasi ini dilindungi |
 | Hentikan virus aktif | **Berbahaya**: semua proses dari berkas itu dan proses yang dijalankannya dibekukan bersamaan, dimatikan, lalu berkasnya dikarantina (bila terkunci: dihapus saat komputer dinyalakan ulang) dan entri startup-nya ditawarkan untuk dimatikan. **Mencurigakan**: dibekukan, pengguna memilih Matikan atau Lanjutkan. Program di folder Windows hanya dilaporkan; proses inti Windows tidak pernah dihentikan. Skrip dan kode yang menumpang di proses lain belum ditangani |
 | Mode Pantau Saja | **bawaan mati**; ancaman tetap dicari dan dilaporkan, tetapi tidak dimatikan, dibekukan, atau dikarantina sampai pengguna memilih tindakannya. Lihat [Mode Pantau Saja](#mode-pantau-saja) |
+| Service Windows | **pilihan**; melindungi semua akun sejak komputer menyala dan mengunci pengaturan dari akun biasa. Lihat [Service Windows](#service-windows-dan-pengaturan-terkunci) |
 | Pintasan Startup | program tujuan `.lnk` di folder Startup ikut dipindai, juga saat pintasannya baru muncul |
 | Menu klik kanan Explorer | **Pindai dengan HanyaJasa Antivirus** pada berkas, folder, dan drive |
 | Karantina | berkas diacak (XOR) lalu dihapus dari tempat asal; bisa dipulihkan atau dihapus permanen |
@@ -169,6 +170,35 @@ hjav.exe pantau-saja mati
 - **Virus dan ransomware tidak dihentikan** selama mode ini aktif. Pakai hanya bila peringatannya dipantau dan komputer
   itu juga dilindungi antivirus lain, misalnya Microsoft Defender.
 
+## Service Windows dan pengaturan terkunci
+
+Untuk komputer kantor atau rumah sakit yang dipakai bergantian. Perlindungan berjalan sebelum siapa pun masuk, melindungi
+folder semua akun, dan pengaturannya hanya bisa diubah Administrator. **Pilihan**: bawaannya aplikasi tetap berjalan di akun
+yang memasangnya.
+
+```
+HanyaJasaAV-X.Y.Z-setup-x64.exe /S /SERVICE                  (pasang di komputer baru)
+HanyaJasaAV-X.Y.Z-setup-x64.exe /S /SERVICE /PANTAU-SAJA     (sekaligus mulai dengan Mode Pantau Saja)
+hjav.exe service nyala                                       (pindahkan aplikasi yang sudah terpasang)
+hjav.exe service mati                                        (kembali seperti semula, pengaturan dan karantina ikut)
+hjav.exe service                                             (lihat keadaannya)
+```
+
+| | Akun biasa | Administrator |
+|---|---|---|
+| Melihat keadaan, pemberitahuan, dan hasil pindai | ya | ya |
+| Pindai cepat, penuh, atau folder tertentu di komputer ini | ya | ya |
+| Mengubah pengaturan, karantina, tanda, dan riwayat | tidak | ya |
+| Menghentikan perlindungan atau mencopot aplikasi | tidak | ya |
+
+- **Mengubah pengaturan:** klik kanan ikon di dekat jam → **Buka sebagai Administrator**, lalu isi akun admin. Dasbor terkunci
+  lagi 30 menit kemudian, saat **Kunci sekarang** ditekan, atau saat service dimulai ulang.
+- **Data** pindah ke `C:\ProgramData\HanyaJasaAV`, yang hanya bisa dibuka Administrator dan SYSTEM. Folder `umum` di dalamnya
+  bisa dibaca semua akun dan hanya berisi alamat dasbor serta token pegawai.
+- **Service** menyala lagi sendiri bila berakhir tidak wajar. Pembaruan yang gagal menyala dikembalikan ke versi sebelumnya.
+- Kunci ini **tidak berlaku bagi pemakai yang akunnya Administrator**. Agar berguna, beri pegawai akun Windows biasa.
+- Program startup milik akun yang sedang tidak masuk tidak terlihat, dan drive jaringan (mis. `Z:`) tidak bisa dipindai service.
+
 ## Kenapa program ini hidup?
 
 Tombol **Pemicu** (Sedang berjalan), **Kenapa hidup?** (Pernah berjalan), dan **Kenapa program ini hidup?** (kartu virus
@@ -267,6 +297,7 @@ Alamatnya selalu memuat versi dan isinya tidak boleh berubah setelah terbit, kar
 
 ```
 HanyaJasaAV-X.Y.Z-setup-x64.exe /S     (tanpa tampilan; izin Administrator Windows tetap bisa muncul)
+                                /S /SERVICE /PANTAU-SAJA     (lihat Service Windows)
 "C:\Program Files\HanyaJasa Antivirus\HanyaJasaAV.exe" copot --yakin     (copot tanpa tampilan)
 ```
 
@@ -351,6 +382,9 @@ konfigurasi.go   pengaturan yang disimpan & nilai bawaannya
 layanan.go       penghubung semua fitur, pembaruan, Internet Security
 api.go           API JSON dasbor (token + cek Host, hanya 127.0.0.1)
 pasang.go        pasang/copot, menu Explorer, menghentikan versi yang berjalan
+service.go       Service Windows: nyala, mati, pergantian versi (Windows: sistem/service*.go)
+akses.go         hak akun biasa & sesi administrator saat memakai service
+baki.go          ikon di dekat jam untuk setiap akun saat memakai service
 tray.go          warna & menu ikon tray, jeda, flashdisk
 tandasaya.go     tanda buatan pengguna
 program.go       catatan program berjalan & statistik dengan persetujuan

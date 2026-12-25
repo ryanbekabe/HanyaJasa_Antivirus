@@ -12,28 +12,24 @@ import (
 
 // FolderPenting mengembalikan folder yang paling sering menjadi pintu masuk malware.
 func FolderPenting() []string {
-	home, _ := os.UserHomeDir()
-	f := []string{
-		filepath.Join(home, "Downloads"),
-		filepath.Join(home, "Desktop"),
-		filepath.Join(home, "Documents"),
-		os.TempDir(),
-	}
-	if runtime.GOOS == "windows" {
-		if a := os.Getenv("APPDATA"); a != "" {
-			f = append(f, filepath.Join(a, `Microsoft\Windows\Start Menu\Programs\Startup`))
-		}
-		if a := os.Getenv("ProgramData"); a != "" {
-			f = append(f, filepath.Join(a, `Microsoft\Windows\Start Menu\Programs\StartUp`))
+	var f []string
+	for _, home := range rumah() {
+		f = append(f, filepath.Join(home, "Downloads"), filepath.Join(home, "Desktop"), filepath.Join(home, "Documents"))
+		if SemuaPengguna {
+			f = append(f, filepath.Join(home, `AppData\Local\Temp`))
 		}
 	}
-	return f
+	return append(append(f, os.TempDir()), folderStartup()...)
 }
 
 // FolderCepat adalah target pemindaian cepat.
 func FolderCepat() []string {
 	f := FolderPenting()
-	if runtime.GOOS == "windows" {
+	if SemuaPengguna {
+		for _, h := range rumah() { // folder Temp sudah termasuk di atas
+			f = append(f, filepath.Join(h, `AppData\Roaming`))
+		}
+	} else if runtime.GOOS == "windows" {
 		if a := os.Getenv("APPDATA"); a != "" {
 			f = append(f, a)
 		}

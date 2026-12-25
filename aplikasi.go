@@ -134,6 +134,9 @@ func cobaVersi(jalur, versi string) error {
 // alihkan menutup port, menyalakan program baru, dan keluar setelah program baru menjawab.
 // Bila tidak menjawab, versi lama dikembalikan dan dinyalakan lagi.
 func (l *Layanan) alihkan(versi string, mundur func() error) error {
+	if modeService {
+		return l.alihkanService(versi, mundur)
+	}
 	port := l.kfg.Ambil().Port
 	time.Sleep(500 * time.Millisecond) // beri waktu jawaban ke dasbor terkirim
 	l.beralih.Store(true)

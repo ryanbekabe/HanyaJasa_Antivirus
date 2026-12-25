@@ -284,9 +284,9 @@ func (l *Layanan) basmiKunci(t *TindakanVirus, sumber string) *TindakanVirus {
 	berkas := ""
 	if x, e := l.karantina.Cari(t.Karantina); e == nil && x.SHA256 == t.SHA256 { // salinannya sudah ada: jangan menumpuk tiap putaran
 		it = x
-		if err = os.Remove(mesin.JalurMentah(t.Jalur)); err != nil && !os.IsNotExist(err) {
+		if err = mesin.HapusTerperiksa(t.Jalur, t.SHA256); err != nil && !os.IsNotExist(err) {
 			time.Sleep(400 * time.Millisecond)
-			if err = os.Remove(mesin.JalurMentah(t.Jalur)); err != nil && !os.IsNotExist(err) {
+			if err = mesin.HapusTerperiksa(t.Jalur, t.SHA256); err != nil && !os.IsNotExist(err) && !mesin.Ketat {
 				nanti, err = true, basmiSistem.hapusNanti(mesin.JalurMentah(t.Jalur))
 			}
 		}
@@ -323,6 +323,9 @@ func (l *Layanan) karantinaSetelahMati(jalur, ancaman, sha string) (it mesin.Ite
 			return it, false, err
 		}
 		time.Sleep(400 * time.Millisecond)
+	}
+	if mesin.Ketat { // Windows menghapus menurut nama saat menyala, tanpa memeriksa isinya; dicoba lagi di putaran berikutnya
+		return it, false, err
 	}
 	it, err = l.karantina.MasukkanLalu(jalur, ancaman, sha, func(j string) error { nanti = true; return basmiSistem.hapusNanti(j) })
 	return it, nanti && err == nil, err

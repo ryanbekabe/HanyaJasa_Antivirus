@@ -311,17 +311,17 @@ func CariSumber(program string) (HasilSumber, error) {
 	}
 
 	// 1. Registry: kunci startup biasa
-	for _, k := range []string{`HKCU\` + cv + `\Run`, `HKCU\` + cv + `\RunOnce`, `HKLM\` + cv + `\Run`, `HKLM\` + cv + `\RunOnce`,
+	for _, k := range kunciSemua([]string{`HKCU\` + cv + `\Run`, `HKCU\` + cv + `\RunOnce`, `HKLM\` + cv + `\Run`, `HKLM\` + cv + `\RunOnce`,
 		`HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run`, `HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce`,
 		`HKCU\` + cv + `\Policies\Explorer\Run`, `HKLM\` + cv + `\Policies\Explorer\Run`,
-		`HKCU\` + cvNT + `\Windows`, `HKLM\` + cvNT + `\Windows`, `HKCU\` + cvNT + `\Winlogon`, `HKLM\` + cvNT + `\Winlogon`, `HKCU\Environment`} {
+		`HKCU\` + cvNT + `\Windows`, `HKLM\` + cvNT + `\Windows`, `HKCU\` + cvNT + `\Winlogon`, `HKLM\` + cvNT + `\Winlogon`, `HKCU\Environment`}) {
 		nilai, _ := regBaca(k) // kunci boleh tidak ada
 		for _, v := range nilai {
-			if strings.EqualFold(k, `HKCU\Environment`) && !strings.EqualFold(v.Nama, "UserInitMprLogonScript") {
+			if strings.HasSuffix(k, `\Environment`) && !strings.EqualFold(v.Nama, "UserInitMprLogonScript") {
 				continue
 			}
 			t := Temuan{Jenis: JenisRegistri, Lokasi: k, Nama: v.Nama, Perintah: v.Data, Status: "aktif saat login", Aktif: true}
-			for _, x := range KunciRun {
+			for _, x := range kunciSemua(KunciRun) {
 				if strings.EqualFold(x, k) {
 					t.Lokasi, t.Bisa, t.Menghapus, t.ButuhHak = x, true, true, strings.HasPrefix(x, "HKLM")
 				}
@@ -347,7 +347,7 @@ func CariSumber(program string) (HasilSumber, error) {
 			tambah(Temuan{Jenis: JenisRegistri, Lokasi: v.Kunci, Nama: v.Nama, Perintah: v.Data, Status: "membajak program lain (IFEO), patut dicurigai", Aktif: true}, v.Data)
 		}
 	})
-	for _, k := range []string{`HKCU\Software\Classes\CLSID`, `HKLM\Software\Classes\CLSID`, `HKLM\Software\Classes\WOW6432Node\CLSID`} {
+	for _, k := range kunciSemua([]string{`HKCU\Software\Classes\CLSID`, `HKLM\Software\Classes\CLSID`, `HKLM\Software\Classes\WOW6432Node\CLSID`}) {
 		luas(k, func(v NilaiReg) {
 			n := strings.ToLower(v.Kunci[strings.LastIndexByte(v.Kunci, '\\')+1:])
 			if n == "localserver32" || n == "inprocserver32" {
@@ -448,7 +448,7 @@ func statusService(kunci string) (string, bool) {
 
 // dimatikan membaca tanda "Disabled" yang dibuat Task Manager (bita pertama ganjil).
 func dimatikan(sumber, nama string) bool {
-	akar, sub := "HKCU", "StartupFolder"
+	akar, sub := akarPengguna(sumber), "StartupFolder"
 	l := strings.ToLower(sumber)
 	if strings.HasPrefix(l, "hklm") || strings.HasPrefix(l, strings.ToLower(os.Getenv("ProgramData"))+`\`) {
 		akar = "HKLM"

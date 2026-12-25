@@ -24,6 +24,13 @@ func bukaReg(kunci string, hak uint32) (h syscall.Handle, penuh string, err erro
 	switch strings.ToUpper(akar) {
 	case "HKCU", "HKEY_CURRENT_USER":
 		a, akar = syscall.HKEY_CURRENT_USER, "HKEY_CURRENT_USER"
+		if SemuaPengguna { // HKCU milik SYSTEM tidak ada gunanya: pakai akun yang sedang masuk
+			if s := sidMasuk(); len(s) > 0 {
+				a, akar, sub = syscall.HKEY_USERS, "HKEY_USERS", s[0]+`\`+sub
+			}
+		}
+	case "HKU", "HKEY_USERS":
+		a, akar = syscall.HKEY_USERS, "HKEY_USERS"
 	case "HKLM", "HKEY_LOCAL_MACHINE":
 		a, akar = syscall.HKEY_LOCAL_MACHINE, "HKEY_LOCAL_MACHINE"
 	default:

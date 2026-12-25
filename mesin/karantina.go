@@ -2,8 +2,10 @@ package mesin
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -68,6 +70,40 @@ func (k *Karantina) Masukkan(jalur, ancaman, sha string) (ItemKarantina, error) 
 	return k.MasukkanLalu(jalur, ancaman, sha, nil)
 }
 
+// Ketat dinyalakan saat berjalan sebagai service, yang berhak menghapus apa pun: hanya berkas yang isinya sama dengan
+// yang diperiksa yang boleh dihapus, walau foldernya ditukar akun biasa di tengah jalan.
+var Ketat bool
+
+var ErrBerubah = errors.New("berkasnya berubah sejak diperiksa")
+
+// bukaTerperiksa membuka berkas yang akan dihapus.
+func bukaTerperiksa(j string) (*os.File, error) {
+	if Ketat {
+		return sistem.BukaUntukHapus(j)
+	}
+	return os.Open(j)
+}
+
+// HapusTerperiksa menghapus berkas bila isinya masih sama dengan sha.
+func HapusTerperiksa(jalur, sha string) error {
+	if !Ketat {
+		return os.Remove(JalurMentah(jalur))
+	}
+	f, err := bukaTerperiksa(JalurMentah(jalur))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return err
+	}
+	if !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), sha) {
+		return ErrBerubah
+	}
+	return sistem.HapusTerbuka(f)
+}
+
 // MasukkanLalu sama dengan Masukkan; bila berkas asli tidak bisa dihapus sekarang, hapusNanti dipanggil
 // dan salinannya tetap disimpan di karantina selama hapusNanti berhasil.
 func (k *Karantina) MasukkanLalu(jalur, ancaman, sha string, hapusNanti func(string) error) (ItemKarantina, error) {
@@ -78,7 +114,7 @@ func (k *Karantina) MasukkanLalu(jalur, ancaman, sha string, hapusNanti func(str
 	if !filepath.IsAbs(abs) { // Abs di Windows membuang titik/spasi di akhir nama
 		abs, _ = filepath.Abs(jalur)
 	}
-	src, err := os.Open(JalurMentah(abs))
+	src, err := bukaTerperiksa(JalurMentah(abs))
 	if err != nil {
 		return ItemKarantina{}, err
 	}
@@ -88,12 +124,18 @@ func (k *Karantina) MasukkanLalu(jalur, ancaman, sha string, hapusNanti func(str
 		src.Close()
 		return it, err
 	}
-	it.Ukuran, err = salinXOR(dst, src)
-	src.Close()
+	h := sha256.New()
+	it.Ukuran, err = salinXOR(dst, io.TeeReader(src, h))
 	if e := dst.Close(); err == nil {
 		err = e
 	}
-	if err == nil {
+	if err == nil && Ketat {
+		if err = ErrBerubah; strings.EqualFold(hex.EncodeToString(h.Sum(nil)), sha) {
+			err = sistem.HapusTerbuka(src)
+		}
+	}
+	src.Close()
+	if err == nil && !Ketat {
 		if err = os.Remove(JalurMentah(abs)); err != nil && !os.IsNotExist(err) && hapusNanti != nil && hapusNanti(JalurMentah(abs)) == nil {
 			err = nil
 		}
@@ -146,6 +188,11 @@ func (k *Karantina) Pulihkan(id string) (string, error) {
 	}
 	if err := os.MkdirAll(JalurMentah(filepath.Dir(tujuan)), 0o755); err != nil {
 		return "", err
+	}
+	if Ketat { // folder asalnya bisa saja sudah diganti tautan ke folder Windows
+		if d, err := filepath.EvalSymlinks(filepath.Dir(tujuan)); err != nil || !strings.EqualFold(d, filepath.Dir(tujuan)) {
+			return "", fmt.Errorf("folder asalnya sekarang dialihkan ke tempat lain: %s", d)
+		}
 	}
 	src, err := os.Open(filepath.Join(k.Dir, id+".bin"))
 	if err != nil {

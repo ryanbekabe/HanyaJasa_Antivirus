@@ -60,9 +60,11 @@ func (l *Layanan) keadaan() (sistem.Warna, string) {
 	return sistem.Hijau, judul + "\nKomputer terlindungi"
 }
 
+func barisKedua(s string) string { _, s, _ = strings.Cut(s, "\n"); return s }
+
 func (l *Layanan) menuTray() []sistem.MenuTray {
 	_, ket := l.keadaan()
-	_, ket, _ = strings.Cut(ket, "\n")
+	ket = barisKedua(ket)
 	t := l.salinTugas()
 	memindai := t != nil && t.Berjalan
 	pindai := "Pindai cepat"
