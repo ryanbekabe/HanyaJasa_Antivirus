@@ -1,9 +1,51 @@
 package sistem
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 )
+
+// Pindahan adalah folder pribadi yang tidak lagi berada di tempat bawaannya, misalnya Desktop yang dicadangkan OneDrive.
+type Pindahan struct{ Asal, Kini string }
+
+// FolderPindahan membaca letak sebenarnya folder pribadi. Akun lain hanya terbaca selama sedang masuk.
+func FolderPindahan() []Pindahan {
+	var o []Pindahan
+	for _, k := range kunciPengguna(`HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders`) {
+		n, _ := regBaca(k)
+		for i := range n {
+			n[i].Data = denganRumah(n[i].Data, k)
+		}
+		rumah := denganRumah("%USERPROFILE%", k)
+		if rumah == "%USERPROFILE%" {
+			if SemuaPengguna {
+				continue // akunnya tidak dikenal
+			}
+			rumah, _ = os.UserHomeDir()
+		}
+		o = append(o, susunPindahan(rumah, n)...)
+	}
+	return o
+}
+
+var bawaanShell = map[string]string{"Desktop": "Desktop", "Personal": "Documents", "My Pictures": "Pictures",
+	"{374DE290-123F-4565-9164-39C4925E467B}": "Downloads"}
+
+func susunPindahan(rumah string, nilai []NilaiReg) []Pindahan {
+	var o []Pindahan
+	for _, x := range nilai {
+		b, ok := bawaanShell[x.Nama]
+		if !ok {
+			continue
+		}
+		asal, kini := filepath.Join(rumah, b), filepath.Clean(LuaskanEnv(x.Data))
+		if filepath.IsAbs(kini) && !strings.HasPrefix(kini, `\\`) && !strings.EqualFold(asal, kini) { // folder jaringan dilewati
+			o = append(o, Pindahan{asal, kini})
+		}
+	}
+	return o
+}
 
 // FolderDokumen mengembalikan folder dokumen pribadi yang diincar ransomware, termasuk yang dipindahkan
 // ke OneDrive atau drive lain. Folder yang tidak ada tetap disebut.
@@ -14,21 +56,8 @@ func FolderDokumen() []string {
 			f = append(f, filepath.Join(home, n))
 		}
 	}
-	const shell = `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders`
-	var v []NilaiReg
-	for _, k := range kunciPengguna(shell) {
-		n, _ := regBaca(k)
-		for i := range n {
-			n[i].Data = denganRumah(n[i].Data, k)
-		}
-		v = append(v, n...)
-	}
-	for _, x := range v {
-		if x.Nama == "Desktop" || x.Nama == "Personal" || x.Nama == "My Pictures" {
-			if j := filepath.Clean(LuaskanEnv(x.Data)); filepath.IsAbs(j) && !strings.HasPrefix(j, `\\`) { // folder jaringan dilewati
-				f = append(f, j)
-			}
-		}
+	for _, p := range FolderPindahan() {
+		f = append(f, p.Kini)
 	}
 	var o []string
 	ada := map[string]bool{}

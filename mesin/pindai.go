@@ -390,6 +390,10 @@ func (p *Pemindai) PindaiJalur(ctx context.Context, akar string, lapor Kemajuan)
 			return nil
 		}
 		if d.Type().IsRegular() {
+			if i, err := d.Info(); err == nil && hanyaDiAwan(i) { // jangan mengunduh seluruh OneDrive
+				lapor(Hasil{Jalur: j, Ukuran: i.Size(), Tingkat: Dilewati, Galat: "isinya hanya ada di awan"})
+				return nil
+			}
 			lapor(p.PindaiBerkas(j))
 		}
 		return nil

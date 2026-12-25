@@ -311,21 +311,32 @@ func (l *Layanan) aturPantau(aktif bool) {
 	l.catat("info", "Perlindungan waktu-nyata AKTIF memantau %d folder: %s", len(folder), strings.Join(folder, "; "))
 }
 
+var folderPindahan = sistem.FolderPindahan // diganti saat uji
+
 // folderDipantau adalah folder pilihan pengguna; service menambahkan folder setiap akun di komputer ini.
+// Folder yang dipindahkan ke OneDrive atau drive lain dipantau di tempat barunya juga.
 func (l *Layanan) folderDipantau() []string {
 	f := l.kfg.Ambil().FolderPantau
+	ada := func(x string) bool {
+		return slices.ContainsFunc(f, func(y string) bool { return samaJalur(filepath.Clean(x), filepath.Clean(y)) })
+	}
 	if modeService {
 		for _, x := range sistem.FolderPenting() {
-			if !slices.ContainsFunc(f, func(y string) bool { return samaJalur(filepath.Clean(x), filepath.Clean(y)) }) {
+			if !ada(x) {
 				f = append(f, x)
 			}
+		}
+	}
+	for _, p := range folderPindahan() {
+		if ada(p.Asal) && !ada(p.Kini) {
+			f = append(f, p.Kini)
 		}
 	}
 	return mesin.FolderAda(f)
 }
 
-// jagaAkun mulai melindungi folder akun yang baru dibuat atau baru pertama kali masuk.
-func (l *Layanan) jagaAkun(ctx context.Context) {
+// jagaFolder mulai melindungi folder yang baru muncul: akun baru, atau Desktop yang baru dipindahkan ke OneDrive.
+func (l *Layanan) jagaFolder(ctx context.Context) {
 	lama := l.folderDipantau()
 	for {
 		select {
@@ -343,7 +354,7 @@ func (l *Layanan) jagaAkun(ctx context.Context) {
 		}
 		if l.kfg.Ambil().Ransomware && l.alarmRansomware() == nil {
 			if p, err := l.aturRansomware(true); err != nil {
-				l.catat("galat", "Umpan untuk akun baru: %v", err)
+				l.catat("galat", "Umpan untuk folder baru: %v", err)
 			} else {
 				l.catat("info", "%s", p)
 			}

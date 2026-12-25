@@ -5,6 +5,7 @@ package sistem
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -12,6 +13,8 @@ import (
 )
 
 var kunciTunggal *os.File
+
+func HanyaDiAwan(fs.FileInfo) bool { return false }
 
 // KunciTunggal memastikan hanya satu perlindungan berjalan per folder data.
 func KunciTunggal(dir string) bool {
