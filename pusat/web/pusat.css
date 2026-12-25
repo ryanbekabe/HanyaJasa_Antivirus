@@ -23,11 +23,13 @@ td .redup{display:block;font-size:13px}
 .awas{color:var(--kuning)}
 .aman{color:var(--hijau)}
 label{display:block}
-input{display:block;width:100%;margin:4px 0 12px;padding:8px;font:inherit;color:inherit;background:var(--latar);border:1px solid var(--garis);border-radius:6px}
+input,select{display:block;width:100%;margin:4px 0 12px;padding:8px;font:inherit;color:inherit;background:var(--latar);border:1px solid var(--garis);border-radius:6px}
 button{font:inherit;padding:8px 14px;border:0;border-radius:6px;background:var(--biru);color:#fff;cursor:pointer}
 button.abu{background:transparent;color:inherit;border:1px solid var(--garis)}
 button:disabled{opacity:.6;cursor:default}
 :focus-visible{outline:2px solid var(--biru);outline-offset:2px}
+details button{margin:4px 0 12px}
+summary{cursor:pointer}
 .baris{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
 .baris input{margin-bottom:0}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--latar);padding:12px;border-radius:6px}

@@ -29,6 +29,15 @@
   <form id="formKode" class="baris"><label>Untuk berapa komputer<input id="jumlah" type="number" min="1" max="200" value="1" required></label><label>Berlaku (jam)<input id="jam" type="number" min="1" max="168" value="24" required></label><button>Buat kode</button></form>
   <div id="hasilKode" hidden><p>Jalankan di setiap komputer, dari Command Prompt sebagai Administrator, di folder HanyaJasa Antivirus. Kode ini hanya ditampilkan sekali.</p><pre id="kode"></pre><button id="salin" class="abu">Salin</button></div>
   <ul id="daftarKode"></ul></section>
+ <section class="kartu"><h2>Kabar Telegram</h2>
+  <p id="tgKeadaan" role="status"></p>
+  <details id="tgAtur"><summary>Atur</summary>
+   <ol><li>Di Telegram, buka <b>@BotFather</b>, kirim <b>/newbot</b>, lalu salin tokennya. Pakai bot khusus, bukan bot yang sudah dipakai aplikasi lain.</li><li>Masukkan bot itu ke grup tim IT, lalu kirim <b>/start</b> di grup tersebut.</li><li>Tempel tokennya di bawah dan pilih grupnya.</li></ol>
+   <p class="redup">Yang dikirim lewat Telegram: nama komputer, nama ancaman, tindakannya, dan perlindungan yang mati.</p>
+   <form id="formTg"><label>Token bot<input id="tgToken" type="password" autocomplete="off"></label><button type="button" id="tgCari" class="abu">Cari grup</button>
+    <div id="tgPilih" hidden><label>Kirim ke<select id="tgChat"></select></label><button>Simpan dan kirim pesan uji</button></div></form>
+   <button type="button" id="tgMati" class="abu" hidden>Matikan kabar Telegram</button>
+   <p id="tgGalat" class="bahaya" role="alert"></p></details></section>
  <section class="kartu"><h2>Catatan</h2><div class="gulir"><table><tbody id="catatan"></tbody></table></div></section>
 </main>
 <script src="/pusat.js"></script>

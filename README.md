@@ -179,21 +179,7 @@ Satu dasbor untuk melihat keadaan banyak komputer di jaringan kantor sendiri. Se
 - **Sambungan** memakai TLS 1.3. Sidik sertifikat Pusat ada di dalam kode pendaftaran, jadi komputer tidak bisa diarahkan ke Pusat palsu.
 - Saat Pusat mati, komputer tetap terlindungi; ancaman dikirim setelah Pusat hidup lagi (paling banyak 100 jenis per komputer).
 
-Server (Windows atau Linux, dengan IP tetap). Belum ikut dalam rilis, jadi dikompilasi dulu:
-
-```
-go build -o hanyajasa-pusat ./pusat          # Windows: -o hanyajasa-pusat.exe
-hanyajasa-pusat jalan --alamat 192.168.1.10  # sandi dasbor ditampilkan sekali saat pertama kali
-hanyajasa-pusat sandi                        # membuat sandi baru bila lupa
-```
-
-Alamat dan port juga bisa ditulis di `pengaturan.json` di folder data (atau berkas lain lewat `--konfig <berkas>`), sehingga server cukup dijalankan dengan `hanyajasa-pusat jalan`. Parameter perintah mengalahkan isi berkas. Alamat ini tertanam di komputer yang mendaftar, jadi bila berubah, komputer harus didaftarkan ulang.
-
-```json
-{"alamat": "192.168.1.10", "port": 47120}
-```
-
-Buka `https://192.168.1.10:47120/`. Peramban memperingatkan karena sertifikatnya dibuat sendiri: cocokkan sidiknya dengan yang ditampilkan server. Izinkan TCP 47120 di firewall hanya untuk jaringan lokal, dan jangan membukanya ke internet. Cadangkan folder datanya (Linux `~/.config/HanyaJasaPusat`, Windows `%APPDATA%\HanyaJasaPusat`): bila kuncinya hilang, semua komputer harus didaftarkan ulang.
+Memasang server, dasbor, dan kabar ke tim IT: lihat `pusat/README.md` di repo.
 
 Di setiap komputer, dari Command Prompt sebagai Administrator, dengan kode dari menu **Tambah komputer**:
 

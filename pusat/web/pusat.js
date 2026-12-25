@@ -13,7 +13,7 @@ async function api(jalur,isi){
  if(!r.ok)throw new Error(j.galat||'Gagal (HTTP '+r.status+')');
  return j}
 
-function tampilMasuk(){data=null;$('dasbor').hidden=true;$('masuk').hidden=false;$('hasilKode').hidden=true;$('kode').textContent='';document.title='HanyaJasa Pusat'}
+function tampilMasuk(){data=null;$('dasbor').hidden=true;$('masuk').hidden=false;$('hasilKode').hidden=true;$('kode').textContent='';$('tgToken').value='';document.title='HanyaJasa Pusat'}
 
 function kosong(kolom,teks){const td=buat('td','redup',teks);td.colSpan=kolom;return buat('tr','',td)}
 
@@ -40,7 +40,22 @@ function tampil(){
  if(!data.kejadian.length)$('kejadian').append(kosong(5,'Belum ada ancaman yang dilaporkan.'));
  $('daftarKode').replaceChildren(...data.kode.map(c=>buat('li','','Kode '+c.id+': sisa '+c.sisa+' komputer, sampai '+jam(c.berakhir)+' ',tombol('Batalkan',async()=>{await api('/api/kode/batal',{id:c.id});await muat()}))));
  $('catatan').replaceChildren(...data.catatan.map(c=>buat('tr','',buat('td','',jam(c.waktu)),buat('td','',c.dari),buat('td','',c.pesan))));
+ tampilTg();
  $('segar').textContent='Diperbarui '+new Date(data.waktu).toLocaleTimeString('id-ID')}
+
+function tampilTg(){
+ const t=data.telegram,e=$('tgKeadaan');$('tgMati').hidden=!t.aktif;
+ e.className=t.galat?'bahaya':t.aktif?'aman':'redup';
+ e.textContent=!t.aktif?'Mati. Ancaman hanya terlihat di dasbor ini.':t.galat?'Kabar terakhir gagal dikirim dan akan dicoba lagi. '+t.galat:'Aktif, dikirim ke '+(t.judul||'penerima yang dipilih')+(t.terakhir.startsWith('0001')?'':'. Kabar terakhir '+jam(t.terakhir));
+ $('tgToken').placeholder=t.aktif?'Kosongkan untuk memakai token yang tersimpan':''}
+async function aksiTg(b,f){b.disabled=true;$('tgGalat').textContent='';try{await f()}catch(e){$('tgGalat').textContent=e.message}finally{b.disabled=false}}
+$('tgCari').onclick=()=>aksiTg($('tgCari'),async()=>{$('tgPilih').hidden=true;
+ const d=await api('/api/telegram/cari',{token:$('tgToken').value});
+ if(!d.length)throw new Error('Belum ada grup. Kirim /start di grup yang berisi bot itu, lalu cari lagi.');
+ $('tgChat').replaceChildren(...d.map(c=>{const o=buat('option','',c.judul||c.id);o.value=c.id;return o}));$('tgPilih').hidden=false});
+$('formTg').onsubmit=e=>{e.preventDefault();if($('tgPilih').hidden){$('tgCari').click();return}
+ const c=$('tgChat').selectedOptions[0];aksiTg($('tgPilih').querySelector('button'),async()=>{await api('/api/telegram/simpan',{token:$('tgToken').value,chat:c.value,judul:c.textContent});$('tgToken').value='';$('tgPilih').hidden=true;$('tgAtur').open=false;await muat()})};
+$('tgMati').onclick=()=>aksiTg($('tgMati'),async()=>{if(!confirm('Matikan kabar Telegram? Token bot ikut dihapus dari Pusat.'))return;await api('/api/telegram/mati',{});await muat()});
 
 async function muat(){
  try{data=await api('/api/data')}catch(e){

@@ -25,12 +25,13 @@ const (
 )
 
 type Komputer struct {
-	ID        string           `json:"id"`
-	Token     string           `json:"token"` // hash
-	Terdaftar time.Time        `json:"terdaftar"`
-	Terakhir  time.Time        `json:"terakhir"` // jam server; nol = belum pernah melapor
-	Alamat    string           `json:"alamat"`
-	Lapor     protokol.Laporan `json:"lapor"`
+	ID        string                      `json:"id"`
+	Token     string                      `json:"token"` // hash
+	Terdaftar time.Time                   `json:"terdaftar"`
+	Terakhir  time.Time                   `json:"terakhir"` // jam server; nol = belum pernah melapor
+	Alamat    string                      `json:"alamat"`
+	Lapor     protokol.Laporan            `json:"lapor"`
+	Kondisi   map[string]*KondisiTercatat `json:"kondisi,omitempty"`
 }
 
 // KejadianPusat memakai nama komputer saat itu, supaya tetap terbaca setelah komputernya dihapus.
@@ -40,6 +41,7 @@ type KejadianPusat struct {
 	NamaKomp string    `json:"nama_komputer"`
 	Diterima time.Time `json:"diterima"`
 	Selesai  bool      `json:"selesai"`
+	Kabar    time.Time `json:"kabar"` // terkirim ke Telegram; nol = belum
 }
 
 type KodeDaftar struct {
@@ -248,6 +250,9 @@ func (g *gudang) terima(id string, l protokol.Laporan, ip string) (protokol.Tand
 			continue
 		}
 		if x := g.isi.Kejadian[i]; x.Kali != e.Kali || x.Tindakan != e.Tindakan { // terulang lagi: perlu dilihat lagi
+			if x.Tindakan != e.Tindakan {
+				x.Kabar = time.Time{}
+			}
 			x.Kejadian, x.Diterima, x.Selesai = e, kini, false
 		}
 	}
@@ -329,6 +334,7 @@ type tampilan struct {
 	Kejadian []*KejadianPusat `json:"kejadian"`
 	Kode     []KodeDaftar     `json:"kode"`
 	Catatan  []Catatan        `json:"catatan"`
+	Telegram tampilTelegram   `json:"telegram"`
 }
 
 // nilai menentukan alasan sebuah komputer perlu diperhatikan.
@@ -349,12 +355,9 @@ func nilai(k *Komputer, belum int, kini time.Time) (alasan []string, gawat bool)
 	tambah(l.AlarmLAN > 0, "%d peringatan jaringan LAN", l.AlarmLAN)
 	tambah(belum > 0, "%d ancaman belum diperiksa", belum)
 	gawat = len(alasan) > 0
-	tambah(!l.Pantau, "Perlindungan waktu-nyata mati")
-	tambah(!l.Ransomware, "Perisai Ransomware mati")
-	tambah(len(l.WindowsMati) > 0, "Windows mati: %s", strings.Join(l.WindowsMati, ", "))
-	tambah(l.UsiaTandaJam < 0, "Tanda virus belum pernah diperbarui")
-	tambah(l.UsiaTandaJam > batasTanda, "Tanda virus berumur %d hari", l.UsiaTandaJam/24)
-	tambah(kini.Sub(k.Terakhir) > batasHilang, "Tidak melapor %d hari", int(kini.Sub(k.Terakhir).Hours()/24))
+	for _, x := range kondisiKomputer(k, kini) {
+		alasan = append(alasan, x.ket)
+	}
 	return alasan, gawat
 }
 

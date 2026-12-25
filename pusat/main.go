@@ -196,6 +196,7 @@ func jalan(dir, alamat string, port int) error {
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{c}}, ErrorLog: log.New(diam{}, "", 0)}
 	ctx, batal := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer batal()
+	go s.jagaKabar(ctx)
 	selesai := make(chan struct{})
 	go func() {
 		defer close(selesai)
