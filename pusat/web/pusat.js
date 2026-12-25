@@ -3,6 +3,8 @@
 const $=s=>document.getElementById(s);
 function buat(tag,kelas,...isi){const e=document.createElement(tag);if(kelas)e.className=kelas;e.append(...isi.filter(x=>x!==''&&x!=null));return e}
 function tombol(teks,aksi){const b=buat('button','abu',teks);b.type='button';b.onclick=async()=>{b.disabled=true;try{await aksi()}catch(e){alert(e.message)}finally{b.disabled=false}};return b}
+// Di layar sempit setiap baris tabel menjadi kartu; judul kolomnya ditulis di depan isinya.
+function beriJudul(id){const j=[...$(id).closest('table').querySelectorAll('th')].map(x=>x.textContent);for(const r of $(id).rows)for(const c of r.cells)if(c.colSpan===1&&j[c.cellIndex])c.dataset.judul=j[c.cellIndex]}
 const jam=t=>new Date(t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
 let data=null;
 
@@ -27,7 +29,8 @@ function tampilKomputer(){
    buat('td','',k.daring?buat('span','aman','Daring'):buat('span','redup','Luring'),l.pantau_saja?buat('span','redup','Mode Pantau Saja'):'',!belum&&!l.service?buat('span','redup','Tanpa Service Windows'):''),
    buat('td','',alasan),buat('td','',l.versi,buat('span','redup',l.os)),buat('td','',belum?'-':jam(k.terakhir)),
    buat('td','',tombol('Hapus',async()=>{if(!confirm('Hapus '+l.nama+' dari daftar?\n\nKomputer itu tetap terlindungi, tetapi tidak bisa melapor lagi sampai didaftarkan ulang.'))return;await api('/api/komputer/hapus',{id:k.id});await muat()})))}));
- if(!d.length)$('komputer').append(kosong(6,data.komputer.length?'Tidak ada yang cocok.':'Belum ada komputer. Buat kode di bagian Tambah komputer.'))}
+ if(!d.length)$('komputer').append(kosong(6,data.komputer.length?'Tidak ada yang cocok.':'Belum ada komputer. Buat kode di bagian Tambah komputer.'));
+ beriJudul('komputer')}
 
 function tampil(){
  const k=data.komputer,gawat=k.filter(x=>x.gawat).length,awas=k.filter(x=>!x.gawat&&x.alasan.length).length;
@@ -38,6 +41,7 @@ function tampil(){
   buat('td','',buat('b',e.tingkat==='Berbahaya'?'bahaya':'awas',e.nama),buat('span','redup',e.tingkat+' · '+e.sumber+(e.kali>1?' · '+e.kali+' kali':''))),buat('td','',e.tindakan),
   buat('td','',e.selesai?buat('span','redup','Sudah diperiksa'):tombol('Tandai sudah diperiksa',async()=>{await api('/api/kejadian/selesai',{komputer:e.komputer,id:e.id});await muat()})))));
  if(!data.kejadian.length)$('kejadian').append(kosong(5,'Belum ada ancaman yang dilaporkan.'));
+ beriJudul('kejadian');
  $('daftarKode').replaceChildren(...data.kode.map(c=>buat('li','','Kode '+c.id+': sisa '+c.sisa+' komputer, sampai '+jam(c.berakhir)+' ',tombol('Batalkan',async()=>{await api('/api/kode/batal',{id:c.id});await muat()}))));
  $('catatan').replaceChildren(...data.catatan.map(c=>buat('tr','',buat('td','',jam(c.waktu)),buat('td','',c.dari),buat('td','',c.pesan))));
  tampilTg();

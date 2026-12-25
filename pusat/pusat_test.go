@@ -367,3 +367,20 @@ func TestSalinData(t *testing.T) {
 		t.Error("data layanan yang sudah ada ditimpa")
 	}
 }
+
+// Perlindungan Web dan Blokir IP bawaannya mati: tampil di dasbor, tetapi tidak dikabarkan lewat Telegram.
+func TestWebDanIPMati(t *testing.T) {
+	kini := time.Now()
+	k := &Komputer{Terakhir: kini, Lapor: protokol.Laporan{Pantau: true, Ransomware: true}}
+	alasan, gawat := nilai(k, 0, kini)
+	if strings.Join(alasan, "; ") != "Perlindungan Web mati; Blokir IP mati" || gawat {
+		t.Fatalf("alasan %q, gawat %v", alasan, gawat)
+	}
+	if o := kondisiKomputer(k, kini); len(o) != 0 {
+		t.Fatalf("ikut dikabarkan: %v", o)
+	}
+	k.Lapor.Web, k.Lapor.IP = true, true
+	if alasan, _ := nilai(k, 0, kini); len(alasan) != 0 {
+		t.Fatalf("semua menyala: %q", alasan)
+	}
+}

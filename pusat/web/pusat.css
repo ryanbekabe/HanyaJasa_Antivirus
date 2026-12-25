@@ -33,3 +33,14 @@ summary{cursor:pointer}
 .baris{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
 .baris input{margin-bottom:0}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--latar);padding:12px;border-radius:6px}
+td ul{margin:0;padding-left:18px}
+@media (max-width:700px){
+ thead{display:none}
+ table,tbody,tr,td{display:block}
+ tr{padding:8px 0;border-bottom:1px solid var(--garis)}
+ td{border:0;padding:3px 0}
+ td:empty{display:none}
+ td[data-judul]{display:grid;grid-template-columns:8.5em minmax(0,1fr);column-gap:8px}
+ td[data-judul]::before{content:attr(data-judul);color:var(--redup);grid-row:1/span 5}
+ td[data-judul]>*{grid-column:2}
+}
