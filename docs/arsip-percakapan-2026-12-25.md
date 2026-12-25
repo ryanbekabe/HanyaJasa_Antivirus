@@ -1,4 +1,4 @@
-# Arsip percakapan 25 Desember 2026: pengembangan di laptop Windows, rilis v0.12.0 sampai v0.12.2, dan rencana rumah sakit
+# Arsip percakapan 25 Desember 2026: pengembangan di laptop Windows, rilis v0.12.0 sampai v0.13.0, dan rencana rumah sakit
 
 <!-- sesi: 6b25cad0-c86c-4a55-8423-dde073474cc5 -->
 
@@ -24,10 +24,14 @@ Lanjutan [arsip 24 Desember](arsip-percakapan-2026-12-24.md). Langkah kerja diri
 13. **Perbaikan pesan karantina yang keliru** (PR #47).
 14. **Service Windows dan pengaturan terkunci** (PR #48): satu service melindungi semua akun, pengaturan hanya bisa diubah lewat **Buka sebagai Administrator**, dan pegawai tanpa izin Administrator tidak bisa menghentikannya. Dipasang dan diuji di laptop ini; ikonnya sudah dipastikan benar oleh pengguna.
 15. **Desktop dan Dokumen di OneDrive ikut dipantau** (PR #49): celah yang ditemukan saat uji di laptop. Berkas uji di kedua folder dikarantina dalam kurang dari 1 detik, dan berkas yang hanya ada di awan tidak ikut terunduh. Belum diuji: berkas awan yang benar-benar diunduh. CI lulus di percobaan kedua; `TestPelacakWindows` gagal di percobaan pertama ("ganti nama tidak terdeteksi"), kemungkinan karena waktu.
-16. **Sisa saat arsip ini dibuat:**
+16. **Rilis v0.13.0** (PR #51): Mode Pantau Saja, Service Windows, dan folder OneDrive, terbit di GitHub dan hanyajasa.com. CI rilis ini menemukan dua bug pembaruan mode service yang langsung diperbaiki: ikon yang tertinggal di program lama, dan pemasangan yang berhenti bila program lama masih terkunci.
+17. **Pembaruan mode service dari server sungguhan** berhasil di laptop ini (0.12.2 ke 0.13.0): service, ikon, pengaturan terkunci, karantina, dan folder OneDrive tetap bekerja. Defender dan Firewall sudah menyala.
+18. **Catatan uji:** dengan Defender menyala, berkas EICAR biasa diblokir Defender lebih dulu sehingga HanyaJasa tidak bisa membacanya. Untuk menguji HanyaJasa, pakai berkas teks yang hanya memuat penanda EICAR.
+19. **Sisa saat arsip ini dibuat:**
     - Tahap berikutnya: **HanyaJasa Pusat**. Sebelum mulai perlu diketahui apakah pegawai memakai akun Administrator, dan komputer mana yang bisa menjadi server dengan IP tetap.
-    - Mode Pantau Saja, Service Windows, dan perbaikan OneDrive belum dirilis; nomor versinya masih 0.12.2.
-    - Menyalakan Defender di laptop ini, dan memastikan `server/pasang.sh` sudah dijalankan di VPS (aturan 90 hari dari PR #39).
+    - Nama menyamar seperti `Faktur.pdf.exe` saja bernilai 45, di bawah batas mencurigakan (60), padahal halaman unduhan menyebutnya terdeteksi. Perlu diputuskan apakah nilainya dinaikkan.
+    - Belum diuji: berkas OneDrive yang hanya ada di awan lalu benar-benar diunduh.
+    - Memastikan `server/pasang.sh` sudah dijalankan di VPS (aturan 90 hari dari PR #39).
 
 ---
 
@@ -3005,5 +3009,279 @@ ikonnya sudah benar, arsipkan percakapan ini dan buatkan PR-nya
 
 - Create an archive branch and read the archive tool and summary
 - Update the archive and scan it for secrets
+
+</details>
+
+### 🤖 Asisten
+
+Tidak ada token, email, atau IP server di arsipnya. Saya buat PR-nya dan perbarui catatan rencana.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Commit the archive, open the PR and update the plan memory
+
+</details>
+
+### 🤖 Asisten
+
+Arsip percakapan ini sudah diperbarui di [PR #50](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/50) dan belum digabung. Isinya hanya dokumen, dan belum ada CI yang tercatat berjalan untuk PR ini.
+
+- **Yang ditambahkan:** pembuatan Service Windows, uji di laptop, perbaikan OneDrive, dan daftar yang belum selesai.
+- **Sudah diperiksa:** token dasbor tidak ada di dalamnya, dan pencarian email serta alamat IP server juga tidak menemukan apa pun.
+
+Dengan ini tahap 1 (Mode Pantau Saja) dan tahap 2 (Service Windows dan pengaturan terkunci) selesai.
+
+## Tahap berikutnya: HanyaJasa Pusat
+Satu dasbor untuk memantau 70 komputer dan memberi peringatan ke tim IT. Saya masih perlu dua jawaban:
+1. **Akun pegawai:** apakah mereka memakai akun Administrator? Jika ya, mereka tetap bisa membuka kunci pengaturan.
+2. **Komputer untuk server:** apakah ada satu komputer yang selalu menyala dan bisa diberi IP tetap?
+
+## Yang masih tersisa
+- **Belum dirilis:** Mode Pantau Saja, Service Windows, dan perbaikan OneDrive sudah ada di `main`, tetapi belum masuk versi yang bisa diunduh. Ini perlu dirilis sebelum uji coba di rumah sakit.
+- **Laptop ini:** nyalakan lagi Microsoft Defender dan Firewall.
+- **VPS:** pastikan `sudo bash server/pasang.sh` sudah dijalankan, supaya aturan penghapusan data setelah 90 hari berlaku.
+
+Mau saya gabungkan PR #50 sekarang?
+
+## 🧑 Pengguna (2026-12-25 08:18 UTC)
+
+gabungkan PR #50, lalu siapkan rilis versi barunya
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Merge the archive PR and review how the last release was prepared
+- Check release docs, workflow and installer upgrade behaviour
+
+</details>
+
+### 🤖 Asisten
+
+PR #50 sudah digabung. Rilis ini berisi dua fitur besar, jadi nomornya saya naikkan ke **0.13.0**, mengikuti pola 0.12.0. Kode server tidak berubah sejak v0.12.2.
+
+<details><summary>🔧 3 langkah kerja</summary>
+
+- Prepare version 0.13.0 on a branch and check it
+- Run the tests in WSL, then commit and open the release PR
+- Wait for the release PR's CI to finish
+
+</details>
+
+### 🤖 Asisten
+
+PR #50 sudah digabung, dan rilis **v0.13.0** sudah siap di [PR #51](https://github.com/ryanbekabe/HanyaJasa_Antivirus/pull/51). CI-nya masih berjalan, biasanya 7–10 menit. Belum ada yang terbit ke pengguna.
+
+**Isi rilis**
+- **Mode Pantau Saja:** ancaman hanya dilaporkan, tidak ditindak sendiri.
+- **Service Windows dan pengaturan terkunci:** ini pilihan saat memasang. Pengguna biasa yang memperbarui aplikasinya tidak otomatis pindah ke mode ini.
+- **Folder OneDrive ikut dipantau**, tanpa mengunduh berkas yang hanya ada di awan.
+- **Perbaikan** pesan "GAGAL dikarantina" yang keliru.
+
+Teks halaman unduhan di hanyajasa.com juga sudah saya perbarui di PR yang sama.
+
+**Hasil tes:** semua tes yang bisa dijalankan di WSL lulus. Dua tes gagal di sana karena butuh Go, dan beberapa dilewati karena ekstensi PHP tidak ada.
+
+**Langkah setelah CI lulus**
+1. Gabungkan PR #51, lalu dorong tag `v0.13.0`. GitHub akan menerbitkan rilisnya setelah CI untuk tag itu lulus.
+2. Anda jalankan di VPS: `bash terbitkan_hanyajasa_com.sh v0.13.0`. Kalau `sudo bash server/pasang.sh` belum pernah dijalankan sejak v0.12.2, jalankan itu lebih dulu.
+
+Setelah langkah 2, aplikasi di komputer pengguna yang pembaruan otomatisnya menyala akan memperbarui dirinya, termasuk laptop ini.
+
+Setelah CI lulus, mau saya gabungkan PR #51 dan dorong tag `v0.13.0`?
+
+<details><summary>🔧 10 langkah kerja</summary>
+
+- Read the CI result and release PR state
+- Read the failing log, the test script and the update code
+- Read the service swap code and timings from passing runs
+- Read the icon, service and installer handover code
+- Read the rest of the icon code
+- Read the service code
+- Read the installer handover code
+- Fix the stale icon race, add tests and run them
+- Make the CI check deterministic, commit and update the PR
+- Wait for CI on the fixed release PR
+
+</details>
+
+### 🤖 Asisten
+
+CI PR #51 tadi **gagal**, dan penyebabnya **bug sungguhan** di versi service. Perbaikannya sudah saya tambahkan ke PR yang sama. PR belum digabung dan v0.13.0 belum terbit.
+
+**Bugnya:** kalau ikon di dekat jam baru menyala tepat saat service berganti versi, ikon itu tetap memakai program lama dan mengunci berkasnya. Akibatnya pembaruan berikutnya di komputer itu bisa gagal. Kejadiannya jarang, tetapi di 70 komputer yang diperbarui bersamaan bisa saja muncul.
+
+**Perbaikannya:** ikon kini mengenali bahwa service lebih baru daripada dirinya, lalu mengganti diri ke program baru. Perlindungannya sendiri tidak terpengaruh bug ini.
+
+**Pengujiannya**
+- Saya tambahkan satu tes otomatis dan satu uji di Windows sungguhan yang sengaja membuat keadaan ini, jadi tidak bergantung pada kebetulan.
+- Di WSL semua tes yang bisa dijalankan lulus. Dua tes gagal di sana karena butuh Go.
+- Uji di Windows sungguhan sedang berjalan di CI, biasanya 7–10 menit. Hasilnya saya kabari.
+
+Setelah CI lulus, mau saya gabungkan PR #51 dan dorong tag `v0.13.0`?
+
+## 🧑 Pengguna (2026-12-25 08:33 UTC)
+
+gabungkan PR #51 setelah CI lulus, lalu dorong tag v0.13.0
+
+### 🤖 Asisten
+
+Baik. Begitu CI lulus, saya gabungkan PR #51 lalu dorong tag `v0.13.0`. Kalau CI gagal lagi, saya berhenti dan kabari Anda, tidak ada yang digabung atau diterbitkan.
+
+<details><summary>🔧 3 langkah kerja</summary>
+
+- Merge and tag the release only if CI passed on this commit
+- Read the failing log and the program swap code
+- Make swaps survive a locked old copy and prove it with old and new code
+
+</details>
+
+### 🤖 Asisten
+
+Terbukti di Windows: kode lama gagal dengan "Access is denied", kode baru lulus. Saya jalankan tes lainnya lalu kirim.
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Run tests in parallel, commit and update the release PR
+- Wait for CI on the updated release PR
+
+</details>
+
+### 🤖 Asisten
+
+CI PR #51 **gagal lagi**, jadi belum saya gabungkan dan tag `v0.13.0` belum didorong. Penyebabnya bug kedua yang masih berkaitan dengan yang pertama. Sudah saya perbaiki di PR yang sama, dan CI-nya sedang diulang.
+
+**Bugnya:** pemasangan atau pembaruan berhenti kalau program versi lama masih dipakai ikon di dekat jam. Bug pertama membuat ikon terlalu lama bertahan di program lama, sedangkan bug ini membuat pemasangnya menyerah saat itu terjadi.
+
+**Perbaikannya:** program lama yang masih terkunci kini disisihkan dulu, lalu dihapus setelah tidak dipakai. Ini berlaku untuk pemasangan ulang maupun pembaruan otomatis.
+
+**Pengujiannya**
+- Saya uji keadaan ini di laptop: kode lama gagal dengan "Access is denied", kode baru lulus.
+- Uji Service Windows di CI kini juga sengaja mengunci program lama saat memasang ulang.
+- Tes lainnya lulus, kecuali dua yang butuh Go di WSL. Keduanya tetap dijalankan di CI.
+
+Kalau CI lulus, saya lanjutkan sesuai permintaan Anda: gabungkan PR #51 dan dorong tag `v0.13.0`. Kalau gagal lagi, saya berhenti dan kabari Anda.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Merge and tag the release only if CI passed on this commit
+
+</details>
+
+### 🤖 Asisten
+
+CI lulus semua. PR #51 ternyata sudah lebih dulu digabung saat saya mencobanya. Saya periksa siapa yang mendorong tagnya, lalu tunggu rilisnya terbit.
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Verify the merge, the tag and the release run
+- Wait for the tag build, then verify the published release files
+
+</details>
+
+### 🤖 Asisten
+
+PR #51 sudah digabung dan tag `v0.13.0` sudah terdorong, tetapi **bukan oleh saya**. Keduanya sudah ada di GitHub lewat akun `ryanbekabe` pukul 15.53 WIB, sesaat sebelum giliran saya. Kemungkinan Anda sendiri yang melakukannya. Hasilnya benar: tag menunjuk ke `8ee1677`, isinya sama persis dengan kode yang lulus CI, jadi saya tidak mengubah apa pun.
+
+**CI PR #51 lulus semua**, termasuk kedua perbaikan tadi di Windows sungguhan:
+- Ikon mengganti dirinya ke program baru, dan hanya ada satu ikon.
+- Pasang ulang tetap berhasil walau program lama masih terkunci.
+- Versi baru dipakai, versi rusak dibatalkan, dan aplikasi tercopot bersih.
+
+**Rilis GitHub belum terbit.** CI untuk tag masih berjalan, biasanya 7–10 menit. Setelah terbit, saya periksa kelengkapan dan SHA-256 berkasnya, lalu kabari Anda.
+
+**Tunggu kabar itu dulu sebelum menjalankan langkah di VPS:**
+```
+bash terbitkan_hanyajasa_com.sh v0.13.0
+```
+Kalau `sudo bash server/pasang.sh` belum pernah dijalankan sejak v0.12.2, jalankan itu lebih dulu.
+
+<details><summary>🔧 1 langkah kerja</summary>
+
+- Read the release verification and compare with the previous release
+
+</details>
+
+### 🤖 Asisten
+
+**v0.13.0 sudah terbit di GitHub:** [halaman rilis](https://github.com/ryanbekabe/HanyaJasa_Antivirus/releases/tag/v0.13.0). CI untuk tag lulus semua. Keempat berkasnya (`setup.exe` dan tiga ZIP) lengkap seperti rilis sebelumnya, dan SHA-256-nya cocok.
+
+## Langkah Anda di VPS
+Pengguna belum menerima versi ini sampai Anda menerbitkannya ke hanyajasa.com:
+```
+bash terbitkan_hanyajasa_com.sh v0.13.0
+```
+Kalau `sudo bash server/pasang.sh` belum pernah dijalankan sejak v0.12.2, jalankan itu lebih dulu.
+
+Setelah itu, komputer yang pembaruan otomatisnya menyala akan memperbarui diri, biasanya dalam 6 jam. Laptop ini juga, sekaligus menjadi uji pertama pembaruan mode service dari server sungguhan. Kalau tidak mau menunggu, buka dasbor lewat **Buka sebagai Administrator**, lalu klik **Cek versi baru** di Ringkasan.
+
+Kabari saya setelah diterbitkan. Saya akan memeriksa unduhan di hanyajasa.com dan pembaruan di laptop ini, lalu memperbarui arsip percakapan.
+
+## Tahap berikutnya: HanyaJasa Pusat
+Satu dasbor untuk memantau 70 komputer dan memberi peringatan ke tim IT. Dua hal yang masih saya perlukan:
+1. **Akun pegawai:** apakah mereka memakai akun Administrator? Jika ya, mereka tetap bisa membuka kunci pengaturan.
+2. **Komputer untuk server:** apakah ada satu komputer yang selalu menyala dan bisa diberi IP tetap?
+
+## 🧑 Pengguna (2026-12-25 09:21 UTC)
+
+sudah saya terbitkan ke hanyajasa.com, tolong periksa unduhannya
+
+<details><summary>🔧 3 langkah kerja</summary>
+
+- Download from the site and GitHub, compare hashes, check the laptop version
+- Verify the signed manifest with the app's code and find the download page
+- Check Defender and firewall state on this laptop
+
+</details>
+
+### 🤖 Asisten
+
+**Unduhan v0.13.0 di hanyajasa.com beres.** Pengguna sudah bisa mengunduhnya dan menerima pembaruan otomatis.
+
+| Yang diperiksa | Hasil |
+|---|---|
+| `setup.exe` dan ZIP untuk Windows 64-bit, 32-bit, dan ARM | Sama persis dengan rilis GitHub (SHA-256 cocok) |
+| Daftar `SHA256SUMS` | Memuat hash v0.13.0 yang benar |
+| Pembaruan otomatis | Tanda tangan sah dan mengarah ke 0.13.0. Kode pembaruan aplikasi berhasil mengunduh ketiga ZIP |
+| [Halaman unduhan](https://www.hanyajasa.com/layanan.php?s=hanyajasa-antivirus) | Sudah menampilkan 0.13.0 dan Mode Pantau Saja |
+
+## Laptop ini
+- **Microsoft Defender dan Firewall sudah menyala semua**, terima kasih.
+- **HanyaJasa masih versi 0.12.2** karena terakhir memeriksa pembaruan pukul 15.03, dan jedanya 6 jam. Jadi pembaruan otomatisnya baru sekitar pukul 21.03 kalau laptop tetap menyala.
+
+Kalau tidak mau menunggu:
+1. Klik kanan ikon di dekat jam → **Buka sebagai Administrator** → **Yes**.
+2. Di Ringkasan, klik **Cek versi baru**.
+
+Ini uji pertama pembaruan mode service dari server sungguhan, dan rumah sakit akan bergantung padanya. Kabari saya setelah selesai. Saya akan memeriksa versi, service, ikon, pengaturan, dan karantinanya, lalu memperbarui arsip percakapan.
+
+## Untuk HanyaJasa Pusat
+Dua pertanyaan ini masih saya perlukan sebelum mulai:
+1. Apakah pegawai rumah sakit memakai akun Administrator?
+2. Apakah ada satu komputer yang selalu menyala dan bisa diberi IP tetap untuk servernya?
+
+## 🧑 Pengguna (2026-12-25 09:30 UTC)
+
+sudah saya perbarui ke v0.13.0, tolong periksa laptop ini
+
+<details><summary>🔧 2 langkah kerja</summary>
+
+- Compare the installed program with the release and rerun the service checks
+- Check the service, icon processes and registered version
+
+</details>
+
+### 🤖 Asisten
+
+Versi 0.13.0 sudah berjalan, tetapi satu permintaan ke service terputus di tengah uji. Saya periksa apakah itu berulang.
+
+<details><summary>🔧 8 langkah kerja</summary>
+
+- Measure connection resets on refused requests
+- Rerun the full service check with the corrected client
+- Find out why the test file was not quarantined
+- Check whether Defender acted on the test file
+- Read the heuristic rules to craft a harmless sample
+- Test quarantine on v0.13.0 with a harmless marker file
+- Confirm Defender did not act on the marker files
+- Update the conversation archive and scan it for secrets
 
 </details>
