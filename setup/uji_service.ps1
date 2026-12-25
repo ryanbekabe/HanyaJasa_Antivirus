@@ -7,7 +7,7 @@ $Setup = (Resolve-Path $Setup).Path
 $V = [regex]::Match((Get-Content main.go -Raw), '(?m)^var Versi = "(.*)"').Groups[1].Value
 $D = "$env:ProgramFiles\HanyaJasa Antivirus"
 $Data = "$env:ProgramData\HanyaJasaAV"
-$H = "$D\hjav.exe"
+$Cli = "$D\hjav.exe"
 function Pastikan([bool]$Ok, [string]$Apa) { if (-not $Ok) { Catatan; throw "GAGAL: $Apa" }; Write-Host "OK: $Apa" }
 function Catatan { if (Test-Path "$Data\log.txt") { Write-Host '--- log service ---'; Get-Content "$Data\log.txt" -Tail 40 | Write-Host } }
 function Jalan([string]$Exe, [string[]]$Arg) {
@@ -70,21 +70,22 @@ try { Set-Content '$Data\umum\akses.json' 'x' -ErrorAction Stop; `$o += 'UBAH-AK
 try { `$null = New-Item -ItemType Directory '$Data\sesi\x' -Force -ErrorAction Stop; `$o += 'BUAT-SESI' } catch { }
 try { Stop-Service HanyaJasaAV -Force -ErrorAction Stop; `$o += 'HENTIKAN' } catch { }
 try { Stop-Process -Id $($s.ProcessId) -Force -ErrorAction Stop; `$o += 'BUNUH' } catch { }
-`$p = Start-Process '$H' -ArgumentList 'pantau-saja','mati' -PassThru -WindowStyle Hidden; `$null = `$p.Handle
+`$p = Start-Process '$Cli' -ArgumentList 'pantau-saja','mati' -PassThru -WindowStyle Hidden; `$null = `$p.Handle
 if (-not `$p.WaitForExit(5000)) { `$p.Kill() } elseif (`$p.ExitCode -eq 0) { `$o += 'CLI' }
+`$ada = Test-Path '$Cli'
 `$t = (Get-Content '$Data\umum\akses.json' -Raw | ConvertFrom-Json).token.Length
-Set-Content hasil.txt "bocor=[`$(`$o -join ',')] token=`$t"
+Set-Content hasil.txt "bocor=[`$(`$o -join ',')] token=`$t cli=`$ada"
 "@
-Pastikan ($h -eq 'bocor=[] token=32') "akun pegawai: $h"
+Pastikan ($h -eq 'bocor=[] token=32 cli=True') "akun pegawai: $h"
 Pastikan ((Svc).ProcessId -eq $s.ProcessId -and (Status).pantau_saja) 'service tidak terganggu'
 
 # Administrator
-$null = & $H pantau-saja mati
+$null = & $Cli pantau-saja mati
 Pastikan ($LASTEXITCODE -eq 0 -and -not (Status).pantau_saja) 'administrator bisa mengubah lewat baris perintah'
 $t = [guid]::NewGuid().ToString('N')
 $sidik = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::ASCII.GetBytes($t))).ToLower()
 Pastikan ((Api GET '/api/konfigurasi' $null $t).Kode -eq 401) 'sesi belum disahkan ditolak'
-& $H izinkan-sesi $sidik
+& $Cli izinkan-sesi $sidik
 Pastikan ((Api GET '/api/konfigurasi' $null $t).Kode -eq 200) 'sesi yang disahkan administrator diterima'
 
 # Berkas di folder akun lain dikarantina
