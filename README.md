@@ -3,11 +3,54 @@
 Antivirus + **Internet Security** + **LAN Security** ringan untuk Windows, ditulis dalam Go tanpa pustaka luar.
 Unduhan ZIP ±6 MB; aplikasinya memasang dirinya sendiri dan antarmukanya berupa dasbor di peramban
 (`http://127.0.0.1:47110`, hanya bisa dibuka dari komputer itu sendiri).
-Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0**
+Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.13.0**; yang baru ada di versi berikutnya diberi tanda
 ([riwayat versi](#riwayat-versi)).
 
 > ⚠️ Ini proyek belajar/versi awal, **bukan pengganti Microsoft Defender**. Biarkan Defender tetap aktif;
 > HanyaJasa Antivirus bisa berjalan berdampingan sebagai lapisan tambahan.
+
+## Mulai dari sini
+
+| Dipakai untuk | Ikuti |
+|---|---|
+| Satu komputer milik sendiri | [Panduan komputer pribadi](#panduan-komputer-pribadi) |
+| Banyak komputer di kantor, sekolah, atau klinik | [Panduan jaringan LAN kantor](#panduan-jaringan-lan-kantor) |
+
+### Panduan komputer pribadi
+
+1. **Pasang** aplikasinya: langkah 1-3 di [Cara memakai](#cara-memakai).
+2. Di dasbor, buka **Ringkasan**. Perlindungan waktu-nyata sudah menyala; tiga saklar ini **bawaannya mati** dan disarankan dinyalakan:
+   - **Perlindungan web** dan **Blokir IP**: memblokir alamat berbahaya;
+   - **Perisai Ransomware**: menaruh berkas umpan di Desktop, Documents, Pictures, dan Downloads. Jangan menghapus berkas itu.
+3. Klik **Periksa** di **Pemeriksaan Keamanan**, lalu perbaiki yang ditandai. Biarkan Microsoft Defender dan Firewall menyala.
+4. Jalankan satu kali pindai penuh. Selanjutnya cukup perhatikan ikon di dekat jam: **hijau** aman, **kuning** ada perlindungan yang mati, **merah** ada ancaman yang perlu diperiksa.
+5. Tetap simpan cadangan dokumen di luar komputer. Antivirus apa pun bisa terlambat.
+
+Service Windows dan HanyaJasa Pusat tidak diperlukan untuk satu komputer dengan satu pemakai.
+
+### Panduan jaringan LAN kantor
+
+Langkah 1-3 bisa dipakai sejak v0.13.0. Langkah 4-6 memakai **HanyaJasa Pusat (mulai v0.14.0, belum dirilis)** dan boleh dilewati: tanpa Pusat, setiap komputer tetap terlindungi tetapi harus diperiksa satu per satu.
+
+1. **Siapkan akun.** Beri pegawai akun Windows biasa, bukan Administrator, supaya pengaturan tidak bisa mereka ubah.
+2. **Pasang di setiap komputer** (Windows 64-bit), dari Command Prompt sebagai Administrator. Mulailah dari 5-10 komputer yang tidak kritis dengan Mode Pantau Saja selama 2-4 minggu:
+
+   ```
+   HanyaJasaAV-X.Y.Z-setup-x64.exe /S /SERVICE /PANTAU-SAJA
+   ```
+
+   Selama mode ini ancaman hanya dilaporkan, jadi Microsoft Defender harus tetap menyala. Untuk Windows 32-bit dan ARM64, pasang dari ZIP lalu jalankan `hjav.exe service nyala`.
+3. **Nyalakan perlindungan yang bawaannya mati.** Klik kanan ikon di dekat jam → **Buka sebagai Administrator**, lalu nyalakan **Perisai Ransomware**, **Perlindungan web**, dan **Blokir IP**. Bila ada aplikasi kantor yang salah terdeteksi, masukkan ke pengecualian.
+4. **Siapkan server Pusat** di satu komputer Windows atau Linux yang selalu menyala dan ber-IP tetap: [panduan server](https://github.com/ryanbekabe/HanyaJasa_Antivirus/blob/main/pusat/README.md). Tetapkan IP-nya lebih dulu, karena alamat itu tertanam di setiap komputer yang mendaftar.
+5. **Daftarkan setiap komputer.** Di dasbor Pusat, buat kode di **Tambah komputer** (satu kode bisa untuk banyak komputer), lalu di setiap komputer sebagai Administrator:
+
+   ```
+   cd "C:\Program Files\HanyaJasa Antivirus"
+   hjav.exe pusat daftar HJP1-...
+   ```
+
+6. **Periksa hasilnya.** Dalam satu sampai dua menit komputer tampil **Daring** di dasbor Pusat. Yang bertanda "Tanpa Service Windows" pengaturannya belum terkunci.
+7. **Setelah masa uji coba**, bila tidak ada salah deteksi, matikan Mode Pantau Saja di setiap komputer sebagai Administrator: `hjav.exe pantau-saja mati`. Baru kemudian pasang di komputer lainnya.
 
 ## Fitur
 
@@ -170,7 +213,7 @@ hjav.exe pantau-saja mati
 - **Virus dan ransomware tidak dihentikan** selama mode ini aktif. Pakai hanya bila peringatannya dipantau dan komputer
   itu juga dilindungi antivirus lain, misalnya Microsoft Defender.
 
-## HanyaJasa Pusat (dalam pengembangan)
+## HanyaJasa Pusat (mulai v0.14.0, belum dirilis)
 
 Satu dasbor untuk melihat keadaan banyak komputer di jaringan kantor sendiri. Servernya milik Anda; tidak ada data yang lewat HanyaJasa.
 
@@ -179,7 +222,7 @@ Satu dasbor untuk melihat keadaan banyak komputer di jaringan kantor sendiri. Se
 - **Sambungan** memakai TLS 1.3. Sidik sertifikat Pusat ada di dalam kode pendaftaran, jadi komputer tidak bisa diarahkan ke Pusat palsu.
 - Saat Pusat mati, komputer tetap terlindungi; ancaman dikirim setelah Pusat hidup lagi (paling banyak 100 jenis per komputer).
 
-Memasang server, dasbor, dan kabar ke tim IT: lihat `pusat/README.md` di repo.
+Memasang server, dasbor, dan kabar ke tim IT: lihat [panduan server](https://github.com/ryanbekabe/HanyaJasa_Antivirus/blob/main/pusat/README.md).
 
 Di setiap komputer, dari Command Prompt sebagai Administrator, dengan kode dari menu **Tambah komputer**:
 
@@ -481,7 +524,7 @@ Perubahan yang disiapkan sebagai v0.5.1 dirilis bersama v0.6.0.
 - Pemeriksaan tanda tangan tidak memakai jaringan: sertifikat yang baru dicabut masih tampak sah, dan penerbit yang sertifikat
   akarnya belum ada di komputer itu tampak tidak tepercaya. Hanya program Windows (`.exe`, `.dll`, `.scr`, …) yang dinilai, bukan skrip atau MSI.
 - Aplikasi ini sendiri belum bertanda tangan (code signing): alurnya siap, sertifikatnya belum ada.
-- Terpasang untuk satu akun Windows (yang memasang); akun lain tidak punya ikon dan autostart sendiri.
-- Folder data tetap di `%APPDATA%` milik pengguna walau aplikasi berhak admin, jadi program jahat yang sudah
+- Tanpa [Service Windows](#service-windows-dan-pengaturan-terkunci), aplikasi hanya terpasang untuk satu akun Windows (yang memasang); akun lain tidak punya ikon dan autostart sendiri.
+- Tanpa Service Windows, folder data tetap di `%APPDATA%` milik pengguna walau aplikasi berhak admin, jadi program jahat yang sudah
   berjalan di akun yang sama masih bisa mengubah pengaturannya.
 - Pemantau koneksi belum bisa memutus koneksi secara langsung (gunakan Firewall per program).
