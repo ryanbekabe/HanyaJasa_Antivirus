@@ -164,6 +164,15 @@ $k = Get-Content "$Data\konfigurasi.json" -Raw | ConvertFrom-Json
 Pastikan ($k.lengkap_tunda -notcontains 'ransomware') 'yang sudah menyala tidak lagi tertunda'
 $umpan = @($k.umpan)
 
+# Mode senyap tidak boleh menunggu klik: dijalankan dari luar folder pemasangan pasti gagal, dan harus langsung kembali
+Copy-Item "$D\HanyaJasaAV.exe" "$env:RUNNER_TEMP\bukan-terpasang.exe"
+Pastikan ((Jalan "$env:RUNNER_TEMP\bukan-terpasang.exe" 'copot', '--yakin') -eq 2) 'copot senyap yang gagal langsung kembali (2)'
+# Program lain sedang membaca hosts saat dicopot
+$hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+$adaBlokir = [bool](Select-String -Path $hosts -Pattern '^0\.0\.0\.0 ' -Quiet)
+$pembaca = Start-Process pwsh -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "`$f = [IO.File]::Open('$hosts', 'Open', 'Read', 'Read'); New-Item '$env:RUNNER_TEMP\hosts-dibuka' | Out-Null; Start-Sleep 5; `$f.Close()"
+Pastikan (Sampai { Test-Path "$env:RUNNER_TEMP\hosts-dibuka" } 20) 'hosts sedang dibaca program lain'
 Pastikan ((Jalan "$D\HanyaJasaAV.exe" 'copot', '--yakin') -eq 0) 'copot senyap (0)'
+Pastikan (-not (Select-String -Path $hosts -Pattern '^0\.0\.0\.0 ' -Quiet)) "blokir situs dilepas dari hosts (tadinya ada: $adaBlokir)"
 Pastikan ($umpan.Count -gt 0 -and -not ($umpan | Where-Object { Test-Path -LiteralPath $_ })) "berkas umpan dicabut ($($umpan.Count))"
 Pastikan (Sampai { -not (Test-Path $D) -and -not (Svc) -and -not (Get-Process HanyaJasaAV -ErrorAction SilentlyContinue) } 60) 'tercopot bersih'

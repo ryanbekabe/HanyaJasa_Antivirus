@@ -354,11 +354,15 @@ func copot(dir string) error {
 	g = append(g, sistem.LepasIntegrasi()...)
 	pembaruan.Bersihkan(exeTerpasang()) // ikon di akun lain berakhir sesaat setelah service dicopot
 	for _, n := range []string{"hjav.exe", "ikon.ico", "HanyaJasaAV.exe.lama", "hjav.exe.lama"} {
-		if err := os.Remove(filepath.Join(sistem.FolderPasang(), n)); err != nil && !os.IsNotExist(err) {
+		if err := hapusSabar(filepath.Join(sistem.FolderPasang(), n), 5*time.Second); err != nil {
 			g = append(g, err)
 		}
 	}
-	return errors.Join(append(g, sistem.HapusDiriNanti(exeTerpasang()))...)
+	err = errors.Join(append(g, sistem.HapusDiriNanti(exeTerpasang()))...)
+	if err != nil {
+		l.catat("galat", "Sebagian gagal dicopot: %v", err)
+	}
+	return err
 }
 
 func perintahPasang(dir string, arg []string) {
@@ -402,16 +406,33 @@ func perintahPasang(dir string, arg []string) {
 	fmt.Println("Terpasang di", sistem.FolderPasang())
 }
 
-// perintahCopot: copot [folder data] [--yakin]
+// hapusSabar menghapus berkas yang mungkin masih dibuka sebentar oleh program yang baru berakhir atau antivirus lain.
+func hapusSabar(j string, lama time.Duration) error {
+	for batas := time.Now().Add(lama); ; time.Sleep(200 * time.Millisecond) {
+		if err := os.Remove(j); err == nil || os.IsNotExist(err) {
+			return nil
+		} else if time.Now().After(batas) {
+			return err
+		}
+	}
+}
+
+// perintahCopot: copot [folder data] [--yakin [--tampil]]
+// --yakin tidak bertanya dan tidak menampilkan apa pun, karena bisa dijalankan tanpa orang di depan layar.
+// --tampil dipakai aplikasi ini sendiri setelah pengguna menjawab pertanyaannya, supaya galatnya tetap terlihat.
 func perintahCopot(dir string, arg []string) {
-	yakin := false
+	yakin, tampil := false, false
 	for _, a := range arg {
-		if a == "--yakin" {
+		switch a {
+		case "--yakin":
 			yakin = true
-		} else {
+		case "--tampil":
+			tampil = true
+		default:
 			dir = a
 		}
 	}
+	tanpaPesan = yakin && !tampil
 	exe, _ := os.Executable()
 	if !sistem.Terpasang(exe) {
 		gagalTampil(fmt.Errorf("jalankan copot dari %s", exeTerpasang()))
@@ -420,7 +441,11 @@ func perintahCopot(dir string, arg []string) {
 		return
 	}
 	if !sistem.Admin() {
-		if err := sistem.JalankanAdmin(exe, "copot", dir, "--yakin"); err != nil {
+		lanjut := []string{"copot", dir, "--yakin"}
+		if !tanpaPesan {
+			lanjut = append(lanjut, "--tampil")
+		}
+		if err := sistem.JalankanAdmin(exe, lanjut...); err != nil {
 			gagalTampil(err)
 		}
 		return
@@ -456,11 +481,14 @@ func perintahMenu(dir string, arg []string) {
 	}
 }
 
+// tanpaPesan: galat hanya ditulis dan menjadi kode keluar, tanpa kotak pesan yang menunggu diklik.
+var tanpaPesan = os.Getenv("HJAV_DIAM") != ""
+
 func gagalTampil(err error) { gagalTampilKode(err, 2) }
 
 func gagalTampilKode(err error, kode int) {
 	fmt.Fprintln(os.Stderr, "Galat:", err)
-	if os.Getenv("HJAV_DIAM") == "" {
+	if !tanpaPesan {
 		sistem.PesanTunggu(judul, err.Error())
 	}
 	os.Exit(kode)
