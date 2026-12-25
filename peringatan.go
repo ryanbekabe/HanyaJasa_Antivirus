@@ -38,7 +38,8 @@ func (l *Layanan) catatPerlindungan(butir []sistem.ButirAman) (baru []sistem.But
 	return baru
 }
 
-func (l *Layanan) perlindunganWindowsMati() (o []string) {
+func (l *Layanan) perlindunganWindowsMati() []string {
+	o := []string{} // bukan nil: dasbor membaca panjangnya
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, d := range butirDijaga {
@@ -47,6 +48,13 @@ func (l *Layanan) perlindunganWindowsMati() (o []string) {
 		}
 	}
 	return o
+}
+
+// firewallWindowsMati: aturan Blokir IP tetap terpasang, tetapi Windows tidak menjalankannya.
+func (l *Layanan) firewallWindowsMati() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.winMati["Windows Firewall"]
 }
 
 // jagaPerlindungan memeriksa antivirus dan firewall Windows secara berkala. Hanya membaca.

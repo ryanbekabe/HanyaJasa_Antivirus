@@ -97,7 +97,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			"pantau": l.pantauJalan(), "folder_pantau": mesin.FolderAda(k.FolderPantau),
 			"tanda": l.pemindai.Basis().Jumlah(), "karantina": len(l.karantina.Daftar()),
 			"web": k.WebAktif, "domain_diblokir": internet.HitungHosts(internet.JalurHosts()),
-			"ip": k.IPAktif, "ip_daftar": l.daftarIP().Jumlah(),
+			"ip": k.IPAktif, "ip_daftar": l.daftarIP().Jumlah(), "windows_mati": l.perlindunganWindowsMati(),
 			"pembaruan": k.PembaruanTerakhir, "autostart": sistem.AutostartAktif(),
 			"tugas": l.salinTugas(), "data": l.dir, "pid": os.Getpid(),
 			"catat_program": k.CatatProgram, "statistik_os": k.StatistikOS, "statistik_ip": k.StatistikIP, "statistik": k.Statistik,
@@ -547,6 +547,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			kirimGalat(w, 501, err.Error())
 			return
 		}
+		l.catatPerlindungan(d) // ikon dan Ringkasan langsung ikut; pengguna sudah melihatnya, jadi tanpa notifikasi
 		kirimJSON(w, d)
 	})
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -26,8 +27,19 @@ func TestPeringatanPerlindungan(t *testing.T) {
 	}
 	cek("aman", catat(sistem.AmanBaik, sistem.AmanBaik), 0, sistem.Hijau, "terlindungi")
 	cek("mati", catat(sistem.AmanBahaya, sistem.AmanBahaya), 2, sistem.Kuning, "Antivirus & Firewall MATI")
+	status := func() string {
+		w := httptest.NewRecorder()
+		l.rute().ServeHTTP(w, httptest.NewRequest("GET", "/api/status", nil))
+		return w.Body.String()
+	}
+	if s := status(); !strings.Contains(s, `"windows_mati":["Antivirus","Firewall"]`) || !l.firewallWindowsMati() {
+		t.Errorf("dasbor tidak diberi tahu: %s", s)
+	}
 	cek("masih mati", catat(sistem.AmanBahaya, sistem.AmanBahaya), 0, sistem.Kuning, "MATI")
 	cek("tidak terbaca", catat(sistem.AmanTakTahu, sistem.AmanTakTahu), 0, sistem.Kuning, "MATI")
 	cek("pulih", catat(sistem.AmanBaik, sistem.AmanBaik), 0, sistem.Hijau, "terlindungi")
+	if s := status(); !strings.Contains(s, `"windows_mati":[]`) || l.firewallWindowsMati() {
+		t.Errorf("dasbor masih melaporkan mati: %s", s)
+	}
 	cek("mati lagi", catat(sistem.AmanBaik, sistem.AmanBahaya), 1, sistem.Kuning, "Windows: Firewall MATI")
 }
