@@ -643,6 +643,9 @@ func (l *Layanan) terapkanIPKunci(aktif bool) string {
 	if err != nil {
 		return "Blokir IP: " + err.Error()
 	}
+	if l.firewallWindowsMati() {
+		return fmt.Sprintf("Blokir IP terpasang (%d alamat/jaringan) tetapi TIDAK EFEKTIF: Windows Firewall mati", len(ip))
+	}
 	return fmt.Sprintf("Blokir IP AKTIF: %d alamat/jaringan dalam %d aturan firewall", len(ip), len(nama))
 }
 
