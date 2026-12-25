@@ -1,4 +1,4 @@
-# HanyaJasa Pusat (dalam pengembangan)
+# HanyaJasa Pusat
 
 Satu dasbor untuk melihat keadaan banyak komputer di jaringan kantor sendiri. Servernya milik Anda; tidak ada data yang lewat HanyaJasa. Data keluar dari jaringan lokal hanya bila kabar Telegram dinyalakan.
 

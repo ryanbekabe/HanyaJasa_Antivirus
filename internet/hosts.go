@@ -2,12 +2,14 @@ package internet
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -53,6 +55,21 @@ func buangBagian(isi string) string {
 	return strings.Join(out, "\r\n")
 }
 
+// tulisHosts menunggu sebentar bila berkasnya sedang dibuka program lain. Antivirus dan layanan DNS membacanya sesaat
+// setelah ditulis, jadi mengubahnya dua kali berdekatan bisa ditolak Windows.
+func tulisHosts(jalur, isi string) (err error) {
+	for batas := time.Now().Add(5 * time.Second); ; time.Sleep(200 * time.Millisecond) {
+		if err = os.WriteFile(jalur, []byte(isi), 0o644); err == nil || !sedangDipakai(err) || time.Now().After(batas) {
+			return err
+		}
+	}
+}
+
+func sedangDipakai(err error) bool {
+	var k syscall.Errno
+	return runtime.GOOS == "windows" && errors.As(err, &k) && (k == 32 || k == 33 || k == 1224) // SHARING, LOCK, USER_MAPPED_FILE
+}
+
 // TerapkanHosts menulis domain berbahaya ke hosts (diarahkan ke 0.0.0.0).
 // Isi hosts milik pengguna di luar bagian HanyaJasa tetap dipertahankan.
 // Membutuhkan hak Administrator di Windows.
@@ -73,7 +90,7 @@ func TerapkanHosts(jalur string, domain []string, izin map[string]bool) (int, er
 		n++
 	}
 	sb.WriteString(tandaAkhir + "\r\n")
-	if err := os.WriteFile(jalur, []byte(sb.String()), 0o644); err != nil {
+	if err := tulisHosts(jalur, sb.String()); err != nil {
 		return 0, fmt.Errorf("gagal menulis %s (jalankan sebagai Administrator): %w", jalur, err)
 	}
 	return n, nil
@@ -89,7 +106,7 @@ func LepasHosts(jalur string) error {
 	if baru == string(lama) {
 		return nil
 	}
-	if err := os.WriteFile(jalur, []byte(baru), 0o644); err != nil {
+	if err := tulisHosts(jalur, baru); err != nil {
 		return fmt.Errorf("gagal menulis %s (jalankan sebagai Administrator): %w", jalur, err)
 	}
 	return nil
