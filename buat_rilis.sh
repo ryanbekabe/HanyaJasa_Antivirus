@@ -29,5 +29,17 @@ for ARCH in amd64 386 arm64; do
   fi
   rm -rf "$D"
 done
+# HanyaJasa Pusat: server dasbor untuk jaringan kantor.
+for T in windows/amd64 linux/amd64 linux/arm64; do
+  OS=${T%/*}; N="HanyaJasaPusat-$V-$OS-${T#*/}"; D="dist/$N"; F="$D/hanyajasa-pusat"
+  [ $OS = windows ] && F="$F.exe"
+  mkdir -p "$D"
+  GOOS=$OS GOARCH=${T#*/} CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.Versi=$V" -o "$F" ./pusat
+  [ $OS = windows ] && bash tandatangani.sh "$F"
+  cp pusat/README.md "$D/BACA-SAYA.md"
+  (cd dist && zip -qr "$N.zip" "$N")
+  lolos "$D" "$D.zip"
+  rm -rf "$D"
+done
 (cd dist && sha256sum *.zip *.exe > SHA256SUMS)
 ls -l dist

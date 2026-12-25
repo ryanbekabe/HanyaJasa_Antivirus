@@ -101,6 +101,15 @@ func PasangService(string) error                                                
 func HapusService() error                                                       { return errWindows }
 func HapusTugas() error                                                         { return errWindows }
 func PasangTugas(exe, pengguna string) error                                    { return errWindows }
+func FolderDataUmum(string) string                                              { return "" }
+func SiapkanFolderAkun(string, LayananWindows) error                            { return errWindows }
+func (LayananWindows) Jalankan(func(<-chan struct{})) error                     { return errWindows }
+func (LayananWindows) Keadaan() (KeadaanSvc, error)                             { return SvcTidakAda, nil }
+func (LayananWindows) Terpasang() bool                                          { return false }
+func (LayananWindows) Mulai() error                                             { return errWindows }
+func (LayananWindows) Hentikan() error                                          { return nil }
+func (LayananWindows) Pasang(_, _, _, _, _ string) error                        { return errWindows }
+func (LayananWindows) Hapus() error                                             { return errWindows }
 func FolderService() string                                                     { return "" }
 func SiapkanFolderService() error                                               { return errWindows }
 func SesiPengguna() []uint32                                                    { return nil }

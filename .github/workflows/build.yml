@@ -78,6 +78,10 @@ jobs:
           ! TTD_PERINTAH=true bash tandatangani.sh $T/b.exe || { echo "berkas tanpa tanda tangan diterima"; exit 1; }
       - name: Kompilasi Windows amd64 / 386 / arm64
         run: bash buat_rilis.sh
+      - name: Pasang HanyaJasa Pusat sungguhan (systemd, akun khusus, bangkit sendiri, copot)
+        run: |
+          T=$(mktemp -d); unzip -q dist/HanyaJasaPusat-*-linux-amd64.zip -d $T; go build -o $T/hjav .
+          bash pusat/uji_linux.sh $T/*/hanyajasa-pusat $T/hjav
       - uses: actions/upload-artifact@v4
         with:
           name: HanyaJasaAV-windows
@@ -101,6 +105,9 @@ jobs:
       - name: Service Windows sungguhan (akun biasa ditolak, bangkit sendiri, pembaruan, copot)
         shell: pwsh
         run: ./setup/uji_service.ps1 (Get-ChildItem dist/*-setup-x64.exe).FullName
+      - name: HanyaJasa Pusat sebagai Service Windows sungguhan (akun khusus, firewall, bangkit sendiri, copot)
+        shell: pwsh
+        run: ./pusat/uji_windows.ps1 (Get-ChildItem dist/HanyaJasaPusat-*-windows-amd64.zip).FullName (Get-ChildItem dist/HanyaJasaAV-*-windows-amd64.zip).FullName
 
   terbitkan:
     if: startsWith(github.ref, 'refs/tags/v')

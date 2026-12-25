@@ -120,7 +120,7 @@ func salinData(dari, ke string) error {
 
 // nyalakanService memindahkan perlindungan dari akun pengguna ke service. dirLama = data yang dipakai sebelumnya;
 // hanya disalin bila service belum pernah punya data. Bila gagal, keadaan semula dikembalikan.
-func nyalakanService(dirLama, pengguna string, pantauSaja bool) (err error) {
+func nyalakanService(dirLama, pengguna string, o opsiPasang) (err error) {
 	sebelum, d := modeService, sistem.FolderService()
 	defer func() {
 		if err == nil || sebelum {
@@ -143,14 +143,8 @@ func nyalakanService(dirLama, pengguna string, pantauSaja bool) (err error) {
 			return fmt.Errorf("data lama tidak bisa disalin: %w", err)
 		}
 	}
-	if pantauSaja {
-		k, err := bukaKonfigurasi(d)
-		if err != nil {
-			return err
-		}
-		if err := k.Ubah(func(k *Konfigurasi) { k.PantauSaja = true }); err != nil {
-			return err
-		}
+	if err := o.terapkan(d); err != nil {
+		return err
 	}
 	if err := errors.Join(sistem.HapusTugas(), sistem.PasangService(exeTerpasang())); err != nil {
 		return err
@@ -242,7 +236,7 @@ func cliService(arg []string) {
 	case nyala == modeService:
 	case nyala:
 		if err = hentikan(dir); err == nil {
-			err = nyalakanService(dir, pengguna, false)
+			err = nyalakanService(dir, pengguna, opsiPasang{})
 		}
 	default:
 		err = matikanService(dir, pengguna)

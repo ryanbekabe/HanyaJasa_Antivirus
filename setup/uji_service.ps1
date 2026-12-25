@@ -155,5 +155,15 @@ $k = Get-Content "$env:APPDATA\HanyaJasaAV\konfigurasi.json" -Raw | ConvertFrom-
 Pastikan ($k.versi_gagal -eq '99.0.0') 'pengaturan ikut kembali'
 Pastikan ((Jalan "$D\HanyaJasaAV.exe" 'service', 'nyala') -eq 0 -and (Status).service) 'service nyala lagi (0)'
 
+# Pilihan /LENGKAP di komputer yang sudah terpasang
+Pastikan (-not (Status).ransomware) 'Perisai Ransomware bawaannya mati'
+Pastikan ((Jalan $Setup '/S', '/LENGKAP') -eq 0) 'pasang ulang dengan /LENGKAP (0)'
+Pastikan (Sampai { (Status).ransomware } 60) 'Perisai Ransomware menyala sendiri'
+Write-Host "Setelah 90 detik (perlu unduhan dari internet): $(Sampai { $x = Status; $x.web -and $x.ip } 90) web=$((Status).web) ip=$((Status).ip)"
+$k = Get-Content "$Data\konfigurasi.json" -Raw | ConvertFrom-Json
+Pastikan ($k.lengkap_tunda -notcontains 'ransomware') 'yang sudah menyala tidak lagi tertunda'
+$umpan = @($k.umpan)
+
 Pastikan ((Jalan "$D\HanyaJasaAV.exe" 'copot', '--yakin') -eq 0) 'copot senyap (0)'
+Pastikan ($umpan.Count -gt 0 -and -not ($umpan | Where-Object { Test-Path -LiteralPath $_ })) "berkas umpan dicabut ($($umpan.Count))"
 Pastikan (Sampai { -not (Test-Path $D) -and -not (Svc) -and -not (Get-Process HanyaJasaAV -ErrorAction SilentlyContinue) } 60) 'tercopot bersih'

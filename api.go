@@ -429,6 +429,7 @@ func (l *Layanan) rute() *http.ServeMux {
 			kirimGalat(w, 400, "permintaan salah")
 			return
 		}
+		l.batalLengkap(q.Fitur)
 		var pesan string
 		switch q.Fitur {
 		case "pantau":

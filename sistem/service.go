@@ -1,18 +1,43 @@
 package sistem
 
 import (
+	"crypto/sha1"
+	"encoding/binary"
 	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf16"
 )
 
 // NamaService adalah Service Windows yang menjalankan perlindungan untuk semua akun di komputer ini.
 const NamaService = "HanyaJasaAV"
+
+// LayananWindows adalah nama sebuah Service Windows.
+type LayananWindows string
+
+const utama = LayananWindows(NamaService)
+
+// Akun adalah akun khusus milik service itu, yang haknya hanya sedikit di atas akun biasa.
+func (l LayananWindows) Akun() string { return `NT SERVICE\` + string(l) }
+
+// SID akun itu dihitung Windows dari nama servicenya, jadi sudah diketahui sebelum servicenya dibuat.
+func (l LayananWindows) SID() string {
+	h := sha1.New()
+	for _, c := range utf16.Encode([]rune(strings.ToUpper(string(l)))) {
+		h.Write([]byte{byte(c), byte(c >> 8)})
+	}
+	s, b := "S-1-5-80", h.Sum(nil)
+	for ; len(b) > 0; b = b[4:] {
+		s += "-" + strconv.FormatUint(uint64(binary.LittleEndian.Uint32(b)), 10)
+	}
+	return s
+}
 
 // KeadaanSvc sama dengan nilai dwCurrentState milik Windows.
 type KeadaanSvc uint32

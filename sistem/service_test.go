@@ -15,3 +15,9 @@ func TestSusunProfil(t *testing.T) {
 		t.Errorf("%+v", d)
 	}
 }
+
+func TestSIDService(t *testing.T) { // nilai TrustedInstaller sama di semua Windows
+	if s := LayananWindows("TrustedInstaller").SID(); s != "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" {
+		t.Error(s)
+	}
+}
