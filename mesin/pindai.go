@@ -318,7 +318,7 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 	}
 	if reGanda.MatchString(tanpaSpasiSamar(nama)) {
 		h.samar = true
-		tambah(45, "Heur.EkstensiGanda", "ekstensi ganda menyamar sebagai dokumen ("+nama+")")
+		tambah(nilaiGanda(ext, jalur), "Heur.EkstensiGanda", "ekstensi ganda menyamar sebagai dokumen ("+nama+")")
 	}
 	if pe && extDokumen[ext] {
 		h.samar = true
@@ -332,6 +332,15 @@ func (p *Pemindai) analisis(h *Hasil, nama, jalur string, data []byte) {
 	}
 
 	h.tetapkan()
+}
+
+// nilaiGanda: nama seperti Faktur.pdf.exe saja sudah mencurigakan. Dua yang lazim pada berkas sah tetap butuh tanda
+// lain: pintasan dokumen (Windows membuat "laporan.pdf.lnk" di Recent) dan pustaka JavaScript.
+func nilaiGanda(ext, jalur string) int {
+	if ext == "lnk" || ext == "js" && strings.Contains(strings.ToLower(strings.ReplaceAll(jalur, `\`, "/")), "/node_modules/") {
+		return 45
+	}
+	return SkorMencurigakan
 }
 
 func lokasiRawan(jalur string) bool {

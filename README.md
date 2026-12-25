@@ -17,7 +17,7 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0*
 |---|---|
 | Pemindaian tanda (signature) | SHA-256 berkas dicocokkan dengan basis tanda |
 | Pola gaya YARA | potongan teks/byte khas malware (skrip pengunduh PowerShell/VBS, perusak cadangan ransomware, autorun.inf, …), juga dalam teks UTF-16 (berkas `.lnk`) |
-| Heuristik | ekstensi ganda `Faktur.pdf.exe`, karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
+| Heuristik | ekstensi ganda `Faktur.pdf.exe` (diperingatkan walau tanpa tanda lain, kecuali pintasan `.lnk` dan pustaka di `node_modules`), karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
 | Tanda Saya | pengguna menambah hash/pola sendiri dari dasbor (ambil hash berkas, buat pola, impor daftar); tersimpan di `tanda-saya.txt` di folder data. Tanda yang mengenai berkas Windows atau aplikasi ini ditolak |
 | Tanda tangan digital | program Windows yang tampak mencurigakan diperiksa tanda tangannya (Authenticode dan katalog Windows). **Sah**: tanda-tanda lemah dikurangi 30 dan tidak lagi memicu karantina otomatis. **Rusak** (isi berubah setelah ditandatangani) atau **sertifikat dilarang**: skor bertambah. Tidak pernah membatalkan kecocokan hash, pola berbobot 100, Tanda Saya, atau nama yang menyamar. Tanpa tanda tangan tidak dihukum. Penanda tangan tampil di Program Berjalan → Pernah berjalan; `hjav.exe tandatangan <berkas>` memeriksa satu berkas |
 | Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
