@@ -99,7 +99,7 @@ func TestDeteksi(t *testing.T) {
 	kasus[7] = struct {
 		nama, tingkat, ancaman string
 		isi                    []byte
-	}{"surat.pdf .exe", Bersih, "", pe} // ganda (45) saja belum cukup
+	}{"surat.pdf .exe", Mencurigakan, "Heur.EkstensiGanda", pe}
 	kasus = append(kasus, struct {
 		nama, tingkat, ancaman string
 		isi                    []byte
