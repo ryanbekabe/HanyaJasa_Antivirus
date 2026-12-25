@@ -61,7 +61,7 @@ func (l *Layanan) laporVirus(h mesin.Hasil) bool {
 	}
 	t := l.catatanVirus(h)
 	semula, baru := t.Status, 0
-	lama := t.Proses
+	lama := slices.Clone(t.Proses) // buangSelesai mengosongkan larik aslinya
 	t.buangSelesai()
 	for _, p := range sistem.PohonProses(semua, h.Jalur, false, l.exe) {
 		x := ProsesVirus{PID: p.PID, Mulai: p.Mulai, Jalur: p.Jalur, Nama: filepath.Base(strings.ReplaceAll(p.Jalur, `\`, "/")), Status: pelakuJalan}
