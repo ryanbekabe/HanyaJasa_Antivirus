@@ -363,6 +363,9 @@ func nilai(k *Komputer, belum int, kini time.Time) (alasan []string, gawat bool)
 	for _, x := range kondisiKomputer(k, kini) {
 		alasan = append(alasan, x.ket)
 	}
+	// Hanya di dasbor: keduanya bawaannya mati, jadi tidak dikabarkan lewat Telegram.
+	tambah(!l.Web, "Perlindungan Web mati")
+	tambah(!l.IP, "Blokir IP mati")
 	return alasan, gawat
 }
 
