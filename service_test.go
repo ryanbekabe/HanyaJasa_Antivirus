@@ -234,3 +234,20 @@ func TestKarantinaKetat(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestIkonUsang(t *testing.T) {
+	for _, x := range []struct {
+		jalan, dikenal, mulai int64
+		mau                   bool
+	}{
+		{10, 0, 20, false},  // dinyalakan service yang masih berjalan
+		{30, 0, 20, true},   // service berganti sebelum ikon sempat bertanya
+		{10, 10, 20, false}, // tidak ada yang berubah
+		{30, 10, 20, true},
+		{30, 30, 20, false}, // ikon pengganti tidak mengganti dirinya lagi walau jam komputer mundur
+	} {
+		if ikonUsang(x.jalan, x.dikenal, x.mulai) != x.mau {
+			t.Errorf("%+v", x)
+		}
+	}
+}

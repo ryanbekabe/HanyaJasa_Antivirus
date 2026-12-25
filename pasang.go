@@ -208,7 +208,7 @@ func salinProgram(dari, ke string) error {
 	if err := os.WriteFile(ke+".baru", b, 0o755); err != nil {
 		return err
 	}
-	os.Remove(ke + ".lama")
+	pembaruan.KosongkanLama(ke)
 	if _, err := os.Stat(ke); err == nil {
 		if err := os.Rename(ke, ke+".lama"); err != nil {
 			return err
@@ -341,6 +341,7 @@ func copot(dir string) error {
 		g = append(g, sistem.HapusService())
 	}
 	g = append(g, sistem.LepasIntegrasi()...)
+	pembaruan.Bersihkan(exeTerpasang()) // ikon di akun lain berakhir sesaat setelah service dicopot
 	for _, n := range []string{"hjav.exe", "ikon.ico", "HanyaJasaAV.exe.lama", "hjav.exe.lama"} {
 		if err := os.Remove(filepath.Join(sistem.FolderPasang(), n)); err != nil && !os.IsNotExist(err) {
 			g = append(g, err)

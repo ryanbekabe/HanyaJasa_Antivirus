@@ -55,7 +55,7 @@ func Tukar(isi map[string][]byte, utama string, coba func(jalur string) error) (
 		return galat
 	}
 	for _, j := range daftar {
-		os.Remove(j + akhiranLama)
+		KosongkanLama(j)
 		if err = os.Rename(j, j+akhiranLama); err == nil {
 			selesai = append(selesai, j)
 			err = ulang(func() error { return os.Rename(j+akhiranBaru, j) })
@@ -82,11 +82,43 @@ func ulang(f func() error) error {
 	return err
 }
 
+// KosongkanLama membebaskan nama <j>.lama. Salinan yang masih dijalankan program lain (ikon di akun yang sedang masuk)
+// tidak bisa dihapus atau ditimpa, tetapi bisa diganti namanya; Bersihkan menghapusnya setelah program itu berakhir.
+func KosongkanLama(j string) {
+	for _, x := range sisihan(j) {
+		os.Remove(x)
+	}
+	if err := os.Remove(j + akhiranLama); err == nil || os.IsNotExist(err) {
+		return
+	}
+	for i := 1; i < 100; i++ {
+		x := fmt.Sprintf("%s%s%d", j, akhiranLama, i)
+		if _, err := os.Lstat(x); os.IsNotExist(err) {
+			os.Rename(j+akhiranLama, x)
+			return
+		}
+	}
+}
+
+// sisihan mencari salinan lama yang disisihkan: <j>.lama1, <j>.lama2, dan seterusnya.
+func sisihan(j string) []string {
+	d, _ := os.ReadDir(filepath.Dir(j))
+	var o []string
+	for _, x := range d {
+		if n, ok := strings.CutPrefix(x.Name(), filepath.Base(j)+akhiranLama); ok && n != "" && strings.Trim(n, "0123456789") == "" {
+			o = append(o, filepath.Join(filepath.Dir(j), x.Name()))
+		}
+	}
+	return o
+}
+
 // Bersihkan menghapus sisa versi lama di samping program (dipanggil setelah versi baru berjalan).
 func Bersihkan(utama string) {
 	for _, j := range Berpasangan(utama) {
-		if _, err := os.Stat(j + akhiranLama); err == nil {
-			ulang(func() error { return os.Remove(j + akhiranLama) })
+		for _, x := range append(sisihan(j), j+akhiranLama) {
+			if _, err := os.Stat(x); err == nil {
+				ulang(func() error { return os.Remove(x) })
+			}
 		}
 	}
 }

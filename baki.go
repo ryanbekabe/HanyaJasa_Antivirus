@@ -205,6 +205,18 @@ func bukaAdmin(c *klien) error {
 	return sistem.BukaURL(alamatDasbor(c.port, t))
 }
 
+// envJalan memberi tahu ikon pengganti penyalaan service mana yang membuatnya dinyalakan.
+const envJalan = "HJAV_JALAN"
+
+// ikonUsang menentukan apakah service dinyalakan ulang setelah ikon ini, mungkin karena programnya diganti. dikenal =
+// penyalaan yang sudah diketahui ikon ini; 0 = belum ada, maka service yang lebih muda dari ikonnya berarti ikonnya usang.
+func ikonUsang(jalan, dikenal, mulai int64) bool {
+	if dikenal != 0 {
+		return jalan != dikenal
+	}
+	return jalan > mulai
+}
+
 // jalankanBaki menampilkan ikon sampai service dicopot.
 func jalankanBaki(dir string) {
 	if !modeService {
@@ -224,7 +236,8 @@ func jalankanBaki(dir string) {
 	if sistem.MulaiTray(sistem.Tray{Menu: b.menu, Pilih: b.pilih, Buka: b.buka}) != nil {
 		return
 	}
-	var no, jalan int64
+	var no int64
+	dikenal, _ := strconv.ParseInt(os.Getenv(envJalan), 10, 64)
 	putus := time.Time{}
 	for ; ; time.Sleep(jedaBaki) {
 		var j jawabBaki
@@ -256,16 +269,16 @@ func jalankanBaki(dir string) {
 				sistem.Notifikasi(k.Judul, k.Pesan, k.Penting)
 			}
 		}
-		if jalan == 0 {
-			jalan = j.Jalan
-		}
-		if j.Jalan != jalan { // service dimulai ulang, mungkin karena programnya diganti: ikon ikut memakai yang baru
+		if ikonUsang(j.Jalan, dikenal, serviceJalan) { // di proses ikon, serviceJalan adalah saat ikonnya menyala
 			sistem.TutupTray()
 			sistem.LepasKunciIkon()
 			if exe, err := os.Executable(); err == nil {
-				sistem.Perintah(exe, "baki").Start()
+				p := sistem.Perintah(exe, "baki")
+				p.Env = append(os.Environ(), fmt.Sprintf("%s=%d", envJalan, j.Jalan)) // yang terakhir berlaku
+				p.Start()
 			}
 			return
 		}
+		dikenal = j.Jalan
 	}
 }
