@@ -265,17 +265,53 @@ Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.
 
 ## Bekerja di Windows dan Linux
 
-GitHub menjadi penghubung kedua komputer. `main` hanya diubah lewat pull request.
+GitHub menjadi penghubung kedua komputer. `main` hanya diubah lewat pull request. Semua perintah di bawah sama di
+Linux (terminal) dan Windows (PowerShell atau Git Bash); jalankan dari folder repo di komputer itu.
+
+### Memperbarui secara manual
 
 ```
-git switch main && git pull --ff-only     # sebelum mulai
-git switch -c nama-fitur                  # satu cabang per pekerjaan
-git push -u origin nama-fitur             # sebelum pindah komputer
-git fetch && git switch nama-fitur        # lanjutkan di komputer lain
-git pull --ff-only                        # bila cabangnya sudah ada di sana
+git status                              # pastikan "working tree clean"
+git switch main
+git pull --ff-only
 ```
 
-`.gitattributes` menjaga akhir baris tetap LF di Windows, dan VS Code mengambil kabar terbaru dari GitHub secara berkala.
+Hasilnya `Already up to date.` atau daftar berkas yang berubah. Untuk melihat yang baru tanpa mengubah berkas:
+
+```
+git fetch
+git log --oneline main..origin/main     # kosong = sudah terbaru
+```
+
+### Mengerjakan dan berpindah komputer
+
+```
+git switch -c nama-fitur                # dari main terbaru, satu cabang per pekerjaan
+git add nama-berkas
+git commit -m "keterangan"
+git push -u origin nama-fitur           # sebelum pindah komputer
+```
+
+Di komputer lain:
+
+```
+git fetch
+git switch nama-fitur
+git pull --ff-only
+```
+
+Pekerjaan yang belum di-push tidak terlihat di komputer lain. Untuk membawa `main` terbaru ke cabang yang sedang
+dikerjakan, commit dulu, lalu `git fetch` dan `git merge origin/main`.
+
+### Bila pembaruan gagal
+
+- **Ada perubahan yang belum di-commit:** `git stash -u`, `git pull --ff-only`, lalu `git stash pop`. Bila muncul
+  `CONFLICT`, rapikan berkas yang disebut; simpanannya tidak hilang.
+- **`Not possible to fast-forward`:** ada commit lokal yang belum ada di GitHub. Lihat dengan
+  `git log --oneline '@{u}..'`. Jangan memakai `git reset --hard`, karena pekerjaan lokal bisa hilang.
+
+`.gitattributes` menjaga akhir baris tetap LF di Windows. VS Code mengambil kabar terbaru dari GitHub secara berkala,
+tetapi `git pull` tetap dijalankan sendiri.
 
 ## Struktur
 
