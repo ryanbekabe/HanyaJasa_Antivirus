@@ -33,7 +33,7 @@ Service Windows dan HanyaJasa Pusat tidak diperlukan untuk satu komputer dengan 
 Langkah 1-3 bisa dipakai sejak v0.13.0. Langkah 4-6 memakai **HanyaJasa Pusat (mulai v0.14.0, belum dirilis)** dan boleh dilewati: tanpa Pusat, setiap komputer tetap terlindungi tetapi harus diperiksa satu per satu.
 
 1. **Siapkan akun.** Beri pegawai akun Windows biasa, bukan Administrator, supaya pengaturan tidak bisa mereka ubah.
-2. **Pasang di setiap komputer** (Windows 64-bit), dari Command Prompt sebagai Administrator. Mulailah dari 5-10 komputer yang tidak kritis dengan Mode Pantau Saja selama 2-4 minggu:
+2. **Pasang di setiap komputer** (Windows 64-bit), dari Command Prompt sebagai Administrator. Mulailah dari 5-10 komputer yang tidak kritis dengan Mode Pantau Saja selama 2-4 minggu. Untuk mencoba di 2-3 komputer lebih dulu, tersedia [panduan uji satu halaman](https://github.com/ryanbekabe/HanyaJasa_Antivirus/blob/main/docs/panduan-uji-awal.pdf):
 
    ```
    HanyaJasaAV-X.Y.Z-setup-x64.exe /S /SERVICE /PANTAU-SAJA /LENGKAP
@@ -484,6 +484,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.13.1 | Berkas bernama menyamar seperti `Faktur.pdf.exe` diperingatkan walau tidak ada tanda bahaya lain. Pintasan dokumen (`.lnk`) dan pustaka di `node_modules` tidak ikut terkena |
 | 0.13.0 | **Mode Pantau Saja**: ancaman hanya dilaporkan, tidak ditindak sendiri. **Service Windows dan pengaturan terkunci** (pilihan, `setup.exe /SERVICE`): melindungi semua akun di komputer yang dipakai bergantian, dan pengaturannya hanya bisa diubah Administrator. Desktop, Dokumen, dan Unduhan yang dipindahkan ke OneDrive ikut dipantau tanpa mengunduh berkas yang hanya ada di awan. Perbaikan: pesan "GAGAL dikarantina" yang keliru untuk berkas yang sudah dikarantina |
 | 0.12.2 | **Kenapa program ini hidup?** Tombol di Program Berjalan dan kartu virus menunjukkan apa yang menyalakan program (Task Scheduler, Registry, Service, dan lainnya) beserta cara mengatasinya, juga setelah prosesnya dimatikan. Mematikan statistik tidak lagi langsung menghapus data di server: dihapus otomatis 90 hari kemudian, atau segera bila diminta |
 | 0.12.1 | Ringkasan di dasbor ikut memperingatkan bila antivirus atau firewall Windows mati, dan Blokir IP ditandai tidak efektif selama Windows Firewall mati. Membuka Pemeriksaan Keamanan langsung memperbarui ikon dan Ringkasan |

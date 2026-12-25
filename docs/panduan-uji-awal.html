@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panduan uji awal</title>
+<meta name="claude:search" content="Panduan satu halaman untuk tim IT: memasang HanyaJasa Antivirus v0.13.1 di 2-3 komputer kantor dengan Mode Pantau Saja, lalu memeriksanya selama 5 hari kerja. Berisi perintah pemasangan, lembar ceklis per komputer untuk dicetak, dan kapan uji harus dihentikan.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171513);--ink:light-dark(#171513,#f3efe9);--soft:light-dark(#efece7,#272320);--line:light-dark(#8d867c,#6d665d);--red:light-dark(#b8321a,#ff8c73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk","Segoe UI",Arial,sans-serif}
+main{max-width:1000px;margin:auto;padding:32px 16px 48px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 10px}
+h2{font-size:20px;line-height:1.2;margin:26px 0 8px}
+p{margin:0 0 8px;max-width:75ch}ul,ol{margin:0;padding-left:20px}li{margin-bottom:5px}
+.dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 36px}
+code{font:14px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+pre{background:var(--soft);padding:9px 12px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+a{color:inherit;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft)}thead th{height:48px;vertical-align:top!important}thead .k{text-align:left}.k{width:12%;text-align:center;vertical-align:middle}
+.k i{display:inline-block;width:17px;height:17px;border:1.5px solid var(--ink)}
+.stop h2{color:var(--red)}
+@media(max-width:600px){table{font-size:14px}th,td{padding:7px 6px}.k{width:13%}}
+@page{size:A4;margin:10mm 12mm}
+@media print{:root{color-scheme:light!important}body{font-size:11.2px;line-height:1.38}main{max-width:none;padding:0}
+h1{font-size:26px;margin-bottom:4px}h2{font-size:14.5px;margin:10px 0 3px}p{margin-bottom:3px;max-width:none}li{margin-bottom:2px}
+.dua{grid-template-columns:1fr 1fr;gap:0 18px}code{font-size:10.2px}pre{padding:4px 7px;margin:3px 0}th,td{padding:3.5px 6px}.k{width:14%}.k i{width:12px;height:12px}thead th{height:34px}
+th,pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><main>
+<h1>Uji awal HanyaJasa Antivirus v0.13.1</h1>
+<p>Pasang di 2-3 komputer administrasi dan amati selama 5 hari kerja. Aplikasi dipasang dalam <b>Mode Pantau Saja</b>: ancaman hanya dilaporkan, tidak ada berkas yang dikarantina atau program yang dimatikan.</p>
+
+<div class="dua">
+<div><h2>Sebelum memasang</h2>
+<ul>
+<li>Pilih minimal satu komputer Windows 10. Jangan memakai server atau komputer pelayanan.</li>
+<li>Pegawai masuk dengan akun Windows biasa, bukan Administrator.</li>
+<li><b>Microsoft Defender dan Windows Firewall harus tetap menyala.</b> Selama uji, Defender yang menghentikan virus.</li>
+<li>Pastikan dokumen penting sudah punya cadangan di luar komputer itu.</li>
+</ul></div>
+<div><h2>Arti ikon di dekat jam</h2>
+<ul>
+<li><b>Kuning, "Mode Pantau Saja":</b> normal selama uji.</li>
+<li><b>Kuning, "Windows: … MATI":</b> nyalakan lagi Defender atau Firewall.</li>
+<li><b>Merah:</b> ada yang terdeteksi. Buka dasbor dan periksa.</li>
+<li><b>Tidak terlihat:</b> klik tanda <b>^</b>, lalu seret ikonnya ke dekat jam.</li>
+</ul></div>
+</div>
+
+<h2>Memasang (Windows 64-bit)</h2>
+<ol>
+<li>Unduh <a href="https://www.hanyajasa.com/unduh/antivirus/HanyaJasaAV-0.13.1-setup-x64.exe">hanyajasa.com/unduh/antivirus/HanyaJasaAV-0.13.1-setup-x64.exe</a> ke folder <code>C:\Users\Public\Downloads</code>.</li>
+<li>Buka Command Prompt dengan <b>Run as administrator</b>, lalu jalankan baris berikut. Bila SmartScreen muncul, pilih <b>More info → Run anyway</b>.
+<pre><code>cd /d C:\Users\Public\Downloads
+start /wait HanyaJasaAV-0.13.1-setup-x64.exe /S /SERVICE /PANTAU-SAJA</code></pre></li>
+<li>Periksa hasilnya di jendela yang sama. Harus tertulis versi <b>0.13.1</b>, Service <b>berjalan</b>, dan Mode Pantau Saja <b>nyala</b>.
+<pre><code>cd /d "C:\Program Files\HanyaJasa Antivirus"
+hjav.exe versi
+hjav.exe service
+hjav.exe pantau-saja</code></pre></li>
+<li>Nyalakan ulang komputer, lalu masuk dengan akun pegawai.</li>
+</ol>
+
+<h2>Lembar periksa</h2>
+<table>
+<thead><tr><th>Tulis nama komputer di kolom 1-3</th><th class="k">1</th><th class="k">2</th><th class="k">3</th></tr></thead>
+<tbody id="b">
+<tr><th colspan="4">Hari pertama, dari akun pegawai</th></tr>
+<tr><td>Ikon HanyaJasa muncul sendiri setelah komputer dinyalakan ulang.</td></tr>
+<tr><td>Dasbor menampilkan "Pengaturan dikunci administrator" dan sakelarnya tidak bisa diubah.</td></tr>
+<tr><td><b>Deteksi bekerja.</b> Di Command Prompt biasa, jalankan perintah ini (berkasnya hanya salinan Notepad): <br><code>copy C:\Windows\System32\notepad.exe "%USERPROFILE%\Downloads\Faktur.pdf.exe"</code><br>Pemberitahuan ancaman muncul dan berkasnya tetap ada. Setelah itu, hapus berkasnya.</td></tr>
+<tr><td>Pindai penuh dijalankan sekali dari dasbor, dan komputer tetap bisa dipakai bekerja.</td></tr>
+<tr><th colspan="4">Setiap hari, centang bila lima hari berjalan normal</th></tr>
+<tr><td>Aplikasi utama kantor, printer, dan folder bersama bekerja seperti biasa.</td></tr>
+<tr><td>Komputer tidak lebih lambat saat dinyalakan dan saat membuka berkas.</td></tr>
+<tr><td><b>Riwayat</b> sudah diperiksa: klik kanan ikon → <b>Buka sebagai Administrator</b> → <b>Riwayat</b>. Program kantor yang salah terdeteksi dicatat lokasinya, lalu ditambahkan di <b>Pengaturan → Pengecualian</b>.</td></tr>
+<tr><td>Bila memakai OneDrive: berkas yang masih bertanda awan bisa dibuka seperti biasa.</td></tr>
+</tbody></table>
+
+<div class="dua">
+<div class="stop"><h2>Hentikan uji bila pekerjaan terganggu</h2>
+<p>Copot lewat <b>Settings → Apps → HanyaJasa Antivirus → Uninstall</b> dengan akun Administrator, lalu laporkan.</p>
+<p>Bila yang terdeteksi bukan program yang Anda kenal: jangan dibuka, putuskan komputer dari jaringan, lalu pindai dengan Microsoft Defender.</p></div>
+<div><h2>Yang perlu dilaporkan</h2>
+<p>Nama komputer, versi Windows, jam kejadian, apa yang sedang dibuka, dan foto pesannya. Tutupi data pribadi di foto.</p>
+<p><b>Lanjut ke 5-10 komputer</b> bila lima hari tanpa gangguan dan setiap deteksi sudah jelas penyebabnya. Mode Pantau Saja tetap menyala.</p></div>
+</div>
+</main>
+<script>{for(const r of document.querySelectorAll('#b tr'))if(r.cells.length==1&&r.cells[0].tagName=='TD')r.insertAdjacentHTML('beforeend','<td class="k"><i></i></td>'.repeat(3))}</script>
+</body></html>
