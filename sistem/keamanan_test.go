@@ -53,6 +53,10 @@ func TestNilaiKeamanan(t *testing.T) {
 			t.Errorf("%s: %+v, harus baik", n, b)
 		}
 	}
+	// 0x62100: perlindungan waktu-nyata Defender mati; nama produknya disebut.
+	if b := nilai(nil, []ProdukAV{{"Windows Defender", 401664}}, nil)["Antivirus utama"]; b.Status != AmanBahaya || !strings.Contains(b.Ket, "Windows Defender") {
+		t.Errorf("Defender dimatikan sementara: %+v", b)
+	}
 	if b := nilai(map[string]string{nt + "|InstallationType": "Server"}, nil, nil)["Antivirus utama"]; b.Status != AmanTakTahu {
 		t.Errorf("Windows Server tanpa daftar antivirus: %+v", b)
 	}

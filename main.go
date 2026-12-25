@@ -186,6 +186,7 @@ func layani(dir string, ln net.Listener, buka bool) {
 	go l.jagaJadwal(context.Background())
 	go l.jagaLAN(context.Background())
 	go l.jagaLogin(context.Background())
+	go l.jagaPerlindungan(context.Background())
 	if buka {
 		go func() { time.Sleep(300 * time.Millisecond); sistem.BukaURL(url) }()
 	}
