@@ -360,6 +360,9 @@ type KirimanStatistik struct {
 	// SimpanIP menyatakan pengguna setuju server menyimpan alamat IP asal kiriman; tanpa ini server tidak menyimpannya.
 	SimpanIP bool            `json:"simpan_ip,omitempty"`
 	Program  []ItemStatistik `json:"program,omitempty"`
+	// SimpanKatalog, pada aksi hapus: catatan program tanpa hubungan ke komputer ini boleh disimpan 90 hari, seperti
+	// yang tertulis di dasbor. Data komputernya sendiri tetap langsung dihapus. Jangan dikirim bila teksnya berubah.
+	SimpanKatalog bool `json:"simpan_katalog,omitempty"`
 }
 
 // calonStatistik menyusun kiriman berikutnya: program yang belum pernah dikirim.
@@ -441,13 +444,13 @@ func (l *Layanan) urusStatistikKunci() error {
 	case k.StatistikID == "":
 		return nil
 	case k.Statistik == statistikTak:
-		if err := postStatistik(KirimanStatistik{Aksi: "hapus", ID: k.StatistikID, Versi: Versi}); err != nil {
+		if err := postStatistik(KirimanStatistik{Aksi: "hapus", ID: k.StatistikID, Versi: Versi, SimpanKatalog: true}); err != nil {
 			return fmt.Errorf("penghapusan data di server belum berhasil, dicoba lagi nanti: %w", err)
 		}
 		if err := l.belumDikirim(); err != nil {
 			return err
 		}
-		l.catat("info", "Statistik program: data di server sudah dihapus")
+		l.catat("info", "Statistik program: data komputer ini di server sudah dihapus")
 		return l.kfg.Ubah(func(k *Konfigurasi) { k.StatistikID = "" })
 	case k.Statistik != statistikYa:
 		return nil

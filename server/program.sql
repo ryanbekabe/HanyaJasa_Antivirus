@@ -1,7 +1,9 @@
 PRAGMA journal_mode = WAL;
+-- tanpa_pc: sejak kapan tidak ada lagi komputer yang tercatat memilikinya (0 = masih ada); dihapus cocokkan.php setelah 90 hari
 CREATE TABLE IF NOT EXISTS program (
   sha TEXT PRIMARY KEY, nama TEXT NOT NULL, ukuran INTEGER NOT NULL, tingkat TEXT NOT NULL, pertama INTEGER NOT NULL,
-  hasil TEXT NOT NULL DEFAULT '', rincian TEXT NOT NULL DEFAULT '', dicek INTEGER NOT NULL DEFAULT 0
+  hasil TEXT NOT NULL DEFAULT '', rincian TEXT NOT NULL DEFAULT '', dicek INTEGER NOT NULL DEFAULT 0,
+  tanpa_pc INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS terlihat (
   sha TEXT NOT NULL, pemasang TEXT NOT NULL, waktu INTEGER NOT NULL, os TEXT NOT NULL DEFAULT '', PRIMARY KEY (sha, pemasang)
