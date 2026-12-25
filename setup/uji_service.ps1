@@ -108,6 +108,20 @@ Write-Host "Ikon: $($ikon.Count) (sesi: $($ikon.SessionId -join ',')); sesi peng
 Pastikan ((Jalan $Setup '/S') -eq 0 -and (Svc).State -eq 'Running' -and (Status).versi -eq $V) 'pasang ulang tetap sebagai service'
 Pastikan ((Jalan $Setup '/S') -eq 0 -and (Status).service) 'pasang ulang kedua kali'
 
+# Ikon yang menyala saat service sedang diganti harus menyusul ke program baru, bukan bertahan mengunci yang lama
+Stop-Service HanyaJasaAV
+Get-CimInstance Win32_Process -Filter "Name='HanyaJasaAV.exe'" | Where-Object CommandLine -match ' baki$' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+$b = Start-Process "$D\HanyaJasaAV.exe" 'baki' -PassThru; $null = $b.Handle; $sesi = $b.SessionId
+Start-Sleep 2
+Pastikan (-not $b.HasExited) 'ikon menunggu service'
+Start-Service HanyaJasaAV
+Pastikan ($b.WaitForExit(20000)) 'ikon mengganti dirinya setelah service dinyalakan'
+Start-Sleep 5
+$ikon = @(Get-CimInstance Win32_Process -Filter "Name='HanyaJasaAV.exe'" | Where-Object { $_.CommandLine -match ' baki$' -and $_.SessionId -eq $sesi })
+Pastikan ($ikon.Count -eq 1) "tepat satu ikon pengganti ($($ikon.Count))"
+$tetap = $ikon[0].ProcessId; Start-Sleep 5
+Pastikan ([bool](Get-Process -Id $tetap -ErrorAction SilentlyContinue)) 'ikon pengganti menetap'
+
 # Pembaruan: versi baru yang sehat dipakai, yang rusak dibatalkan
 function Tukar([string]$Baru, [string]$Versi) {
   Pastikan (Sampai { Remove-Item "$D\HanyaJasaAV.exe.lama" -Force -ErrorAction SilentlyContinue; -not (Test-Path "$D\HanyaJasaAV.exe.lama") } 60) 'salinan lama sudah dilepas'
