@@ -106,7 +106,8 @@ Pastikan ((Api GET '/api/konfigurasi' $null $t).Kode -eq 401) 'sesi lama gugur s
 $ikon = @(Get-CimInstance Win32_Process -Filter "Name='HanyaJasaAV.exe'" | Where-Object CommandLine -match ' baki$')
 Write-Host "Ikon: $($ikon.Count) (sesi: $($ikon.SessionId -join ',')); sesi pengguna: $((quser 2>$null) -join ' | ')"
 Pastikan ((Jalan $Setup '/S') -eq 0 -and (Svc).State -eq 'Running' -and (Status).versi -eq $V) 'pasang ulang tetap sebagai service'
-Pastikan ((Jalan $Setup '/S') -eq 0 -and (Status).service) 'pasang ulang kedua kali'
+$kode = Jalan $Setup '/S'
+Pastikan ($kode -eq 0 -and (Status).service) "pasang ulang kedua kali ($kode)"
 
 # Ikon yang menyala saat service sedang diganti harus menyusul ke program baru, bukan bertahan mengunci yang lama
 Stop-Service HanyaJasaAV
@@ -121,6 +122,16 @@ $ikon = @(Get-CimInstance Win32_Process -Filter "Name='HanyaJasaAV.exe'" | Where
 Pastikan ($ikon.Count -eq 1) "tepat satu ikon pengganti ($($ikon.Count))"
 $tetap = $ikon[0].ProcessId; Start-Sleep 5
 Pastikan ([bool](Get-Process -Id $tetap -ErrorAction SilentlyContinue)) 'ikon pengganti menetap'
+
+# Salinan lama yang masih dijalankan program lain tidak boleh menggagalkan pemasangan
+Pastikan (Sampai { Remove-Item "$D\HanyaJasaAV.exe.lama" -Force -ErrorAction SilentlyContinue; -not (Test-Path "$D\HanyaJasaAV.exe.lama") } 60) 'salinan lama bebas'
+Copy-Item "$env:SystemRoot\System32\PING.EXE" "$D\HanyaJasaAV.exe.lama"
+$i = [Diagnostics.ProcessStartInfo]::new("$D\HanyaJasaAV.exe.lama", '-t 127.0.0.1'); $i.UseShellExecute = $false; $i.RedirectStandardOutput = $true
+$kunci = [Diagnostics.Process]::Start($i)
+$kode = Jalan $Setup '/S'
+Pastikan ($kode -eq 0 -and -not $kunci.HasExited -and (Status).service) "pasang ulang selama salinan lama terkunci ($kode)"
+Pastikan (Test-Path "$D\HanyaJasaAV.exe.lama1") 'salinan terkunci disisihkan'
+$kunci.Kill(); $kunci.WaitForExit()
 
 # Pembaruan: versi baru yang sehat dipakai, yang rusak dibatalkan
 function Tukar([string]$Baru, [string]$Versi) {
