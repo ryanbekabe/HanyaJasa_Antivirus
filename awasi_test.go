@@ -201,3 +201,23 @@ func TestSeketikaGagal(t *testing.T) {
 	batal()
 	<-usai
 }
+
+// Pemicunya harus tetap diketahui walau prosesnya sudah berakhir, misalnya setelah dimatikan karena terdeteksi.
+func TestRiwayatNyala(t *testing.T) {
+	l, k := layananUji(t), pasangPalsu(t)
+	lahir := awasiPalsu(t, l, k, sistem.TTTanpa)
+	const j = `C:\Users\Budi\AppData\Local\App\bandel.exe`
+	lahir(61001, 1, `C:\Windows\System32\svchost.exe`, `svchost.exe -k netsvcs -p -s Schedule`)
+	for i := 0; i < maksNyala+2; i++ {
+		lahir(61010+i, 61001, j, `"`+j+`" /jadwal`)
+	}
+	tunggu(t, "semua penyalaan", func() bool { d := l.riwayatNyala(j); return len(d) > 0 && d[0].PID == 61010+maksNyala+1 })
+	h := sistem.HasilSumber{Temuan: []sistem.Temuan{{Jenis: sistem.JenisTugas, Nama: `\Bandel`, Perintah: j + " /jadwal", Aktif: true}}}
+	h.Lengkapi(l.riwayatNyala("BANDEL.exe"))
+	if len(h.Riwayat) != maksNyala || h.Riwayat[0].Pemicu != `Task Scheduler: \Bandel` || !h.Riwayat[0].Yakin {
+		t.Errorf("%+v", h.Riwayat)
+	}
+	if l.riwayatNyala("") != nil || len(l.riwayatNyala("lain.exe")) != 0 {
+		t.Error("program lain ikut terbawa")
+	}
+}

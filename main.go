@@ -285,6 +285,9 @@ func cliSumber(program string) {
 	}
 	for _, p := range h.Proses {
 		fmt.Printf("Berjalan: %s PID %d sejak %s\n    %s\n    induk: %s\n    %s\n", p.Nama, p.PID, p.Mulai, p.Jalur, strings.Join(p.Rantai, " <- "), p.Petunjuk)
+		if p.Pemicu != "" {
+			fmt.Printf("    pemicu%s: %s\n", map[bool]string{false: " (kemungkinan)"}[p.Yakin], p.Pemicu)
+		}
 	}
 	cetakTemuan(h.Temuan)
 }
@@ -292,6 +295,9 @@ func cliSumber(program string) {
 func cetakTemuan(d []sistem.Temuan) {
 	for _, t := range d {
 		fmt.Printf("[%s] %s (%s)\n    %s\n    %s\n", t.Jenis, t.Nama, t.Status, t.Lokasi, t.Perintah)
+		if t.Saran != "" {
+			fmt.Println("    Saran:", t.Saran)
+		}
 	}
 	fmt.Printf("%d sumber ditemukan.\n", len(d))
 }
