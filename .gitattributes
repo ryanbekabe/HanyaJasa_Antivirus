@@ -1,0 +1,2 @@
+# Akhir baris LF di semua sistem: CRLF merusak skrip .sh dan pemeriksaan gofmt.
+* text=auto eol=lf
