@@ -17,7 +17,7 @@ Untuk Windows 10/11 64-bit, 32-bit, dan ARM64. Dokumen ini menjelaskan **v0.8.0*
 |---|---|
 | Pemindaian tanda (signature) | SHA-256 berkas dicocokkan dengan basis tanda |
 | Pola gaya YARA | potongan teks/byte khas malware (skrip pengunduh PowerShell/VBS, perusak cadangan ransomware, autorun.inf, …), juga dalam teks UTF-16 (berkas `.lnk`) |
-| Heuristik | ekstensi ganda `Faktur.pdf.exe`, karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
+| Heuristik | ekstensi ganda `Faktur.pdf.exe` (diperingatkan walau tanpa tanda lain, kecuali pintasan `.lnk` dan pustaka di `node_modules`), karakter pembalik nama (RLO), program menyamar `.jpg/.pdf`, program terkemas (entropi tinggi), program di Temp/Startup |
 | Tanda Saya | pengguna menambah hash/pola sendiri dari dasbor (ambil hash berkas, buat pola, impor daftar); tersimpan di `tanda-saya.txt` di folder data. Tanda yang mengenai berkas Windows atau aplikasi ini ditolak |
 | Tanda tangan digital | program Windows yang tampak mencurigakan diperiksa tanda tangannya (Authenticode dan katalog Windows). **Sah**: tanda-tanda lemah dikurangi 30 dan tidak lagi memicu karantina otomatis. **Rusak** (isi berubah setelah ditandatangani) atau **sertifikat dilarang**: skor bertambah. Tidak pernah membatalkan kecocokan hash, pola berbobot 100, Tanda Saya, atau nama yang menyamar. Tanpa tanda tangan tidak dihukum. Penanda tangan tampil di Program Berjalan → Pernah berjalan; `hjav.exe tandatangan <berkas>` memeriksa satu berkas |
 | Isi arsip ZIP | entri di dalam `.zip` ikut diperiksa (dengan batas ukuran, aman dari bom zip) |
@@ -418,6 +418,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
+| 0.13.1 | Berkas bernama menyamar seperti `Faktur.pdf.exe` diperingatkan walau tidak ada tanda bahaya lain. Pintasan dokumen (`.lnk`) dan pustaka di `node_modules` tidak ikut terkena |
 | 0.13.0 | **Mode Pantau Saja**: ancaman hanya dilaporkan, tidak ditindak sendiri. **Service Windows dan pengaturan terkunci** (pilihan, `setup.exe /SERVICE`): melindungi semua akun di komputer yang dipakai bergantian, dan pengaturannya hanya bisa diubah Administrator. Desktop, Dokumen, dan Unduhan yang dipindahkan ke OneDrive ikut dipantau tanpa mengunduh berkas yang hanya ada di awan. Perbaikan: pesan "GAGAL dikarantina" yang keliru untuk berkas yang sudah dikarantina |
 | 0.12.2 | **Kenapa program ini hidup?** Tombol di Program Berjalan dan kartu virus menunjukkan apa yang menyalakan program (Task Scheduler, Registry, Service, dan lainnya) beserta cara mengatasinya, juga setelah prosesnya dimatikan. Mematikan statistik tidak lagi langsung menghapus data di server: dihapus otomatis 90 hari kemudian, atau segera bila diminta |
 | 0.12.1 | Ringkasan di dasbor ikut memperingatkan bila antivirus atau firewall Windows mati, dan Blokir IP ditandai tidak efektif selama Windows Firewall mati. Membuka Pemeriksaan Keamanan langsung memperbarui ikon dan Ringkasan |
