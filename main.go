@@ -226,10 +226,10 @@ func layani(dir string, ln net.Listener, buka bool) {
 	go l.programBerkala(context.Background())
 	if modeService {
 		go l.jagaBaki(context.Background())
-		go l.jagaAkun(context.Background())
 	} else {
 		go l.jagaTray()
 	}
+	go l.jagaFolder(context.Background())
 	go l.jagaUSB(context.Background())
 	go l.jagaRansomware(context.Background())
 	go l.jagaJadwal(context.Background())

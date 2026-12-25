@@ -53,7 +53,12 @@ type perubahan struct {
 type jejak struct {
 	ukuran int64
 	waktu  time.Time
+	awan   bool // isinya belum diunduh; berubah menjadi false begitu diunduh, sehingga diperiksa saat itu
 }
+
+var hanyaDiAwan = sistem.HanyaDiAwan // diganti saat uji
+
+func jejakDari(i fs.FileInfo) jejak { return jejak{i.Size(), i.ModTime(), hanyaDiAwan(i)} }
 
 func (p *Pemantau) potret() map[string]jejak {
 	m := map[string]jejak{}
@@ -78,7 +83,7 @@ func (p *Pemantau) potret() map[string]jejak {
 				return nil
 			}
 			if in, err := d.Info(); err == nil {
-				m[j] = jejak{in.Size(), in.ModTime()}
+				m[j] = jejakDari(in)
 			}
 			return nil
 		})
@@ -213,6 +218,15 @@ func (p *Pemantau) Jalankan(ctx context.Context) {
 				delete(antre, j)
 				continue
 			}
+			b := jejakDari(st)
+			if b.awan { // memeriksanya berarti mengunduhnya
+				delete(antre, j)
+				delete(tunda, j)
+				if p.dalam(j) < p.Kedalaman {
+					lama[j] = b
+				}
+				continue
+			}
 			if p.ditulis(JalurMentah(j)) { // masih diunduh atau disalin
 				a.matang = kini.Add(time.Second)
 				antre[j] = a
@@ -220,7 +234,6 @@ func (p *Pemantau) Jalankan(ctx context.Context) {
 			}
 			delete(antre, j)
 			delete(tunda, j)
-			b := jejak{st.Size(), st.ModTime()}
 			if x, ada := baruSaja[j]; ada && x.jejak == b && kini.Sub(x.pada) < jedaSusulan {
 				continue
 			}
@@ -249,7 +262,9 @@ func (p *Pemantau) Jalankan(ctx context.Context) {
 				if tb, ok := tunda[j]; ok && tb == b {
 					delete(tunda, j)
 					delete(antre, j)
-					p.Berkas(j)
+					if !b.awan {
+						p.Berkas(j)
+					}
 				}
 				continue
 			}

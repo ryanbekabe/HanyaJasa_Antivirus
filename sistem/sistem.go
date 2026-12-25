@@ -25,6 +25,11 @@ func FolderPenting() []string {
 // FolderCepat adalah target pemindaian cepat.
 func FolderCepat() []string {
 	f := FolderPenting()
+	for _, p := range FolderPindahan() {
+		if n := filepath.Base(p.Asal); n != "Pictures" {
+			f = append(f, p.Kini)
+		}
+	}
 	if SemuaPengguna {
 		for _, h := range rumah() { // folder Temp sudah termasuk di atas
 			f = append(f, filepath.Join(h, `AppData\Roaming`))
