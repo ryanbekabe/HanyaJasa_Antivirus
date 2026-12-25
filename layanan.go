@@ -238,7 +238,14 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 			if t.Karantina != "" {
 				h.Alasan = append(h.Alasan, "karantina:"+t.Karantina)
 			}
-		} else if it, err := l.karantina.Masukkan(h.Jalur, h.Ancaman, h.SHA256); err != nil {
+		} else if it, err := l.karantina.Masukkan(h.Jalur, h.Ancaman, h.SHA256); os.IsNotExist(err) {
+			// pengawas program sering lebih dulu mengarantina berkas yang sama, dan sudah mengabarkannya
+			if id := l.baruDikarantina(h); id != "" {
+				h.Alasan = append(h.Alasan, "karantina:"+id)
+				return
+			}
+			tindakan = "berkasnya sudah tidak ada"
+		} else if err != nil {
 			tindakan = "GAGAL dikarantina: " + err.Error()
 		} else {
 			tindakan = "dikarantina (ID " + it.ID + ")"
@@ -255,6 +262,16 @@ func (l *Layanan) tangani(h *mesin.Hasil, sumber string, munculkan bool) {
 		sistem.Notifikasi("Ancaman "+h.Tingkat+" ditemukan",
 			fmt.Sprintf("%s\n%s\n%s%s", h.Ancaman, filepath.Base(h.Jalur), tindakan, asal), true)
 	}
+}
+
+// baruDikarantina mencari karantina semenit terakhir untuk berkas yang sama; kosong bila tidak ada.
+func (l *Layanan) baruDikarantina(h *mesin.Hasil) string {
+	for _, it := range l.karantina.Daftar() {
+		if it.SHA256 == h.SHA256 && samaJalur(it.Asal, h.Jalur) && time.Since(it.Waktu) < time.Minute {
+			return it.ID
+		}
+	}
+	return ""
 }
 
 // ---------- Perlindungan waktu-nyata ----------
