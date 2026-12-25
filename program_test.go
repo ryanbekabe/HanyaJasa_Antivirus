@@ -132,7 +132,9 @@ func TestStatistikTanpaSetuju(t *testing.T) {
 	l := layananUji(t)
 	l.catatProgram(context.Background(), []string{tulis(t, filepath.Join(t.TempDir(), "a.exe"), "a")}, 0)
 	l.urusStatistik()
-	l.aturStatistik(false)
+	l.aturStatistik(false, false)
+	l.urusStatistik()
+	l.aturStatistik(false, true)
 	l.urusStatistik()
 	if kena != 0 {
 		t.Fatalf("%d permintaan tanpa persetujuan", kena)
@@ -203,7 +205,7 @@ func TestStatistikServer(t *testing.T) {
 		l := layananUji(t)
 		milik := tulis(t, filepath.Join(d, "Счёт "+n+".exe"), n)
 		l.catatProgram(context.Background(), []string{bersama, milik}, 0)
-		if err := l.aturStatistik(true); err != nil {
+		if err := l.aturStatistik(true, false); err != nil {
 			t.Fatal(err)
 		}
 		isi, _ := json.Marshal(l.calonStatistik())
@@ -242,7 +244,7 @@ func TestStatistikServer(t *testing.T) {
 	}
 	for i, l := range p {
 		osKini = osUji[i]
-		l.aturStatistik(true)
+		l.aturStatistik(true, false)
 		if err := l.urusStatistik(); err != nil {
 			t.Fatal(err)
 		}
@@ -264,7 +266,7 @@ func TestStatistikServer(t *testing.T) {
 	}
 	for i, l := range p {
 		osKini = osUji[i]
-		l.aturStatistik(true)
+		l.aturStatistik(true, false)
 		if err := l.urusStatistik(); err != nil {
 			t.Fatal(err)
 		}
@@ -353,14 +355,50 @@ func TestStatistikServer(t *testing.T) {
 		t.Errorf("laporan tidak siap tempel: %q %v\n%s", siap, err, lap)
 	}
 
-	// Persetujuan dicabut: data komputer itu saja yang hilang
-	p[0].aturStatistik(false)
-	if err := p[0].urusStatistik(); err != nil {
-		t.Fatal(err)
+	// Dimatikan tanpa menghapus: tidak ada yang hilang sampai 90 hari, dan menyalakannya lagi membatalkan penghapusan
+	urus := func(setuju, hapus bool) {
+		t.Helper()
+		if err := p[0].aturStatistik(setuju, hapus); err != nil {
+			t.Fatal(err)
+		}
+		if err := p[0].urusStatistik(); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if p[0].kfg.Ambil().StatistikID != "" || kueri("SELECT COUNT(*),(SELECT COUNT(*) FROM terlihat) FROM program") != "2|2" {
-		t.Error("data belum terhapus: " + kueri("SELECT * FROM terlihat"))
+	jumlah := func(mau string) {
+		t.Helper()
+		if s := kueri("SELECT (SELECT COUNT(*) FROM program), (SELECT COUNT(*) FROM terlihat), (SELECT COUNT(*) FROM komputer), (SELECT COUNT(*) FROM komputer WHERE berhenti > 0), (SELECT COUNT(*) FROM program WHERE tanpa_pc > 0)"); s != mau {
+			t.Errorf("program|terlihat|komputer|berhenti|tanpa_pc = %s, mau %s", s, mau)
+		}
 	}
+	urus(false, false)
+	if k := p[0].kfg.Ambil(); k.StatistikID == "" || k.StatistikTunda != tundaSudah {
+		t.Errorf("dimatikan: %q %q", k.StatistikID, k.StatistikTunda)
+	}
+	jumlah("3|4|2|1|0")
+	kueri("UPDATE komputer SET berhenti = berhenti - 89*86400 WHERE berhenti > 0")
+	cocok()
+	jumlah("3|4|2|1|0")
+	urus(true, false)
+	jumlah("3|4|2|0|0")
+	urus(false, false)
+	kueri("UPDATE komputer SET berhenti = berhenti - 91*86400 WHERE berhenti > 0")
+	cocok()
+	jumlah("2|2|1|0|0")
+	urus(true, false)
+	jumlah("3|4|2|0|0")
+
+	// Diminta dihapus: data komputernya langsung hilang; catatan programnya tinggal 90 hari tanpa hubungan ke komputer.
+	// Mematikan lagi tidak membatalkan permintaan yang belum terkirim.
+	p[0].aturStatistik(false, true)
+	urus(false, false)
+	if p[0].kfg.Ambil().StatistikID != "" {
+		t.Error("permintaan hapus tidak terkirim")
+	}
+	jumlah("3|2|1|0|1")
+	kueri("UPDATE program SET tanpa_pc = tanpa_pc - 91*86400 WHERE tanpa_pc > 0")
+	cocok()
+	jumlah("2|2|1|0|0")
 
 	if s := kueri("SELECT COUNT(*) FROM komputer"); s != "1" {
 		t.Errorf("baris komputer tidak ikut terhapus: %s", s)

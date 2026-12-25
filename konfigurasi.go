@@ -44,17 +44,18 @@ type Konfigurasi struct {
 	Sumber                []Sumber   `json:"sumber"`
 	AturanFirewall        []AturanFW `json:"aturan_firewall"`
 	PembaruanTerakhir     string     `json:"pembaruan_terakhir"`
-	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"`      // pasang versi baru aplikasi otomatis
-	PindaiUSB             bool       `json:"pindai_usb"`             // pindai flashdisk saat dicolok
-	CatatProgram          bool       `json:"catat_program"`          // catat hash program yang berjalan, hanya di komputer ini
-	Perilaku              bool       `json:"perilaku"`               // peringatkan rangkaian perintah khas serangan
-	PerilakuBekukan       bool       `json:"perilaku_bekukan"`       // bekukan dulu yang kuat, lalu tanyakan
-	PerilakuDiizinkan     []string   `json:"perilaku_diizinkan"`     // kunci perilaku yang diizinkan pengguna
-	MatikanVirus          bool       `json:"matikan_virus"`          // hentikan virus yang sedang berjalan; Mencurigakan dibekukan lalu ditanyakan
-	Statistik             string     `json:"statistik"`              // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
-	StatistikID           string     `json:"statistik_id,omitempty"` // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
-	Ransomware            bool       `json:"ransomware"`             // perisai ransomware: pantau berkas umpan
-	Umpan                 []string   `json:"umpan,omitempty"`        // berkas umpan yang dipasang
+	PerbaruiAplikasi      bool       `json:"perbarui_aplikasi"`         // pasang versi baru aplikasi otomatis
+	PindaiUSB             bool       `json:"pindai_usb"`                // pindai flashdisk saat dicolok
+	CatatProgram          bool       `json:"catat_program"`             // catat hash program yang berjalan, hanya di komputer ini
+	Perilaku              bool       `json:"perilaku"`                  // peringatkan rangkaian perintah khas serangan
+	PerilakuBekukan       bool       `json:"perilaku_bekukan"`          // bekukan dulu yang kuat, lalu tanyakan
+	PerilakuDiizinkan     []string   `json:"perilaku_diizinkan"`        // kunci perilaku yang diizinkan pengguna
+	MatikanVirus          bool       `json:"matikan_virus"`             // hentikan virus yang sedang berjalan; Mencurigakan dibekukan lalu ditanyakan
+	Statistik             string     `json:"statistik"`                 // persetujuan mengirim statistik: "" belum dijawab | ya | tidak
+	StatistikID           string     `json:"statistik_id,omitempty"`    // pengenal acak; masih ada walau "tidak" = data di server belum terhapus
+	StatistikTunda        string     `json:"statistik_tunda,omitempty"` // dimatikan tanpa menghapus data di server: "" | perlu (server belum diberi tahu) | sudah
+	Ransomware            bool       `json:"ransomware"`                // perisai ransomware: pantau berkas umpan
+	Umpan                 []string   `json:"umpan,omitempty"`           // berkas umpan yang dipasang
 	UmpanSejak            string     `json:"umpan_sejak,omitempty"`
 	AuditSemula           *uint32    `json:"audit_semula,omitempty"`     // kebijakan audit Windows sebelum pelacak dinyalakan
 	RansomDiizinkan       []string   `json:"ransom_diizinkan,omitempty"` // SHA-256 program yang boleh mengubah umpan

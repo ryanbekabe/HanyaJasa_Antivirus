@@ -104,6 +104,19 @@ if (($argv[1] ?? '') === 'laporan') {
 
 // Janji di teks persetujuan aplikasi: alamat IP dihapus 90 hari setelah kiriman terakhir
 $db->prepare("UPDATE komputer SET ip = '' WHERE ip <> '' AND terakhir < ?")->execute([time() - 90 * 86400]);
+// Pengguna yang mematikan statistik tanpa meminta penghapusan: semua datanya dihapus 90 hari kemudian, termasuk
+// catatan program yang hanya ada di komputer itu
+$lewat = 'SELECT pemasang FROM komputer WHERE berhenti > 0 AND berhenti < ' . (time() - 90 * 86400);
+$db->beginTransaction();
+if ($db->query("SELECT COUNT(*) FROM ($lewat)")->fetchColumn() > 0) {
+    $db->exec("DELETE FROM program WHERE tanpa_pc = 0 AND sha IN (SELECT sha FROM terlihat WHERE pemasang IN ($lewat))
+        AND NOT EXISTS (SELECT 1 FROM terlihat t WHERE t.sha = program.sha AND t.pemasang NOT IN ($lewat))");
+    $db->exec("DELETE FROM terlihat WHERE pemasang IN ($lewat)");
+    $db->exec("DELETE FROM komputer WHERE pemasang IN ($lewat)");
+}
+$db->commit();
+// Begitu juga catatan program yang tidak dimiliki komputer mana pun lagi: dihapus 90 hari setelah persetujuan dicabut
+$db->prepare('DELETE FROM program WHERE tanpa_pc > 0 AND tanpa_pc < ? AND NOT EXISTS (SELECT 1 FROM terlihat t WHERE t.sha = program.sha)')->execute([time() - 90 * 86400]);
 
 $maks = max(1, min(5000, (int) ($argv[1] ?? 100)));
 $s = $db->prepare("SELECT sha, nama FROM program WHERE dicek = 0 OR (hasil = 'tak-dikenal' AND dicek < ?) ORDER BY dicek, pertama LIMIT $maks");

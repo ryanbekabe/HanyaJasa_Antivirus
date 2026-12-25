@@ -351,15 +351,24 @@ type ItemStatistik struct {
 	Tingkat string `json:"tingkat"`
 }
 
+// Nilai Konfigurasi.StatistikTunda.
+const (
+	tundaPerlu = "perlu"
+	tundaSudah = "sudah"
+)
+
 // KirimanStatistik adalah badan kiriman ke server.
 type KirimanStatistik struct {
-	Aksi  string `json:"aksi"` // kirim | hapus
+	Aksi  string `json:"aksi"` // kirim | hapus | berhenti (data di server dihapus 90 hari lagi)
 	ID    string `json:"id"`   // acak, dibuat saat setuju, tidak terkait dengan pengguna
 	Versi string `json:"versi"`
 	OS    string `json:"os,omitempty"` // mis. "Windows 11 24H2 (build 26100) x64"
 	// SimpanIP menyatakan pengguna setuju server menyimpan alamat IP asal kiriman; tanpa ini server tidak menyimpannya.
 	SimpanIP bool            `json:"simpan_ip,omitempty"`
 	Program  []ItemStatistik `json:"program,omitempty"`
+	// SimpanKatalog, pada aksi hapus: catatan program tanpa hubungan ke komputer ini boleh disimpan 90 hari, seperti
+	// yang tertulis di dasbor. Data komputernya sendiri tetap langsung dihapus. Jangan dikirim bila teksnya berubah.
+	SimpanKatalog bool `json:"simpan_katalog,omitempty"`
 }
 
 // calonStatistik menyusun kiriman berikutnya: program yang belum pernah dikirim.
@@ -389,8 +398,9 @@ func (l *Layanan) belumDikirim() error {
 	return l.simpanProgram()
 }
 
-// aturStatistik menyimpan jawaban pengguna. Mencabut persetujuan juga meminta server menghapus datanya.
-func (l *Layanan) aturStatistik(setuju bool) error {
+// aturStatistik menyimpan jawaban pengguna. Saat dimatikan, pengiriman selalu langsung berhenti; hapus = data di server
+// dihapus sekarang, selain itu server menghapusnya sendiri 90 hari kemudian.
+func (l *Layanan) aturStatistik(setuju, hapus bool) error {
 	l.program.kirim.Lock()
 	defer l.program.kirim.Unlock()
 	if setuju {
@@ -398,13 +408,13 @@ func (l *Layanan) aturStatistik(setuju bool) error {
 		if _, err := rand.Read(b); err != nil {
 			return err
 		}
-		if k := l.kfg.Ambil(); !k.StatistikOS || !k.StatistikIP { // yang sudah terkirim tanpa data baru itu dikirim ulang
+		if k := l.kfg.Ambil(); !k.StatistikOS || !k.StatistikIP || k.StatistikTunda != "" { // yang terkirim tanpa data baru itu, atau mungkin sudah dihapus server, dikirim ulang
 			if err := l.belumDikirim(); err != nil {
 				return err
 			}
 		}
 		err := l.kfg.Ubah(func(k *Konfigurasi) {
-			k.Statistik, k.StatistikOS, k.StatistikIP = statistikYa, true, true
+			k.Statistik, k.StatistikOS, k.StatistikIP, k.StatistikTunda = statistikYa, true, true, ""
 			if k.StatistikID == "" {
 				k.StatistikID = hex.EncodeToString(b)
 			}
@@ -414,7 +424,16 @@ func (l *Layanan) aturStatistik(setuju bool) error {
 		}
 		return err
 	}
-	if err := l.kfg.Ubah(func(k *Konfigurasi) { k.Statistik, k.StatistikOS, k.StatistikIP = statistikTak, false, false }); err != nil {
+	if err := l.kfg.Ubah(func(k *Konfigurasi) {
+		menungguHapus := k.Statistik == statistikTak && k.StatistikTunda == "" // permintaan hapus tidak dibatalkan
+		switch {
+		case hapus || k.StatistikID == "":
+			k.StatistikTunda = ""
+		case k.StatistikTunda == "" && !menungguHapus:
+			k.StatistikTunda = tundaPerlu
+		}
+		k.Statistik, k.StatistikOS, k.StatistikIP = statistikTak, false, false
+	}); err != nil {
 		return err
 	}
 	l.catat("info", "Statistik program: tidak disetujui; tidak ada yang dikirim")
@@ -440,14 +459,22 @@ func (l *Layanan) urusStatistikKunci() error {
 	switch {
 	case k.StatistikID == "":
 		return nil
+	case k.Statistik == statistikTak && k.StatistikTunda == tundaSudah:
+		return nil
+	case k.Statistik == statistikTak && k.StatistikTunda != "":
+		if err := postStatistik(KirimanStatistik{Aksi: "berhenti", ID: k.StatistikID, Versi: Versi}); err != nil {
+			return fmt.Errorf("server belum diberi tahu bahwa statistik dimatikan, dicoba lagi nanti: %w", err)
+		}
+		l.catat("info", "Statistik program: dimatikan; data di server dihapus paling lama 90 hari lagi")
+		return l.kfg.Ubah(func(k *Konfigurasi) { k.StatistikTunda = tundaSudah })
 	case k.Statistik == statistikTak:
-		if err := postStatistik(KirimanStatistik{Aksi: "hapus", ID: k.StatistikID, Versi: Versi}); err != nil {
+		if err := postStatistik(KirimanStatistik{Aksi: "hapus", ID: k.StatistikID, Versi: Versi, SimpanKatalog: true}); err != nil {
 			return fmt.Errorf("penghapusan data di server belum berhasil, dicoba lagi nanti: %w", err)
 		}
 		if err := l.belumDikirim(); err != nil {
 			return err
 		}
-		l.catat("info", "Statistik program: data di server sudah dihapus")
+		l.catat("info", "Statistik program: data komputer ini di server sudah dihapus")
 		return l.kfg.Ubah(func(k *Konfigurasi) { k.StatistikID = "" })
 	case k.Statistik != statistikYa:
 		return nil

@@ -244,7 +244,7 @@ func (l *Layanan) rute() *http.ServeMux {
 		galat := l.program.galat
 		l.program.mu.Unlock()
 		kirimJSON(w, map[string]any{"daftar": d, "saya": l.hashSaya(), "statistik": k.Statistik, "galat": galat,
-			"menunggu_hapus": k.Statistik == statistikTak && k.StatistikID != ""})
+			"menunggu_hapus": k.Statistik == statistikTak && k.StatistikID != "" && k.StatistikTunda == "", "tersimpan": k.StatistikTunda != ""})
 	})
 	m.HandleFunc("GET /api/program/pohon", func(w http.ResponseWriter, r *http.Request) {
 		d, err := l.pohonProgram()
@@ -275,6 +275,7 @@ func (l *Layanan) rute() *http.ServeMux {
 	m.HandleFunc("POST /api/program/{aksi}", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
 			Setuju *bool `json:"setuju"`
+			Hapus  bool  `json:"hapus"` // bersama setuju=false: hapus data di server sekarang
 		}
 		if bacaJSON(r, &q) != nil {
 			kirimGalat(w, 400, "permintaan salah")
@@ -283,7 +284,7 @@ func (l *Layanan) rute() *http.ServeMux {
 		var err error
 		switch aksi := r.PathValue("aksi"); {
 		case aksi == "statistik" && q.Setuju != nil:
-			if err = l.aturStatistik(*q.Setuju); err == nil {
+			if err = l.aturStatistik(*q.Setuju, q.Hapus); err == nil {
 				go l.urusStatistik()
 			}
 		case aksi == "kosongkan":
