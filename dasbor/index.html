@@ -22,6 +22,7 @@ section{display:none}section.aktif{display:block}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .item{border:1px solid var(--garis);border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .item b{display:block}.item span{color:var(--redup);font-size:13px}
+.item>div{min-width:0;overflow-wrap:anywhere}.item>button,.item>label{flex-shrink:0}
 button.tbl{background:var(--biru);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit}
 button.tbl.abu{background:#e5e7eb;color:var(--teks)}button.tbl.merah{background:var(--merah)}
 button.tbl:disabled{opacity:.5;cursor:default}
