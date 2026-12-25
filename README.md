@@ -263,6 +263,20 @@ menganggapnya tidak dikenal, dan meminta pengguna memasang sertifikat akar kita 
 
 Manual (Linux/macOS/Windows dengan Go 1.22+): `go test ./... && bash buat_rilis.sh`.
 
+## Bekerja di Windows dan Linux
+
+GitHub menjadi penghubung kedua komputer. `main` hanya diubah lewat pull request.
+
+```
+git switch main && git pull --ff-only     # sebelum mulai
+git switch -c nama-fitur                  # satu cabang per pekerjaan
+git push -u origin nama-fitur             # sebelum pindah komputer
+git fetch && git switch nama-fitur        # lanjutkan di komputer lain
+git pull --ff-only                        # bila cabangnya sudah ada di sana
+```
+
+`.gitattributes` menjaga akhir baris tetap LF di Windows, dan VS Code mengambil kabar terbaru dari GitHub secara berkala.
+
 ## Struktur
 
 ```

@@ -7,5 +7,6 @@
   "go.toolsEnvVars": {
     "GOTOOLCHAIN": "go1.22.12"
   },
+  "git.autofetch": true,
   "go.testTimeout": "6m"
 }
