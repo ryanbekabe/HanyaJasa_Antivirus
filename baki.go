@@ -161,6 +161,8 @@ func (b *baki) menu() []sistem.MenuTray {
 		{ID: menuPindai, Teks: pindai},
 		{},
 		{ID: menuAdmin, Teks: "Buka sebagai Administrator…"},
+		{},
+		{ID: menuTentang, Teks: "Tentang…"},
 	}
 }
 
@@ -180,6 +182,12 @@ func (b *baki) pilih(id int) {
 		if err != nil {
 			sistem.Notifikasi(judul, err.Error(), false)
 		}
+	case menuTentang:
+		tanda, diperbarui := -1, ""
+		if s, err := b.c.status(); err == nil {
+			tanda, diperbarui = s.Tanda, s.Pembaruan
+		}
+		tampilkanTentang(teksTentang(b.keadaan().Ket, tanda, diperbarui, true))
 	case menuAdmin:
 		if err := bukaAdmin(b.c); err != nil {
 			sistem.Notifikasi(judul, err.Error(), false)
