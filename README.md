@@ -122,7 +122,7 @@ Menjaga komputer dari perangkat lain di Wi-Fi atau kabel yang sama. Data jaringa
 | Program startup | daftar program yang ikut jalan saat Windows menyala (registri Run/RunOnce + folder Startup), dipindai, bisa dimatikan |
 | Pembaruan otomatis | tanda, daftar domain, dan daftar IP diunduh ulang tiap 24 jam; tanda HanyaJasa diperiksa tiap 30 menit |
 | Autostart | jalan otomatis (tanpa jendela) saat login; aplikasi terpasang menyala dengan hak admin |
-| Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda (termasuk antivirus atau firewall Windows), merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, keluar |
+| Ikon di dekat jam | hijau = terlindungi, kuning = ada perlindungan mati/dijeda (termasuk antivirus atau firewall Windows), merah = ada ancaman; klik kanan untuk pindai, jeda, perbarui, **Tentang** (versi, tanda virus, nama komputer, dan situs penyedia), keluar |
 | Satu proses | membuka aplikasi lagi, dari folder mana pun, hanya menampilkan dasbor yang sudah berjalan |
 
 ### Kerja sama dengan HanyaJasa (hanya dengan izin)
@@ -486,7 +486,7 @@ docs/            arsip percakapan pengembangan
 
 | Versi | Yang baru |
 |---|---|
-| 0.14.0 | **HanyaJasa Pusat**: satu dasbor di jaringan kantor sendiri untuk melihat keadaan banyak komputer, dengan kabar ke tim IT (pilihan). Hanya membaca: Pusat tidak bisa memerintah komputer, dan nama berkas tidak dikirim. Servernya berjalan di Windows atau Linux. **Pilihan pemasangan `/LENGKAP`**: menyalakan juga Perisai Ransomware, Perlindungan Web, dan Blokir IP. **Copot senyap** tidak lagi berhenti menunggu klik bila ada galat, dan menunggu sebentar bila berkas `hosts` sedang dibuka program lain |
+| 0.14.0 | **HanyaJasa Pusat**: satu dasbor di jaringan kantor sendiri untuk melihat keadaan banyak komputer, dengan kabar ke tim IT (pilihan). Hanya membaca: Pusat tidak bisa memerintah komputer, dan nama berkas tidak dikirim. Servernya berjalan di Windows atau Linux. **Pilihan pemasangan `/LENGKAP`**: menyalakan juga Perisai Ransomware, Perlindungan Web, dan Blokir IP. **Copot senyap** tidak lagi berhenti menunggu klik bila ada galat, dan menunggu sebentar bila berkas `hosts` sedang dibuka program lain. **Menu Tentang** di ikon dekat jam |
 | 0.13.1 | Berkas bernama menyamar seperti `Faktur.pdf.exe` diperingatkan walau tidak ada tanda bahaya lain. Pintasan dokumen (`.lnk`) dan pustaka di `node_modules` tidak ikut terkena |
 | 0.13.0 | **Mode Pantau Saja**: ancaman hanya dilaporkan, tidak ditindak sendiri. **Service Windows dan pengaturan terkunci** (pilihan, `setup.exe /SERVICE`): melindungi semua akun di komputer yang dipakai bergantian, dan pengaturannya hanya bisa diubah Administrator. Desktop, Dokumen, dan Unduhan yang dipindahkan ke OneDrive ikut dipantau tanpa mengunduh berkas yang hanya ada di awan. Perbaikan: pesan "GAGAL dikarantina" yang keliru untuk berkas yang sudah dikarantina |
 | 0.12.2 | **Kenapa program ini hidup?** Tombol di Program Berjalan dan kartu virus menunjukkan apa yang menyalakan program (Task Scheduler, Registry, Service, dan lainnya) beserta cara mengatasinya, juga setelah prosesnya dimatikan. Mematikan statistik tidak lagi langsung menghapus data di server: dihapus otomatis 90 hari kemudian, atau segera bila diminta |

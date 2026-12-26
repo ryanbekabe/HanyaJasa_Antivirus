@@ -20,6 +20,8 @@ type klien struct {
 }
 
 type statusKlien struct {
+	Tanda      int          `json:"tanda"`
+	Pembaruan  string       `json:"pembaruan"`
 	Versi      string       `json:"versi"`
 	PID        int          `json:"pid"`
 	Exe        string       `json:"exe"`

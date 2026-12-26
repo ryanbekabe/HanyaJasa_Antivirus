@@ -21,6 +21,7 @@ const (
 	menuPerbarui
 	menuVersi
 	menuKeluar
+	menuTentang
 )
 
 // keadaan menentukan warna & keterangan ikon di dekat jam.
@@ -83,6 +84,7 @@ func (l *Layanan) menuTray() []sistem.MenuTray {
 		{ID: menuJeda15, Teks: "Jeda 15 menit", Mati: !l.pantauJalan()},
 		{ID: menuJeda60, Teks: "Jeda 1 jam", Mati: !l.pantauJalan()},
 		{},
+		{ID: menuTentang, Teks: "Tentang…"},
 		{ID: menuKeluar, Teks: "Keluar (perlindungan berhenti)"},
 	}
 }
@@ -130,6 +132,9 @@ func (l *Layanan) pilihTray(id int) {
 		default:
 			sistem.Notifikasi(judul, "Versi "+Versi+" sudah yang terbaru.", false)
 		}
+	case menuTentang:
+		_, ket := l.keadaan()
+		tampilkanTentang(teksTentang(ket, l.pemindai.Basis().Jumlah(), l.kfg.Ambil().PembaruanTerakhir, false))
 	case menuKeluar:
 		if sistem.Tanya(judul, "Keluar dari HanyaJasa Antivirus?\n\nPerlindungan waktu-nyata dan pemeriksaan flashdisk berhenti sampai aplikasi dibuka lagi. Blokir domain dan IP tetap berlaku.") {
 			l.keluar()
